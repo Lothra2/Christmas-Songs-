@@ -10,7 +10,10 @@ Rocola de villancicos para jugar en familia. Todo corre en el navegador, sin dep
 - **Nuevas:** Santa Claus Is Coming to Town, Rudolph the Red-Nosed Reindeer y Santa Tell Me (coro)
 - **3 estilos de sonido:** 16-BIT retro, 32-BIT arcade y 64-BIT orquesta
 - **Juego de ritmo** con 3 niveles, récords por canción y estrellas guardadas
-- **Piano** para tocar con el dedo o el teclado
+- **Piano con notas que caen** sobre las teclas, en 3 modos:
+  - 👀 **Mira:** las teclas se iluminan mientras suena la canción, para ver cómo se toca
+  - 🐢 **Aprende:** la canción espera a que toques la tecla que brilla
+  - 🏆 **Reto:** tipo guitar hero, tocas la melodía a tiempo con puntos, combos y récords
 - **Filtros:** Todas, Santa, Villancicos y Favoritas ❤️
 - **Cuenta regresiva** a Navidad
 - **Instalable y offline:** en el teléfono, "Agregar a pantalla de inicio"
