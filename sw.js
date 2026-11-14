@@ -1,5 +1,5 @@
 /* Rocola Navideña: offline support. Network first so updates show up right away, cache as fallback. */
-const CACHE = 'rocola-v4';
+const CACHE = 'rocola-v5';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

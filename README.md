@@ -17,6 +17,7 @@ Rocola de villancicos para jugar en familia. Todo corre en el navegador, sin dep
 - **Filtros:** Todas, Santa, Villancicos y Favoritas ❤️
 - **Cuenta regresiva** a Navidad
 - **Instalable y offline:** en el teléfono, "Agregar a pantalla de inicio"
+- **Modo liviano automático** para tablets y teléfonos sencillos: si detecta que va lento, baja efectos y resolución. También se puede elegir a mano en "Fluidez"
 - Controles desde la pantalla de bloqueo y audífonos, y suena en iPhone aunque esté en silencio
 
 ## Atajos
