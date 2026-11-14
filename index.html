@@ -121,6 +121,7 @@ body[data-mode="64"] .card.act{background:#fff3d6}
 .pianoHead{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
 .pianoHead small{font-size:.65rem;color:var(--mut)}
 #piano{position:relative;height:170px;user-select:none;-webkit-user-select:none;touch-action:none}
+#piano,#piano *,.pstage,.stage,.btn,.card,.chips button,.seg button,.mode{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .pbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 10px}
 #pSong{font-family:var(--font);font-size:.8rem;padding:9px 10px;border-radius:var(--r);border:2px solid var(--acc);background:transparent;color:var(--txt);flex:1;min-width:170px;max-width:100%}
 #pSong option{color:#1d2340;background:#fff}
@@ -730,15 +731,30 @@ const keyName=m=>{const pc=m%12;return WI[pc]!==undefined?SOLF[WI[pc]]:SOLF[WI[p
 function buildPiano(){
   const P=$('piano');P.innerHTML='';const whites=[];for(let m=60;m<=84;m++)if([0,2,4,5,7,9,11].includes(m%12))whites.push(m);
   const ww=100/whites.length;
-  whites.forEach((m,i)=>{const d=document.createElement('div');d.className='wk';d.style.left=(i*ww)+'%';d.style.width=ww+'%';d.style.setProperty('--k',keyCol(m));d.innerHTML=`<b>${keyName(m)}</b><i>${KBL[m]||''}</i>`;P.appendChild(d);keyEls[m]=d;KEYPOS[m]={l:i*ww/100,w:ww/100,bk:0};bindKey(d,m)});
-  whites.forEach((m,i)=>{if([0,2,5,7,9].includes(m%12)&&m<84){const d=document.createElement('div');d.className='bk';const l=(i+1)*ww-ww*.3;d.style.left=l+'%';d.style.width=(ww*.6)+'%';d.style.setProperty('--k',keyCol(m+1));d.innerHTML=`<i>${KBL[m+1]||''}</i>`;P.appendChild(d);keyEls[m+1]=d;KEYPOS[m+1]={l:l/100,w:ww*.6/100,bk:1};bindKey(d,m+1)}});
+  whites.forEach((m,i)=>{const d=document.createElement('div');d.className='wk';d.style.left=(i*ww)+'%';d.style.width=ww+'%';d.style.setProperty('--k',keyCol(m));d.innerHTML=`<b>${keyName(m)}</b><i>${KBL[m]||''}</i>`;P.appendChild(d);keyEls[m]=d;KEYPOS[m]={l:i*ww/100,w:ww/100,bk:0};d.dataset.m=m});
+  whites.forEach((m,i)=>{if([0,2,5,7,9].includes(m%12)&&m<84){const d=document.createElement('div');d.className='bk';const l=(i+1)*ww-ww*.3;d.style.left=l+'%';d.style.width=(ww*.6)+'%';d.style.setProperty('--k',keyCol(m+1));d.innerHTML=`<i>${KBL[m+1]||''}</i>`;P.appendChild(d);keyEls[m+1]=d;KEYPOS[m+1]={l:l/100,w:ww*.6/100,bk:1};d.dataset.m=m+1}});
 }
-function noteOn(m){initAudio();ctx.resume();VOICES[MODE].piano(m,ctx.currentTime+.01,live);flashKey(m);
-  parts.push({x:60+Math.random()*360,y:200,vx:(Math.random()-.5),vy:-1.5,life:1,c:`hsl(${(m*29)%360},90%,65%)`,s:'♪'})}
-function flashKey(m){const el=keyEls[m];if(el){el.classList.add('dn');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('dn'),180)}}
+/* held note: sounds while the key is down, fades out when released (allows chords) */
+function holdVoice(m,t,bus){
+  const f=hz(m),g=ctx.createGain(),p=g.gain,oscs=[];let dst=g,rel=.3,wet=.4,echo=0;
+  const add=(type,freq,amp,det=0)=>{const o=ctx.createOscillator();if(type==='p25')o.setPeriodicWave(pw(.25));else o.type=type;o.frequency.value=freq;o.detune.value=det;const a=ctx.createGain();a.gain.value=amp;o.connect(a);a.connect(dst);o.start(t);oscs.push(o)};
+  p.setValueAtTime(0,t);
+  if(MODE==='16'){add('p25',f,1);p.linearRampToValueAtTime(.12,t+.006);p.setTargetAtTime(.085,t+.006,.08);rel=.06;wet=.06}
+  else if(MODE==='32'){const fl=ctx.createBiquadFilter();fl.type='lowpass';fl.Q.value=3;fl.frequency.setValueAtTime(4200,t);fl.frequency.setTargetAtTime(1500,t,.25);fl.connect(g);dst=fl;
+    add('sawtooth',f,.5,-8);add('sawtooth',f,.5,8);add('square',f/2,.2);p.linearRampToValueAtTime(.08,t+.01);p.setTargetAtTime(.055,t+.01,.15);rel=.22;wet=.3;echo=.18}
+  else{add('triangle',f,1);add('sine',f*2,.3);add('sine',f*3,.07);p.linearRampToValueAtTime(.15,t+.005);p.setTargetAtTime(.0001,t+.005,1.7);rel=.35}
+  send(g,bus,0,wet,echo);
+  let done=false;
+  return()=>{if(done)return;done=true;const n=ctx.currentTime;
+    try{if(p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(n);else{const v=p.value;p.cancelScheduledValues(n);p.setValueAtTime(v,n)}}catch(e){}
+    p.setTargetAtTime(0,n,rel/4);oscs.forEach(o=>{try{o.stop(n+rel+.25)}catch(e){}})};
+}
+function noteHold(m){const rel=holdVoice(m,ctx.currentTime+.005,live);
+  parts.push({x:60+Math.random()*360,y:200,vx:(Math.random()-.5),vy:-1.5,life:1,c:`hsl(${(m*29)%360},90%,65%)`,s:'♪'});return rel}
+function flashKey(m){const el=keyEls[m];if(el){el.classList.add('dn');clearTimeout(el._t);el._t=setTimeout(()=>{if(!(keyHold[m]>0))el.classList.remove('dn')},180)}}
 
 /* ================= PIANO GAME: Mira / Aprende / Reto ================= */
-const PM={mode:'watch',notes:[],map:new Map(),wi:0,score:0,combo:0,best:0,hits:0,wrong:0,fx:[],sp:[],lit:{}};
+const PM={lastHit:0,wt:0,mode:'watch',notes:[],map:new Map(),wi:0,score:0,combo:0,best:0,hits:0,wrong:0,fx:[],sp:[],lit:{}};
 const pq=[];
 const PHINT={
   watch:'👀 Mira cómo se toca: las notas caen sobre las teclas y se iluminan al sonar. También puedes tocar libre cuando quieras.',
@@ -759,7 +775,7 @@ const pWin=()=>({easy:.26,normal:.19,hard:.14}[G.diff]);
 function pfx(m,txt,c){PM.fx.push({m,txt,c,t:performance.now()})}
 function sparkle(m,c){const k=KEYPOS[m];if(!k)return;const x=(k.l+k.w/2)*pcv.width;for(let i=0;i<16;i++)PM.sp.push({x,y:pcv.height-6,vx:(Math.random()-.5)*6,vy:-Math.random()*7-2,life:1,c})}
 function hitNote(n,now,perf){
-  n.st=1;PM.hits++;PM.combo++;PM.best=Math.max(PM.best,PM.combo);
+  n.st=1;PM.hits++;PM.combo++;PM.lastHit=performance.now();PM.best=Math.max(PM.best,PM.combo);
   PM.score+=(PM.mode==='learn'?100:(perf?100:60))*(1+Math.floor(PM.combo/10));
   VOICES[MODE].lead(n.raw,now+.005,Math.max(.22,n.d*spb),session);
   flashKey(n.m);sparkle(n.m,keyCol(n.m));pfx(n.m,PM.mode==='learn'?['¡Bien!','¡Eso!','¡Súper!'][PM.hits%3]:perf?'¡PERFECTO!':'¡BIEN!',keyCol(n.m));
@@ -771,17 +787,17 @@ function pianoInput(m){
     if(PM.mode==='learn'){
       const w=nextWait();
       if(w&&(w.b-b)*spb<.8){
-        if(w.m===m){const frozen=b>=w.b-1e-3;hitNote(w,now,true);if(frozen)startT=now-w.b*spb+.02;tick();return}
-        PM.wrong++;pfx(m,'✗','#aab');
+        if(w.m===m){const frozen=b>=w.b-1e-3;hitNote(w,now,true);if(frozen)startT=now-w.b*spb+.02;tick();return null}
+        // could be the extra note of a chord: only a mistake if it is a lone finger and no right note lands right after
+        if(held.size<1){clearTimeout(PM.wt);PM.wt=setTimeout(()=>{if(performance.now()-PM.lastHit>350){PM.wrong++;pfx(m,'✗','#aab')}},160)}
       }
     }else{
       let best=null,bd=9;
       for(let i=PM.wi;i<PM.notes.length;i++){const n=PM.notes[i];const dt=(n.b-b)*spb;if(dt>1)break;if(!n.mine||n.st||n.m!==m)continue;if(Math.abs(dt)<bd){bd=Math.abs(dt);best=n}}
-      if(best&&bd<pWin()){hitNote(best,now,bd<.07);return}
-      PM.wrong++;
+      if(best&&bd<pWin()){hitNote(best,now,bd<.07);return null}
     }
   }
-  noteOn(m);
+  return noteHold(m);
 }
 function showPianoResult(){
   const mine=PM.notes.filter(n=>n.mine).length||1;
@@ -866,13 +882,29 @@ function drawFx(c,W,H,k,HL){
   const t=performance.now();PM.fx=PM.fx.filter(f=>t-f.t<700);
   PM.fx.forEach(f=>{const p=KEYPOS[f.m];if(!p)return;const a=(t-f.t)/700;c.globalAlpha=1-a;c.fillStyle=f.c;c.font=`bold ${13*k}px ${bodyFont}`;c.textAlign='center';c.textBaseline='bottom';c.fillText(f.txt,Math.min(W-40*k,Math.max(40*k,(p.l+p.w/2)*W)),HL-(20+a*40)*k)});c.globalAlpha=1;
 }
-function bindKey(el,m){el.addEventListener('pointerdown',e=>{e.preventDefault();pianoInput(m)})}
+/* every finger (or key on the keyboard) is tracked on its own: chords, holds and glides */
+const held=new Map(),keyHold={};
+function keyVis(m,d){keyHold[m]=Math.max(0,(keyHold[m]||0)+d);const el=keyEls[m];if(el)el.classList.toggle('dn',keyHold[m]>0)}
+function pDown(id,m){if(m==null||isNaN(m))return;pUp(id);initAudio();if(ctx.state==='suspended')ctx.resume();const rel=pianoInput(m);held.set(id,{m,rel});keyVis(m,1)}
+function pUp(id){const h=held.get(id);if(!h)return;held.delete(id);if(h.rel)h.rel();keyVis(h.m,-1)}
+function pUpAll(){[...held.keys()].forEach(pUp)}
+const keyAt=(x,y)=>{const el=document.elementFromPoint(x,y),k=el&&el.closest&&el.closest('#piano .wk,#piano .bk');return k?+k.dataset.m:null};
+const PIA=$('piano');
+PIA.addEventListener('pointerdown',e=>{e.preventDefault();const k=e.target.closest('.wk,.bk');if(k)pDown(e.pointerId,+k.dataset.m)});
+PIA.addEventListener('pointermove',e=>{const h=held.get(e.pointerId);if(!h)return;const m=keyAt(e.clientX,e.clientY);if(m!==null&&m!==h.m)pDown(e.pointerId,m)});
+addEventListener('pointerup',e=>pUp(e.pointerId));addEventListener('pointercancel',e=>pUp(e.pointerId));
+addEventListener('blur',pUpAll);document.addEventListener('visibilitychange',()=>{if(document.hidden)pUpAll()});
+// iOS: no long-press menu, magnifier, text selection or double-tap zoom on the piano
+['contextmenu','selectstart','dragstart'].forEach(ev=>[PIA,$('pstage'),$('stageBox')].forEach(el=>el.addEventListener(ev,e=>e.preventDefault())));
+PIA.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+PIA.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+document.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(KB[k]!==undefined)pUp('k'+k)});
 document.addEventListener('keydown',e=>{
   if(e.repeat)return;const k=e.key.toLowerCase();
   if(e.code==='Space'){e.preventDefault();toggle();return}
   if(e.code==='ArrowRight'){next();return}if(e.code==='ArrowLeft'){prev();return}
   if(gameOn&&'dfjk'.includes(k)&&k.length===1){press('dfjk'.indexOf(k));return}
-  if(KB[k]!==undefined&&!e.ctrlKey&&!e.metaKey&&!e.altKey)pianoInput(KB[k]);
+  if(KB[k]!==undefined&&!e.ctrlKey&&!e.metaKey&&!e.altKey)pDown('k'+k,KB[k]);
 });
 
 /* ================= BACKGROUND SNOW ================= */
