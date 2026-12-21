@@ -1,5 +1,5 @@
 /* Motor del juego en el celular: cámara + HUD + armas + efectos + disparo con IA. */
-import { WEAPONS, getArt, weaponIcon, colorById, RACK } from './weapons.js';
+import { WEAPONS, getArt, weaponIcon, colorById, RACK, preloadArt, onArtReady } from './weapons.js';
 import { classifyColor } from './detect.js';
 import { sfx, buzz } from './audio.js';
 
@@ -26,6 +26,8 @@ export class Game {
     this.gyro = { yaw: 0, pitch: 0 };
     this.timers = [];
     this.buildWheel(); this.bind();
+    onArtReady(id => { const i = WEAPONS.findIndex(w => w.id === id), b = this.el.wheel.children[i], old = b && b.querySelector('canvas'); if (old) old.replaceWith(weaponIcon(id)); });
+    preloadArt();
     addEventListener('resize', () => this.resize());
   }
 
@@ -544,7 +546,7 @@ export class Game {
 
   drawWeapon(c, now) {
     const w = this.w, W = this.W, H = this.H, art = getArt(w.id), st = this.st[this.wi], t = this.t, e = this.adsE;
-    const s0 = Math.min(W * .98 / art.w, H * .42 / art.h, 1.1);
+    const s0 = art.img ? (w.kind === 'magic' ? Math.min(W * .72 / art.w, H * .74 / art.h, 1.6) : Math.min(W * .62 / art.w, H * .5 / art.h, 1.4)) : Math.min(W * .98 / art.w, H * .42 / art.h, 1.1);
     const rp = now < st.reloadEnd ? clamp((now - st.reloadStart) / (st.reloadEnd - st.reloadStart), 0, 1) : -1;
     const env = rp < 0 ? 0 : sm(0, .12, rp) - sm(.9, 1, rp), bump = rp > .62 && rp < .74 ? Math.sin(Math.PI * (rp - .62) / .12) : 0, k = 1 - .7 * e;
     // pose de cadera
@@ -560,7 +562,8 @@ export class Game {
     if (w.kind === 'magic') oy += Math.sin(t * 2.2) * 5 * s0;
     const hip = { s: s0, rot, ax: W + 26 * s0 + ox, ay: H + 10 * s0 + oy };
     // pose apuntando: la mira del arma queda alineada con el centro de la pantalla
-    const s2 = s0 * 1.18, rot2 = this.kick * .03, tg = w.kind === 'gun' ? { x: W / 2, y: H * .80 } : { x: W / 2, y: H * .68 };
+    const s2 = s0 * (art.img ? (w.kind === 'gun' ? .9 : 1) : 1.18), rot2 = this.kick * .03;
+    const tg = art.img ? (w.kind === 'gun' ? { x: W / 2, y: H * .6 } : { x: W * .66, y: H * .56 }) : (w.kind === 'gun' ? { x: W / 2, y: H * .80 } : { x: W / 2, y: H * .68 });
     const dx = (art.sx - art.w) * s2, dy = (art.sy - art.h) * s2, cs = Math.cos(rot2), sn = Math.sin(rot2);
     const ads = { s: s2, rot: rot2, ax: tg.x - (dx * cs - dy * sn) + ox, ay: tg.y - (dx * sn + dy * cs) + oy };
     const s = hip.s + (ads.s - hip.s) * e, R = hip.rot + (ads.rot - hip.rot) * e, ax = hip.ax + (ads.ax - hip.ax) * e, ay = hip.ay + (ads.ay - hip.ay) * e;
@@ -572,8 +575,8 @@ export class Game {
     if (art.layers) {
       const L = art.layers, mg = rp < 0 ? null : this.magAnim(rp), rk = rp < 0 ? 0 : this.rackAnim(rp), rc = RACK[w.id] || { dx: 0, dy: 0 };
       if (!mg || mg.a > .01) this.layer(c, L.mag, mg ? mg.dx : 0, mg ? mg.dy : 0, mg ? mg.rot : 0, mg ? mg.a : 1);
-      this.layer(c, L.rack, rc.dx * rk, rc.dy * rk, 0, 1);
-      this.layer(c, L.front, 0, 0, 0, 1);
+      if (L.rack) this.layer(c, L.rack, rc.dx * rk, rc.dy * rk, 0, 1);
+      if (L.front) this.layer(c, L.front, 0, 0, 0, 1);
     }
     const tr = c.getTransform(), mp = tr.transformPoint({ x: art.mx, y: art.my }), sp = tr.transformPoint({ x: art.sx, y: art.sy });
     this.muz = { x: mp.x / this.dpr, y: mp.y / this.dpr }; const sight = { x: sp.x / this.dpr, y: sp.y / this.dpr };

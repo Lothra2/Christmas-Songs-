@@ -259,7 +259,7 @@ const LAYER_BOX = {
   rifle:  { mag: [360, 150, 110, 135], rack: [430, 74, 64, 34], front: [190, 130, 450, 250] },
   sniper: { mag: [370, 142, 66, 76],   rack: [410, 100, 60, 80], front: [190, 140, 450, 240] },
 };
-export const RACK = { pistol: { dx: 46, dy: 0 }, rifle: { dx: 46, dy: 0 }, sniper: { dx: 40, dy: -12 } };
+export const RACK = { pistol: { dx: 46, dy: 0 }, rifle: { dx: 30, dy: 0 }, sniper: { dx: 30, dy: 0 } };
 
 function renderLayer(id, L, box) {
   const [bx, by, bw, bh] = box || [0, 0, ART_W, ART_H];
@@ -269,8 +269,32 @@ function renderLayer(id, L, box) {
   return { cv, bx, by, bw, bh, meta };
 }
 
-/* Devuelve el arte ya renderizado: base + capas (cargador, corredera, manos) para animar la recarga */
+/* Arte generado con IA (Higgsfield): foto real del arma con guante, separada en capas para animar.
+   Coordenadas en píxeles de la imagen. Se usa la versión vectorial mientras carga. */
+const IMG_META = {"pistol": {"w": 1100, "h": 436, "mx": 6, "my": 58, "sx": 780, "sy": 8, "layers": {"rack": [3, 6, 863, 95], "mag": [700, 190, 859, 434], "front": [640, 150, 1100, 398]}}, "rifle": {"w": 1100, "h": 420, "mx": 4, "my": 130, "sx": 545, "sy": 40, "layers": {"rack": [725, 89, 785, 112], "mag": [470, 246, 607, 416]}}, "sniper": {"w": 1100, "h": 326, "mx": 4, "my": 122, "sx": 612, "sy": 58, "layers": {"rack": [760, 95, 833, 124], "mag": [570, 222, 683, 304]}}, "staff": {"w": 1100, "h": 616, "mx": 42, "my": 30, "orb": true}, "mace": {"w": 1100, "h": 611, "mx": 205, "my": 215, "orb": true}, "wand": {"w": 1100, "h": 563, "mx": 14, "my": 12, "orb": true}};
+const IMG_SCALE = .5;            // unidades de arte = píxeles / 2
+const imgCache = {}, readyCbs = [];
+let pending = 0;
+function loadImg(src) { return new Promise((ok, ko) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = ko; i.src = src; }); }
+export function onArtReady(cb) { readyCbs.push(cb); }
+export function preloadArt() {
+  if (pending) return;
+  for (const [id, m] of Object.entries(IMG_META)) {
+    pending++;
+    const parts = [loadImg(`assets/weapons/${id}.webp`)], keys = Object.keys(m.layers || {});
+    for (const k of keys) parts.push(loadImg(`assets/weapons/${id}_${k}.webp`));
+    Promise.all(parts).then(([base, ...ls]) => {
+      const S = IMG_SCALE, layers = keys.length ? {} : null;
+      keys.forEach((k, i) => { const [x0, y0, x1, y1] = m.layers[k]; layers[k] = { cv: ls[i], bx: x0 * S, by: y0 * S, bw: (x1 - x0) * S, bh: (y1 - y0) * S }; });
+      imgCache[id] = { cv: base, mx: m.mx * S, my: m.my * S, sx: (m.sx ?? m.mx) * S, sy: (m.sy ?? m.my) * S, w: m.w * S, h: m.h * S, orb: !!m.orb, layers, img: true };
+      readyCbs.forEach(cb => cb(id));
+    }).catch(() => {});
+  }
+}
+
+/* Devuelve el arte: base + capas (cargador, corredera, guante) para animar la recarga */
 export function getArt(id) {
+  if (imgCache[id]) return imgCache[id];
   if (cache[id]) return cache[id];
   const base = renderLayer(id, 'base', null), m = base.meta, boxes = LAYER_BOX[id];
   let layers = null;
@@ -282,9 +306,10 @@ export function getArt(id) {
 export function weaponIcon(id, size = 92) {
   const a = getArt(id);
   const cv = document.createElement('canvas'); cv.width = size; cv.height = Math.round(size * .66);
-  const c = cv.getContext('2d'), sc = Math.min(cv.width / 560, cv.height / 260);
-  c.imageSmoothingQuality = 'high'; c.translate(0, -20 * sc); c.scale(sc, sc);
-  c.drawImage(a.cv, 0, 0, ART_W, ART_H);
-  if (a.layers) for (const k of ['mag', 'rack', 'front']) { const l = a.layers[k]; c.drawImage(l.cv, l.bx, l.by, l.bw, l.bh); }
+  const c = cv.getContext('2d'), pad = a.img ? 1 : 1.15, sc = Math.min(cv.width / a.w, cv.height / a.h) * pad;
+  c.imageSmoothingQuality = 'high';
+  c.translate((cv.width - a.w * sc) / 2, (cv.height - a.h * sc) / 2); c.scale(sc, sc);
+  c.drawImage(a.cv, 0, 0, a.w, a.h);
+  if (a.layers) for (const k of ['mag', 'rack', 'front']) { const l = a.layers[k]; if (l) c.drawImage(l.cv, l.bx, l.by, l.bw, l.bh); }
   return cv;
 }
