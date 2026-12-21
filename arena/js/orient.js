@@ -1,0 +1,50 @@
+/* Orientación de la cámara en el mundo: hacia dónde apunta la cámara trasera.
+   yaw = rumbo horizontal (grados, crece hacia la derecha), pitch = elevación (grados, + arriba).
+   Fuente 1: deviceorientation (sin deriva). Fuente 2: integrar el giroscopio (devicemotion).
+   En computadora no hay sensores: las flechas del teclado mueven la vista (útil para probar). */
+const D = Math.PI / 180;
+export const orient = { yaw: 0, pitch: 0, ok: false, src: 'none', lastOri: 0 };
+
+function fromAngles(a, b, g) {
+  a *= D; b *= D; g *= D;
+  const cA = Math.cos(a), sA = Math.sin(a), cB = Math.cos(b), sB = Math.sin(b), cG = Math.cos(g), sG = Math.sin(g);
+  // dirección de la cámara trasera = -Z del dispositivo, en coordenadas de la Tierra (x este, y norte, z arriba)
+  const x = -(cG * sA * sB + cA * sG), y = -(sA * sG - cA * cG * sB), z = -(cB * cG);
+  return { yaw: Math.atan2(x, y) / D, pitch: Math.asin(Math.max(-1, Math.min(1, z))) / D };
+}
+
+let started = false, lastMotion = 0;
+export function startOrient() {
+  if (started) return; started = true;
+  addEventListener('deviceorientation', e => {
+    if (e.alpha == null || e.beta == null || e.gamma == null) return;
+    const r = fromAngles(e.alpha, e.beta, e.gamma);
+    if (Math.abs(r.pitch) > 84) return;                 // mirando al piso o al techo: el rumbo no es fiable
+    orient.yaw = r.yaw; orient.pitch = r.pitch; orient.ok = true; orient.src = 'ori'; orient.lastOri = performance.now();
+  });
+  addEventListener('devicemotion', e => {
+    const now = performance.now(), dt = lastMotion ? Math.min(.1, (now - lastMotion) / 1000) : 0; lastMotion = now;
+    if (now - orient.lastOri < 500) return;             // ya hay orientación absoluta
+    const r = e.rotationRate; if (!r || r.beta == null) return;
+    const ang = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+    let yr, pr;
+    if (ang === 90) { yr = -r.beta; pr = -r.gamma; }
+    else if (ang === 270 || ang === -90) { yr = r.beta; pr = r.gamma; }
+    else { yr = -r.gamma; pr = r.beta; }
+    orient.yaw += yr * dt; orient.pitch = Math.max(-80, Math.min(80, orient.pitch + pr * dt));
+    orient.ok = true; orient.src = 'gyro';
+  });
+  addEventListener('keydown', e => {
+    const k = { ArrowLeft: [-4, 0], ArrowRight: [4, 0], ArrowUp: [0, 3], ArrowDown: [0, -3] }[e.key];
+    if (!k) return; orient.yaw += k[0]; orient.pitch = Math.max(-80, Math.min(80, orient.pitch + k[1]));
+  });
+}
+
+/* iPhone: hay que pedir permiso para movimiento y orientación (dentro de un toque) */
+export async function askOrientPermission() {
+  try { if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') await DeviceMotionEvent.requestPermission(); } catch (e) {}
+  try { if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch (e) {}
+  startOrient();
+}
+
+export const wrap = d => ((d + 540) % 360) - 180;

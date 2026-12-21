@@ -2,6 +2,7 @@
 import { WEAPONS, getArt, weaponIcon, colorById, RACK, preloadArt, onArtReady, getFP } from './weapons.js';
 import { classifyColor } from './detect.js';
 import { sfx, buzz } from './audio.js';
+import { orient, wrap, startOrient } from './orient.js';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -92,6 +93,7 @@ export class Game {
     this.updateWheel(); this.renderScore();
     this.timers.forEach(clearTimeout); this.timers = [];
     cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(t => this.frame(t));
+    startOrient(); this.baseYaw = orient.yaw;
     if (mode === 'practice') {
       for (let i = 0; i < 3; i++) this.spawnDrone();
       this.remaining = PRACTICE_SECONDS; this.remAt = performance.now();
@@ -252,7 +254,7 @@ export class Game {
       }
       if (bi) {
         const head = w.head > 1 && bi.p.y > C.y && (bi.p.y - C.y) < bi.p.r * .45 && bdd < bi.p.r * .55;
-        let f = 1; if (w.close) f = bi.dr.z >= 1 ? 1 : .2; if (w.splash && bdd > bi.p.r) f *= .6;
+        let f = 1; if (w.close) f = bi.dr.dist <= 4.2 ? 1 : .2; if (w.splash && bdd > bi.p.r) f *= .6;
         return { kind: 'drone', dr: bi.dr, head, f, far: !!w.close && f < .35, pos: { x: bi.p.x, y: bi.p.y } };
       }
     }
@@ -332,17 +334,35 @@ export class Game {
   }
 
   /* ---------- Modo práctica: drones ---------- */
-  spawnDrone() { this.drones.push({ a: rnd(0, TAU), ox: rnd(-.3, .3), oy: rnd(-.12, .1), sp: rnd(.6, 1.2), z: rnd(.7, 1.5), hp: 60, hit: 0, fireT: rnd(2.5, 5), dead: false }); }
+  spawnDrone() { this.drones.push({ b: rnd(-45, 45), e: rnd(-2, 14), dist: rnd(2.5, 5), a: rnd(0, TAU), sp: rnd(.5, 1.1), hp: 60, hit: 0, fireT: rnd(2.5, 5), dead: false }); }
+  /* Proyección mundo → pantalla. b = rumbo (grados, relativo al inicio), e = elevación (grados) */
+  focal() {
+    const c = this.cover(), half = Math.atan(Math.tan(32 * Math.PI / 180) * c.vw / Math.max(c.vw, c.vh));
+    return (c.vw * c.s / 2) / Math.tan(half);
+  }
+  proj(b, e) {
+    const D = Math.PI / 180, rel = wrap(b - (orient.yaw - this.baseYaw)), er = e - orient.pitch, f = this.focal(), z = this.zoom;
+    const front = Math.abs(rel) < 80 && Math.abs(er) < 80;
+    const x = this.W / 2 + Math.tan(clamp(rel, -80, 80) * D) * f * z, y = this.H / 2 - Math.tan(clamp(er, -80, 80) * D) * f * z;
+    return { x, y, f: f * z, rel, er, front, vis: front && x > -80 && x < this.W + 80 && y > -80 && y < this.H + 80 };
+  }
   dronePos(d) {
-    const W = this.W, H = this.H, C = { x: W / 2, y: H / 2 };
-    const x = W * (.5 + d.ox + .16 * Math.sin(this.t * d.sp + d.a)), y = H * (.38 + d.oy + .08 * Math.sin(this.t * d.sp * 1.3 + d.a));
-    const r = Math.min(W, H) * .055 * d.z;
-    return { x: C.x + (x - C.x) * this.zoom, y: C.y + (y - C.y) * this.zoom, r: r * this.zoom };
+    const b = d.b + 9 * Math.sin(this.t * d.sp + d.a), e = d.e + 4 * Math.sin(this.t * d.sp * 1.3 + d.a);
+    const p = this.proj(b, e); p.r = p.f * .17 / d.dist; return p;
+  }
+  /* Flecha en el borde de la pantalla hacia algo que está fuera de vista */
+  edgeArrow(c, p, col, size = 1) {
+    const W = this.W, H = this.H, cx = W / 2, cy = H / 2;
+    let a = Math.atan2(-p.er, p.rel); if (!p.front && Math.abs(p.rel) >= 80) a = Math.atan2(0, p.rel);
+    const m = 34, rx = cx - m, ry = cy - m, k = Math.min(Math.abs(rx / (Math.cos(a) || 1e-6)), Math.abs(ry / (Math.sin(a) || 1e-6)));
+    const x = cx + Math.cos(a) * k, y = cy + Math.sin(a) * k, s = 13 * size, pul = .7 + .3 * Math.sin(this.t * 8);
+    c.save(); c.translate(x, y); c.rotate(a); c.globalAlpha = pul; c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 12;
+    c.beginPath(); c.moveTo(s, 0); c.lineTo(-s * .7, -s * .75); c.lineTo(-s * .3, 0); c.lineTo(-s * .7, s * .75); c.closePath(); c.fill(); c.restore();
   }
   hitDrone(d, dmg) {
     d.hp -= dmg; d.hit = 1;
     if (d.hp <= 0 && !d.dead) {
-      d.dead = true; this.pscore++; const p = this.dronePos(d); this.explode(p.x, p.y, 'fire'); sfx('kill'); this.killM = 1;
+      d.dead = true; this.pscore++; this.renderScore(); const p = this.dronePos(d); this.explode(p.x, p.y, 'fire'); sfx('kill'); this.killM = 1;
       this.later(() => { this.drones = this.drones.filter(x => x !== d); if (this.running) this.spawnDrone(); }, 900);
     }
   }
@@ -489,6 +509,7 @@ export class Game {
     if (this.mode !== 'practice') return;
     for (const d of this.drones) {
       if (d.dead) continue; const p = this.dronePos(d), r = p.r;
+      if (!p.vis) { this.edgeArrow(c, p, '#ff3b5a'); continue; }
       c.save(); c.translate(p.x, p.y);
       const glowc = d.hit > 0 ? '255,255,255' : '255,60,90';
       const g = c.createRadialGradient(0, 0, r * .2, 0, 0, r * 2); g.addColorStop(0, `rgba(${glowc},.5)`); g.addColorStop(1, 'rgba(0,0,0,0)');
@@ -556,8 +577,8 @@ export class Game {
     const env = rp < 0 ? 0 : sm(0, .14, rp) - sm(.84, 1, rp), bump = rp > .55 && rp < .7 ? Math.sin(Math.PI * (rp - .55) / .15) : 0;
     const ke = 1 - .7 * e, kk = this.kick * (1 - .55 * e);
     let ox = this.sway.x * ke + Math.sin(t * 1.5) * 3 * ke, oy = this.sway.y * ke + Math.cos(t * 1.1) * 3 * ke + this.swap * this.swap * H * .7;
-    let rot = -kk * .045 * (w.recoil > 1 ? 1.3 : 1);
-    ox += kk * 16 * k; oy += kk * 22 * k;
+    let rot = -kk * .17 * (w.recoil > 1 ? 1.15 : 1), sc = 1 + kk * .07;   // retroceso: el cañón sube y el arma golpea hacia atrás
+    if (gun) { ox += kk * 30 * k; oy += kk * 46 * k; } else { ox -= kk * 46 * k; oy -= kk * 30 * k; sc += kk * .05; rot = kk * .1; }
     if (!this.alive) oy += H * .8;
     if (this.frozen()) ox += Math.sin(t * 60) * 2;
     if (!gun) oy += Math.sin(t * 2.2) * 5 * k;
@@ -570,7 +591,7 @@ export class Game {
     const H0 = { x: tH.x - hip.m[0] * k, y: tH.y - hip.m[1] * k };
     const hide = w.zoom ? clamp((this.zoom - 1.05) / .35, 0, 1) : 0;
     const RX = W * .56 - 640 * k, RY = H - 640 * k;   // pose de recarga: manos y cargador a la vista
-    c.save(); c.translate(W + ox, H + oy); c.rotate(rot); c.translate(-W, -H);
+    c.save(); c.translate(W + ox, H + oy); c.rotate(rot); c.scale(sc, sc); c.translate(-W, -H);
     c.imageSmoothingQuality = 'high';
     let mz;                                      // boca del cañón en pantalla (antes de rotar)
     if (ads) {

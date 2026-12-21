@@ -5,6 +5,7 @@ import { Net, makeCode, LOCAL } from './net.js';
 import { HostState } from './host.js';
 import { loadModel, startDetection, modelReady } from './detect.js';
 import { Game } from './game.js';
+import { askOrientPermission } from './orient.js';
 
 const $ = id => document.getElementById(id);
 const screens = ['menu', 'room', 'game', 'end'];
@@ -53,7 +54,7 @@ async function motionPerm() {
 let wake = null;
 async function keepAwake() { try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
 function goFull() { try { const el = document.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el, { navigationUI: 'hide' }); } catch (e) {} }
-function gesture() { initAudio(); motionPerm(); }
+function gesture() { initAudio(); askOrientPermission(); }
 
 /* ---------- Juego ---------- */
 let net = null, host = null, hostTimer = null, me = { id: '', name: '', color: 'blue' }, lastSnap = null, stopDet = null, inMatch = false;
