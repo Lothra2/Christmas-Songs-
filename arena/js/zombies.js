@@ -124,7 +124,7 @@ const sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 
 /* ---------- GORE: al morir, el zombi revienta ----------
    Se toma su imagen ya iluminada y se corta en pedazos irregulares que salen volando con gravedad, rebotan en el piso y se quedan ahí.
    Todo se guarda en "alturas de cuerpo" respecto a los pies, así queda pegado al mundo aunque gires el celular. */
-const GORE_LIFE = 3, GRAV = 4.8, AW = 440, AH = 520, POOL = 5;
+const GORE_LIFE = 5, GRAV = 5, AW = 440, AH = 520, POOL = 5;
 const atlases = []; let atlasI = 0;
 function getAtlas(z) {
   let a = atlases[atlasI];
@@ -157,18 +157,18 @@ function goreBuild(z, R, v, layers, low) {
       if (Math.abs(px) > .3) continue;                              // las columnas de afuera casi siempre están vacías
       let dx = px - cx0, dy = py - cy0; const dl = Math.hypot(dx, dy) || 1; dx = dx / dl + rnd(-.45, .45); dy = dy / dl + rnd(-.3, .5);
       const legs = !head && py < .3 || head && py < .7, near = clamp(1.25 - dl * 1.1, .35, 1.25), sp = legs ? rnd(.05, .3) : rnd(.6, 1.7) * near * (big ? 1.15 : 1) * (head ? 1.5 : 1) * (.55 + py * .7);   // las piernas se desploman en el sitio
-      G.pieces.push({ sx: i * cw * 1.5, sy: j * ch * 1.5, sw: cw * 1.5, sh: ch * 1.5, w: cw * 1.5 / uh, h: ch * 1.5 / uh, x: px, y: py, vx: dx * sp, vy: legs ? rnd(0, .35) : dy * sp + rnd(.5, 1.7) * (.35 + py * .8), rot: 0, vr: legs ? rnd(-2.5, 2.5) : rnd(-10, 10), s: .85, vs: legs ? 0 : rnd(-.15, .3), gy: rnd(-.05, .06), b: 0, rest: false });
+      G.pieces.push({ sx: i * cw * 1.5, sy: j * ch * 1.5, sw: cw * 1.5, sh: ch * 1.5, w: cw * 1.5 / uh, h: ch * 1.5 / uh, x: px, y: py, vx: dx * sp * .42, vy: legs ? rnd(0, .35) : dy * sp + rnd(.5, 1.7) * (.35 + py * .8), rot: 0, vr: legs ? rnd(-2.5, 2.5) : rnd(-10, 10), s: .85, vs: legs ? 0 : rnd(-.15, .3), gy: rnd(-.11, .09), b: 0, rest: false });
     }
   }
   const nd = (low ? 26 : 80) * (big ? 1.3 : 1), nc = (low ? 7 : 14) + (big ? 4 : 0);
   G.rot = rnd(0, TAU); G.rot2 = rnd(0, TAU); G.prot = rnd(0, TAU);
   for (let i = 0; i < nd; i++) {                                    // chorros y gotas de sangre
     const an = rnd(0, TAU), up = head ? 1.6 : 1, sp = Math.pow(Math.random(), .7) * rnd(.6, 2.6);
-    G.drops.push({ x: cx0 + rnd(-.05, .05), y: cy0 + rnd(-.12, .1), vx: Math.cos(an) * sp * .85, vy: Math.sin(an) * sp * .7 + rnd(.4, 2) * up, r: rnd(.003, .009), gy: rnd(-.07, .07), rest: false, c: i % 4 });
+    G.drops.push({ x: cx0 + rnd(-.05, .05), y: cy0 + rnd(-.12, .1), vx: Math.cos(an) * sp * .6, vy: Math.sin(an) * sp * .7 + rnd(.4, 2) * up, r: rnd(.003, .009), gy: rnd(-.07, .07), rest: false, c: i % 4 });
   }
   for (let i = 0; i < nc; i++) {                                    // trozos de carne y hueso
     const an = rnd(0, TAU), sp = rnd(.5, 2.1);
-    G.chunks.push({ cell: Math.floor(rnd(0, 12)), x: cx0 + rnd(-.08, .08), y: cy0 + rnd(-.25, .1), vx: Math.cos(an) * sp * .85, vy: Math.sin(an) * sp * .6 + rnd(.8, 2.5), rot: rnd(0, TAU), vr: rnd(-12, 12), r: rnd(.035, .075) * (big ? 1.3 : 1), s: 1, vs: rnd(-.1, .6), gy: rnd(-.07, .07), b: 0, rest: false });
+    G.chunks.push({ cell: Math.floor(rnd(0, 12)), x: cx0 + rnd(-.08, .08), y: cy0 + rnd(-.25, .1), vx: Math.cos(an) * sp * .36, vy: Math.sin(an) * sp * .6 + rnd(.8, 2.5), rot: rnd(0, TAU), vr: rnd(-12, 12), r: rnd(.035, .075) * (big ? 1.3 : 1), s: 1, vs: rnd(-.1, .6), gy: rnd(-.13, .1), b: 0, rest: false });
   }
   return G;
 }
@@ -187,15 +187,17 @@ function goreStep(G, dt) {
   for (const p of G.chunks) fall(p, true);
   for (const p of G.drops) { const was = p.rest; fall(p, false); if (!was && p.rest) p.r *= rnd(1.2, 2.2); }
 }
+let g_dpr = 1;
 function goreDraw(c, z, R, flip, low) {
   const G = z.gore; if (!G) return;
   const U = R.h, fx = R.feet.x, fy = R.feet.y, t = z.dying, A = 1 - sm(GORE_LIFE - .8, GORE_LIFE, t), flat = clamp(EYE / Math.max(1, z.dd) * .42, .14, .5);
   const X = x => fx + x * U * flip, Y = y => fy - y * U, big = z.ty === 'brute';
-  const dark = clamp(amb.k * 1.05, .45, 1);                      // en un cuarto oscuro la sangre también se apaga
+  const far = clamp(c.canvas.height / (g_dpr || 1) * .5 / U, 1, 1.9);     // de lejos el zombi se ve chico: el reventón se agranda para que se note
+  const dark = clamp(amb.k * 1.15, .72, 1);                      // en un cuarto oscuro la sangre también se apaga
   c.save();
   // charco que crece bajo los restos
-  { const k = sm(.2, 1.5, t), rx = U * (big ? .52 : .4) * k;
-    if (rx > 1) { c.save(); c.translate(fx, fy + U * .012); c.scale(1, flat); c.rotate(G.prot); c.globalAlpha = A * .92 * dark;
+  { const k = sm(.1, 1.2, t), rx = U * (big ? .62 : .5) * k * Math.min(far, 1.4);
+    if (rx > 1) { c.save(); c.translate(fx, fy + U * .012); c.scale(1, flat); c.rotate(G.prot); c.globalAlpha = A * dark;
       if (ready(gfx.pool)) c.drawImage(gfx.pool, -rx, -rx, rx * 2, rx * 2); else { c.fillStyle = 'rgb(84,4,8)'; c.beginPath(); c.arc(0, 0, rx * .8, 0, TAU); c.fill(); }
       c.restore(); } }
   // manchas donde rebotó un pedazo y gotas que ya cayeron
@@ -213,26 +215,26 @@ function goreDraw(c, z, R, flip, low) {
   }
   // carne y hueso
   if (ready(gfx.chunks)) { const cwc = gfx.chunks.naturalWidth / 4, chc = gfx.chunks.naturalHeight / 3; c.globalAlpha = A * dark;
-    for (const p of G.chunks) { const r = p.r * U * p.s; c.save(); c.translate(X(p.x), Y(p.y) - (p.rest ? r * .5 : 0)); c.rotate(p.rest ? Math.round(p.rot / Math.PI) * Math.PI : p.rot); if (p.rest) c.scale(1, .7);
+    for (const p of G.chunks) { const r = p.r * U * p.s * Math.min(far, 1.5); c.save(); c.translate(X(p.x), Y(p.y) - (p.rest ? r * .5 : 0)); c.rotate(p.rest ? Math.round(p.rot / Math.PI) * Math.PI : p.rot); if (p.rest) c.scale(1, .7);
       c.drawImage(gfx.chunks, (p.cell % 4) * cwc + 3, Math.floor(p.cell / 4) * chc + 3, cwc - 6, chc - 6, -r, -r, r * 2, r * 2); c.restore(); }
     c.globalAlpha = A; }
   // sangre en el aire: gotas finas con estela
   c.lineCap = 'round';
   for (let k = 0; k < 2; k++) {
-    c.strokeStyle = k ? `rgb(${litRGB(170, 14, 22)})` : `rgb(${litRGB(104, 5, 11)})`; c.lineWidth = Math.max(1.2, U * (k ? .006 : .011)); c.beginPath();
+    c.strokeStyle = k ? `rgb(${litRGB(170, 14, 22)})` : `rgb(${litRGB(104, 5, 11)})`; c.lineWidth = Math.max(2, U * (k ? .008 : .014)); c.beginPath();
     for (const d of G.drops) { if (d.rest || (d.c === 0) === !!k) continue; const x0 = X(d.x), y0 = Y(d.y); c.moveTo(x0, y0); c.lineTo(x0 - d.vx * U * .028 * flip, y0 + d.vy * U * .028); }
     c.stroke();
   }
   // el reventón: dos capas de sangre que se abren desde el centro y una nube roja
   const mx = X(G.cx), my = Y(G.cy);
-  if (t < 1.1) { const k = t / 1.1, r = U * (.25 + k * (big ? 1.2 : .95));
+  if (t < 1.5) { const k = t / 1.5, r = U * far * (.25 + k * (big ? 1.2 : .95));
     const mg = c.createRadialGradient(mx, my, 0, mx, my, r), al = (1 - k) * (1 - k);
-    mg.addColorStop(0, `rgba(${litRGB(140, 8, 16)},${(.8 * al).toFixed(3)})`); mg.addColorStop(.5, `rgba(${litRGB(120, 6, 12)},${(.45 * al).toFixed(3)})`); mg.addColorStop(1, 'rgba(90,0,6,0)');
+    mg.addColorStop(0, `rgba(150,8,16,${(.9 * al).toFixed(3)})`); mg.addColorStop(.5, `rgba(125,6,12,${(.55 * al).toFixed(3)})`); mg.addColorStop(1, 'rgba(90,0,6,0)');
     c.fillStyle = mg; c.beginPath(); c.arc(mx, my, r, 0, TAU); c.fill(); }
   if (ready(gfx.burst)) for (let i = 0; i < (low ? 1 : 2); i++) {
-    const tt = t - i * .07, D1 = i ? .8 : .62; if (tt <= 0 || tt >= D1) continue;
-    const k = tt / D1, e = 1 - Math.pow(1 - k, 3), r = U * (big ? .95 : .72) * (i ? 1.25 : 1) * (.3 + e * .9) * (G.head ? .8 : 1);
-    c.save(); c.translate(mx, my + k * k * U * .22); c.rotate(i ? G.rot2 : G.rot); c.globalAlpha = A * dark * (1 - sm(.35, 1, k)); c.drawImage(gfx.burst, -r, -r, r * 2, r * 2); c.restore();
+    const tt = t - i * .09, D1 = i ? 1.25 : .95; if (tt <= 0 || tt >= D1) continue;
+    const k = tt / D1, e = 1 - Math.pow(1 - k, 3), r = U * far * (big ? .95 : .78) * (i ? 1.25 : 1) * (.35 + e * .9) * (G.head ? .85 : 1);
+    c.save(); c.translate(mx, my + k * k * U * .22); c.rotate(i ? G.rot2 : G.rot); c.globalAlpha = dark * (1 - sm(.55, 1, k)); c.drawImage(gfx.burst, -r, -r, r * 2, r * 2); c.restore();
   }
   if (t < .1 && !low) { c.globalCompositeOperation = 'lighter'; const fg = c.createRadialGradient(mx, my, 0, mx, my, U * .45); fg.addColorStop(0, `rgba(255,170,150,${(.7 * (1 - t / .1)).toFixed(3)})`); fg.addColorStop(1, 'rgba(255,40,30,0)'); c.fillStyle = fg; c.beginPath(); c.arc(mx, my, U * .45, 0, TAU); c.fill(); c.globalCompositeOperation = 'source-over'; }
   c.restore();
@@ -243,6 +245,7 @@ let zCost = 0, zLow = false;
 export function zDraw(g, c) {
   const t0 = performance.now(), force = window.ARENA_ZQ;
   const low = force ? force === 'low' : zLow;
+  g_dpr = g.dpr || 1;
   const me = g.me.id, list = [...g.zmap.values()].filter(z => z.tg === me).sort((a, b) => b.dd - a.dd);
   for (const z of list) {
     const R = zRect(g, z);
@@ -307,7 +310,7 @@ export function zDraw(g, c) {
     for (const s of g.splats) {
       const k = clamp(s.life / s.max, 0, 1); c.globalAlpha = Math.min(1, k * 1.8) * .85;
       const im = gfx.lens && gfx.lens[s.im];
-      if (ready(im)) { const w = s.R * 2, h = w * im.naturalHeight / im.naturalWidth, grow = Math.min(1, (s.max - s.life) / .09); c.globalAlpha = Math.min(1, k * 2.2) * .9; c.drawImage(im, s.x - w / 2 * grow, s.y - h * .35 * grow + (1 - k) * s.R * .18, w * grow, h * grow); continue; }
+      if (ready(im)) { const w = s.R * 2, h = w * im.naturalHeight / im.naturalWidth, grow = Math.min(1, (s.max - s.life) / .09); c.globalAlpha = Math.min(1, k * 2.2) * .8; c.drawImage(im, s.x - w / 2 * grow, s.y - h * .35 * grow + (1 - k) * s.R * .18, w * grow, h * grow); continue; }
       for (const b of s.blobs) { c.fillStyle = b.c; c.beginPath(); c.ellipse(s.x + b.x, s.y + b.y + (1 - k) * b.drip, b.r, b.r * b.e, b.a, 0, TAU); c.fill(); }
     }
     c.restore();
@@ -318,7 +321,7 @@ export function zSplat(g, big = 1, at = null) {
   if (!g.splats) g.splats = []; if (g.splats.length > 5) g.splats.shift();
   const W = g.W, H = g.H, side = Math.random() < .5 ? rnd(.08, .3) : rnd(.7, .92), x = at ? clamp(at.x + rnd(-.12, .12) * W, W * .08, W * .92) : W * side, y = at ? clamp(at.y + rnd(-.1, .1) * H, H * .18, H * .7) : H * rnd(.25, .7), R0 = Math.min(W, H) * rnd(.07, .12) * big, blobs = [];
   for (let i = 0; i < 16; i++) { const an = rnd(0, TAU), d = Math.pow(Math.random(), .6) * R0 * 2.2; blobs.push({ x: Math.cos(an) * d, y: Math.sin(an) * d, r: R0 * rnd(.08, .5) * (1 - d / (R0 * 3)), e: rnd(.6, 1.5), a: an, drip: rnd(0, 46), c: i % 3 ? '#7d0a10' : '#a8121a' }); }
-  g.splats.push({ x, y, blobs, life: 3.6, max: 3.6, im: Math.floor(rnd(0, 3)), R: R0 * 2.4 });
+  g.splats.push({ x, y, blobs, life: 2.2, max: 2.2, im: Math.floor(rnd(0, 3)), R: R0 * 1.25 });
 }
 
 /* ¿Qué zombi queda bajo el punto de mira (coordenadas de pantalla)? */

@@ -222,7 +222,6 @@ export class Game {
     if (z && z.tg === this.me.id) {                             // reventó frente a ti: tiembla la pantalla y, si estaba cerca, te salpica
       const R = this.zPos(z);
       if (R && z.dd < 6) { this.screen.classList.remove('shake'); void this.screen.offsetWidth; this.screen.classList.add('shake'); }
-      if (R && z.dd < 3.6) { zSplat(this, 1.3, R); if (z.dd < 2.4 || z.ty === 'brute') zSplat(this, 1.6); }
       buzz(z.ty === 'brute' ? [40, 30, 90] : [25, 20, 50]);
     }
     if (m.by !== this.me.id) return;
