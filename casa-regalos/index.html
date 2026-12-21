@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La búsqueda de los 5 regalos</title>
+<meta name="claude:search" content="A Christmas treasure hunt on a 3D dollhouse map of an apartment, rebuilt from home videos. One player hides five gifts and writes a clue for each, the other reads the clues and taps rooms to find them, with hot and cold hints. Looks like a glowing miniature house at night with gift boxes floating over the rooms.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c2a22;--deep:#071a15;--ink:#f6f1e7;--mute:#b9c8c0;--red:#e5383b;--gold:#f2c14e;--line:#1f4a3d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",system-ui,sans-serif;line-height:1.05;margin:0}
+header{padding:18px 16px 10px;max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(30px,5vw,46px);color:var(--gold)}
+header p{margin:4px 0 0;color:var(--mute)}
+.modes{display:flex;gap:6px;background:var(--deep);padding:5px;border-radius:999px}
+.modes button{border:0;border-radius:999px;padding:10px 18px;min-height:44px;font:800 15px "Nunito Sans";background:transparent;color:var(--mute);cursor:pointer}
+.modes button.on{background:var(--red);color:#fff}
+main{max-width:1240px;margin:auto;padding:0 16px 24px;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+#stage{position:relative;height:min(68vh,640px);min-height:380px;border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#164a3b,#061611 75%)}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;transform:translate(-50%,-50%);font:800 12px "Nunito Sans";background:rgba(7,26,21,.78);color:var(--ink);padding:3px 8px;border-radius:999px;white-space:nowrap;pointer-events:auto;cursor:pointer;border:1px solid rgba(255,255,255,.15)}
+.lab.hit{background:var(--red)}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
+.hint{position:absolute;left:12px;bottom:12px;font-size:13px;color:var(--mute);background:rgba(7,26,21,.7);padding:6px 10px;border-radius:10px}
+#toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--gold);color:#2a1a00;font:800 16px "Nunito Sans";padding:10px 16px;border-radius:12px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center}
+#toast.show{opacity:1}
+aside{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--deep);border-radius:16px;padding:16px}
+.card h2{font-size:24px;margin-bottom:8px}
+.gifts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.gifts button{min-height:48px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);font:800 18px "Baloo 2";cursor:pointer}
+.gifts button.on{border-color:var(--gold);background:#2a3d12;color:var(--gold)}
+.gifts button.done{background:var(--red);border-color:var(--red);color:#fff}
+label{display:block;font-weight:800;font-size:14px;margin:10px 0 4px}
+textarea,input{width:100%;font:16px "Nunito Sans";background:#0f3a2e;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px}
+textarea{min-height:96px;resize:vertical}
+button.big{width:100%;min-height:48px;border:0;border-radius:12px;background:var(--red);color:#fff;font:800 16px "Nunito Sans";cursor:pointer;margin-top:10px}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--mute)}
+button:focus-visible,.lab:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.where{color:var(--gold);font-weight:800}
+.clue{font:700 22px/1.3 "Baloo 2";color:var(--ink);background:#123f32;border-left:4px solid var(--gold);padding:12px 14px;border-radius:10px;margin:8px 0}
+.small{font-size:13px;color:var(--mute)}
+.photo{width:100%;aspect-ratio:9/16;max-height:340px;object-fit:cover;border-radius:12px;display:block;background:#0f3a2e}
+.photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.photos img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;cursor:pointer}
+dialog{background:var(--deep);color:var(--ink);border:1px solid var(--line);border-radius:16px;max-width:360px;width:90%}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.row{display:flex;gap:8px}.row>*{flex:1}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>La búsqueda de los 5 regalos</h1>
+    <p>Tu casa en 3D, armada a partir de los videos. Gira con un dedo, acerca con dos.</p>
+  </div>
+  <div class="modes" role="tablist">
+    <button id="mPlay" class="on">Jugar</button>
+    <button id="mEdit">Esconder (Rick)</button>
+  </div>
+</header>
+<main>
+  <section id="stage">
+    <div id="loading">Construyendo la casa…</div>
+    <div id="labels"></div>
+    <div id="toast"></div>
+    <div class="hint" id="hint">Toca el cuarto donde crees que está el regalo</div>
+  </section>
+  <aside>
+    <div class="card" id="panel"></div>
+    <div class="card">
+      <h3 style="font-size:20px;margin-bottom:8px" id="roomTitle">Cuarto</h3>
+      <img class="photo" id="roomPhoto" alt="">
+      <p class="small" id="roomNote">Toca un cuarto para ver cómo se ve en el video.</p>
+    </div>
+  </aside>
+</main>
+
+<dialog id="pinDlg">
+  <form method="dialog" id="pinForm">
+    <h2 style="font-size:24px">Solo Rick</h2>
+    <p class="small">Mete el código para ver dónde están escondidos. Por defecto es 2512.</p>
+    <input id="pinIn" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="Código">
+    <div class="row"><button class="big ghost" value="no" type="submit" formnovalidate>Cancelar</button><button class="big" value="ok" id="pinOk">Entrar</button></div>
+  </form>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+// ---------- Plano estimado a partir de los videos (metros) ----------
+const WOOD=0x6b4a33, TILE=0xd8cfc2, BTILE=0xb9ab9b;
+// open: lados sin pared (n,s,e,w). door: [lado, posición del centro del hueco]
+const rooms=[
+ {id:'sala',name:'Sala y comedor',x:0,z:0,w:6,d:5,f:TILE,open:'e',door:['s',5.3],img:['sala','tv'],note:'Ventanal, árbol de Navidad, mesa de comedor, sofá y mueble del TV. Abierta a la cocina.'},
+ {id:'cocina',name:'Cocina',x:6,z:0,w:4,d:3.6,f:TILE,open:'ws',img:['cocina'],note:'Cocina abierta con backsplash verde, horno y tope blanco.'},
+ {id:'lavanderia',name:'Lavandero',x:10,z:0,w:1.8,d:3.6,f:TILE,door:['w',2.6],img:['lavanderia'],note:'Puerta de vidrio al final de la cocina, botellón de agua, territorio de Thor.'},
+ {id:'entrada',name:'Entrada',x:6,z:3.6,w:5.8,d:1.4,f:TILE,open:'nw',door:['s',2],img:['entrada'],note:'Puerta principal, zapatera con repisas y la nevera.'},
+ {id:'pasillo',name:'Pasillo',x:4.6,z:5,w:1.4,d:7.2,f:TILE,open:'nsew',img:['pasillo'],note:'Pasillo de las habitaciones. Arranca al lado del mueble del TV.'},
+ {id:'deposito',name:'Depósito',x:1.4,z:5,w:3.2,d:3.2,f:WOOD,door:['e',1.6],img:['deposito'],note:'Maletas, comida de Thor, coche de paseo y peluches.'},
+ {id:'bano',name:'Baño',x:1.4,z:8.2,w:3.2,d:4,f:BTILE,door:['e',3.2],img:['bano'],note:'Ducha de vidrio, poceta y lavamanos.'},
+ {id:'cuarto1',name:'Cuarto de juguetes',x:6,z:5,w:4.6,d:3.6,f:WOOD,door:['w',.8],img:['cuarto1','juguetes1'],note:'Primera puerta del pasillo. Cama rosada, closet blanco y repisas llenas de muñecos.'},
+ {id:'cuarto2',name:'Cuarto del acuario',x:6,z:8.6,w:4.6,d:3.6,f:WOOD,door:['w',2.6],img:['cuarto2','acuario'],note:'Cama rosada, pecera y escritorio con manualidades.'},
+ {id:'principal',name:'Cuarto principal',x:0,z:12.2,w:7,d:5,f:WOOD,door:['n',5.3],img:['principal','ventana'],note:'Al fondo del pasillo. Pared "all you need is love", cama, TV y banco de la ventana.'},
+ {id:'banop',name:'Baño principal',x:7,z:12.2,w:3.6,d:3.2,f:BTILE,door:['w',2.4],img:['banoprincipal','tina'],note:'Doble lavamanos, bañera y ducha de vidrio.'},
+ {id:'vestidor',name:'Escritorio y closet',x:7,z:15.4,w:3.6,d:1.8,f:WOOD,open:'w',img:['closet'],note:'Escritorio con la silla y el closet blanco.'}
+];
+const byId=Object.fromEntries(rooms.map(r=>[r.id,r]));
+// conexiones reales entre cuartos, para el frío y caliente
+const links={sala:['cocina','entrada','pasillo'],cocina:['sala','entrada','lavanderia'],lavanderia:['cocina'],entrada:['sala','cocina','pasillo'],
+ pasillo:['sala','entrada','deposito','bano','cuarto1','cuarto2','principal'],deposito:['pasillo'],bano:['pasillo'],cuarto1:['pasillo'],cuarto2:['pasillo'],
+ principal:['pasillo','banop','vestidor'],banop:['principal'],vestidor:['principal']};
+const hops=(a,b)=>{const seen={[a]:0},q=[a];while(q.length){const c=q.shift();if(c===b)return seen[c];for(const n of links[c])if(!(n in seen)){seen[n]=seen[c]+1;q.push(n)}}return 9};
+// muebles: [cuarto, x, z, w, h, d, color, brilla]
+const furn=[
+ ['sala',1.4,1.4,2.2,.75,1.1,0x5a3a25],['sala',1.0,.55,.5,1,.5,0x8d8679],['sala',1.9,.55,.5,1,.5,0x8d8679],['sala',1.0,2.25,.5,1,.5,0x8d8679],['sala',1.9,2.25,.5,1,.5,0x8d8679],
+ ['sala',2.4,3.3,2.6,.7,.9,0xbdb6aa],['sala',2.3,4.75,3.6,1.6,.4,0xf2efe9],
+ ['cocina',2,.35,3.6,.9,.6,0x3a3a3a],['cocina',2,2.3,2.6,.9,.6,0xeeeeee],
+ ['entrada',.35,.7,.6,1.2,1.2,0x3b2a20],['entrada',3.2,.5,.7,1.9,.7,0x222222],
+ ['lavanderia',.9,.5,.5,1.1,.5,0x9fc6e6],
+ ['deposito',1.4,.5,1.8,.8,.6,0xc8243a],['deposito',.6,2.4,.6,.6,.5,0x333333],['deposito',2.4,2.6,.6,.9,.5,0x5fd068],
+ ['bano',.8,1,1.2,.05,1.6,0xbfe3ea],['bano',2.6,.5,.5,.45,.6,0xffffff],['bano',.5,3.2,.6,.8,1,0xe8dccb],
+ ['cuarto1',3.4,1.4,2,.5,1.4,0xf0b6cf],['cuarto1',1.4,3.3,2,1.8,.5,0xffffff],
+ ['cuarto2',3.4,2.2,2,.5,1.4,0xe7c3dc],['cuarto2',1.4,.35,1.2,1,.5,0xffffff],['cuarto2',1.4,.35,.6,.35,.3,0x3fb6d8,1],
+ ['principal',2.4,2.6,2,.5,2.2,0xdcd8d0],['principal',2.6,4.7,2.6,.45,.5,0xa39b8c],['principal',.3,2.6,.4,1.5,1.4,0x333333],
+ ['banop',1.8,.35,2.8,.9,.5,0xeee6da],['banop',1.8,2.6,1.6,.55,.8,0xffffff],
+ ['vestidor',2,1.5,3.2,2,.5,0xffffff],['vestidor',.8,.7,.5,.9,.5,0x5a3e35],['vestidor',.8,1.2,1,.75,.6,0x777777]
+];
+
+// ---------- Estado ----------
+const SAMPLE=[
+ {room:'sala',x:3.3,z:1.6,clue:'Donde brillan las luces y Thor siempre olfatea.'},
+ {room:'cocina',x:8.6,z:1.6,clue:'Donde se cocinan las arepas de los domingos.'},
+ {room:'cuarto2',x:7.4,z:9.5,clue:'Los peces lo están cuidando.'},
+ {room:'banop',x:8.8,z:14.4,clue:'Relájate en la bañera… pero no te mojes.'},
+ {room:'vestidor',x:9.4,z:15.8,clue:'Entre tu ropa favorita.'}
+];
+const KEY='regalos-casa-v2';
+let gifts, pin='2512', found=0, mode='play', sel=0, pinned=null;
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){gifts=s.gifts;pin=s.pin||pin;found=s.found||0}}catch(e){}
+if(!Array.isArray(gifts)||gifts.length!==5)gifts=SAMPLE.map(g=>({...g,sample:true}));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({gifts,pin,found}))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- 3D ----------
+const stage=document.getElementById('stage'),labelsEl=document.getElementById('labels');
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(45,1,.1,200);
+const ren=new THREE.WebGLRenderer({antialias:true,alpha:true});
+ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.shadowMap.enabled=true;
+stage.prepend(ren.domElement);document.getElementById('loading').remove();
+const CX=5.9,CZ=8.6;
+cam.position.set(CX+1,16,CZ+14.5);
+const ctl=new THREE.OrbitControls(cam,ren.domElement);
+ctl.target.set(CX,0,CZ);ctl.enableDamping=true;ctl.maxPolarAngle=1.35;ctl.minDistance=6;ctl.maxDistance=40;ctl.update();
+scene.add(new THREE.HemisphereLight(0xfff3dd,0x0c2a22,.75));
+const sun=new THREE.DirectionalLight(0xffffff,.7);sun.position.set(-6,18,-4);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15});sun.target.position.set(CX,0,CZ);
+scene.add(sun,sun.target);
+const base=new THREE.Mesh(new THREE.BoxGeometry(13.4,.3,18.8),new THREE.MeshStandardMaterial({color:0x0a211b}));
+base.position.set(CX,-.16,CZ);base.receiveShadow=true;scene.add(base);
+
+const floors=[],WALL=1.1,wallMat=new THREE.MeshStandardMaterial({color:0xf4efe6,roughness:.9});
+for(const r of rooms){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(r.w-.04,.06,r.d-.04),new THREE.MeshStandardMaterial({color:r.f,roughness:.85}));
+  m.position.set(r.x+r.w/2,0,r.z+r.d/2);m.receiveShadow=true;m.userData.room=r.id;scene.add(m);floors.push(m);r.mesh=m;
+  const seg=(x1,z1,x2,z2)=>{const L=Math.hypot(x2-x1,z2-z1);if(L<.05)return;const w=new THREE.Mesh(new THREE.BoxGeometry(x1===x2?.08:L,WALL,x1===x2?L:.08),wallMat);w.position.set((x1+x2)/2,WALL/2,(z1+z2)/2);w.castShadow=true;w.receiveShadow=true;scene.add(w)};
+  const X2=r.x+r.w,Z2=r.z+r.d,open=r.open||'',[ds,dp]=r.door||[],G=.45;
+  const side=(k,x1,z1,x2,z2)=>{if(open.includes(k))return;
+    if(ds!==k)return seg(x1,z1,x2,z2);
+    if(z1===z2){seg(x1,z1,r.x+dp-G,z1);seg(r.x+dp+G,z1,x2,z2)}else{seg(x1,z1,x1,r.z+dp-G);seg(x1,r.z+dp+G,x2,z2)}};
+  side('n',r.x,r.z,X2,r.z);side('s',r.x,Z2,X2,Z2);side('w',r.x,r.z,r.x,Z2);side('e',X2,r.z,X2,Z2);
+}
+for(const [id,x,z,w,h,d,c,glow] of furn){const r=byId[id];
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c,roughness:.7,emissive:glow?c:0,emissiveIntensity:glow?.6:0}));
+  m.position.set(r.x+x,h/2+.03,r.z+z);m.castShadow=true;m.receiveShadow=true;scene.add(m)}
+// el árbol de Navidad
+const tree=new THREE.Group();
+[[.75,1,.6],[.55,.8,1.2],[.35,.6,1.7]].forEach(([rad,h,y])=>{const c=new THREE.Mesh(new THREE.ConeGeometry(rad,h,10),new THREE.MeshStandardMaterial({color:0x1f7a3d}));c.position.y=y;c.castShadow=true;tree.add(c)});
+const star=new THREE.Mesh(new THREE.OctahedronGeometry(.14),new THREE.MeshStandardMaterial({color:0xf2c14e,emissive:0xf2c14e,emissiveIntensity:1}));star.position.y=2.1;tree.add(star);
+const tl=new THREE.PointLight(0xffc870,.9,5);tl.position.y=1.4;tree.add(tl);
+tree.position.set(3.4,0,.7);scene.add(tree);
+
+// regalos
+const giftMeshes=gifts.map((g,i)=>{
+  const grp=new THREE.Group();
+  const box=new THREE.Mesh(new THREE.BoxGeometry(.6,.5,.6),new THREE.MeshStandardMaterial({color:0xe5383b,roughness:.4,emissive:0x5a0b0c}));
+  const rib1=new THREE.Mesh(new THREE.BoxGeometry(.62,.52,.12),new THREE.MeshStandardMaterial({color:0xf2c14e,emissive:0x6b4c00}));
+  const rib2=rib1.clone();rib2.rotation.y=Math.PI/2;
+  const cv=document.createElement('canvas');cv.width=cv.height=128;const cx=cv.getContext('2d');
+  cx.fillStyle='#f2c14e';cx.beginPath();cx.arc(64,64,58,0,7);cx.fill();cx.fillStyle='#7a0f1a';cx.font='900 84px sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(i+1,64,70);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false}));sp.scale.set(.6,.6,1);sp.position.y=.75;
+  const pl=new THREE.PointLight(0xff6b5b,.6,3);pl.position.y=.6;
+  grp.add(box,rib1,rib2,sp,pl);box.castShadow=true;scene.add(grp);return grp});
+
+// ---------- UI ----------
+const labelEls=rooms.map(r=>{const b=document.createElement('button');b.className='lab';b.textContent=r.name;b.onclick=()=>pick(r.id,null);labelsEl.appendChild(b);return b});
+const panel=document.getElementById('panel'),toastEl=document.getElementById('toast');
+let tt;const toast=t=>{toastEl.textContent=t;toastEl.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('show'),2600)};
+
+function showRoom(id){const r=byId[id];
+  document.getElementById('roomTitle').textContent=r.name;
+  const im=document.getElementById('roomPhoto');im.src='img/'+r.img[0]+'.jpg';im.alt=r.name;im.onclick=()=>{const k=r.img.indexOf(im.src.split('/').pop().replace('.jpg',''));im.src='img/'+r.img[(k+1)%r.img.length]+'.jpg'};
+  document.getElementById('roomNote').textContent=r.note+(r.img.length>1?' Toca la foto para ver otra.':'');
+  labelEls.forEach((b,i)=>b.classList.toggle('hit',rooms[i].id===id));
+}
+
+function render(){
+  giftMeshes.forEach((m,i)=>{const g=gifts[i];m.visible=mode==='edit'||i<found;m.position.set(g.x,.28,g.z)});
+  document.getElementById('mPlay').classList.toggle('on',mode==='play');
+  document.getElementById('mEdit').classList.toggle('on',mode==='edit');
+  const hint=document.getElementById('hint');
+  if(mode==='edit'){
+    const g=gifts[sel];
+    hint.textContent='Toca el piso donde escondiste el regalo '+(sel+1);
+    panel.innerHTML=`<h2>Esconde los regalos</h2>
+      <div class="gifts">${gifts.map((x,i)=>`<button data-g="${i}" class="${i===sel?'on':''}" aria-label="Regalo ${i+1}">${i+1}</button>`).join('')}</div>
+      <p>Regalo ${sel+1} está en <span class="where">${esc(byId[g.room].name)}</span>. Toca el mapa para moverlo.</p>
+      <label for="clueIn">Pista del regalo ${sel+1}</label>
+      <textarea id="clueIn">${esc(g.clue)}</textarea>
+      ${gifts.some(x=>x.sample)?'<p class="small">Las pistas que ves son de ejemplo. Cámbialas por las tuyas.</p>':''}
+      <label for="pinNew">Código para entrar aquí</label>
+      <input id="pinNew" inputmode="numeric" maxlength="6" value="${esc(pin)}">
+      <button class="big" id="startBtn">Listo, que empiece el juego</button>
+      <button class="big ghost" id="copyBtn">Copiar pistas para mandárselas a Claude</button>`;
+    panel.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{sel=+b.dataset.g;showRoom(gifts[sel].room);render()});
+    document.getElementById('clueIn').oninput=e=>{gifts[sel].clue=e.target.value;gifts[sel].sample=false;save()};
+    document.getElementById('pinNew').oninput=e=>{pin=e.target.value||'2512';save()};
+    document.getElementById('startBtn').onclick=()=>{found=0;mode='play';save();render();toast('Todo escondido. Pásale el teléfono a Stephanie')};
+    document.getElementById('copyBtn').onclick=async()=>{const t=gifts.map((g,i)=>`${i+1}. ${byId[g.room].name} (${g.x.toFixed(1)}, ${g.z.toFixed(1)}): ${g.clue}`).join('\n');try{await navigator.clipboard.writeText(t);toast('Copiado')}catch(e){toast('No pude copiar, selecciona el texto a mano')}};
+  }else if(found>=5){
+    hint.textContent='¡Encontraste todo!';
+    panel.innerHTML=`<h2>¡Feliz Navidad, Stephanie!</h2><p>Encontraste los 5 regalos. Los cinco brillan ahora en el mapa.</p><button class="big" id="again">Jugar otra vez</button>`;
+    document.getElementById('again').onclick=()=>{found=0;save();render()};
+  }else{
+    hint.textContent='Toca el cuarto donde crees que está el regalo '+(found+1);
+    panel.innerHTML=`<h2>Pista ${found+1} de 5</h2>
+      <div class="gifts">${gifts.map((x,i)=>`<button disabled class="${i<found?'done':i===found?'on':''}" aria-label="Regalo ${i+1}">${i+1}</button>`).join('')}</div>
+      <div class="clue">${esc(gifts[found].clue)}</div>
+      <p class="small">Toca un cuarto en el mapa. Si aciertas, ve a buscarlo de verdad y vuelve por la siguiente pista.</p>`;
+  }
+}
+
+function pick(id,pt){
+  showRoom(id);
+  if(mode==='edit'){
+    const r=byId[id],g=gifts[sel];g.room=id;
+    if(pt){g.x=Math.min(Math.max(pt.x,r.x+.35),r.x+r.w-.35);g.z=Math.min(Math.max(pt.z,r.z+.35),r.z+r.d-.35)}else{g.x=r.x+r.w/2;g.z=r.z+r.d/2}
+    save();render();return;
+  }
+  if(found>=5)return;
+  const g=gifts[found];
+  if(id===g.room){found++;save();render();toast(found>=5?'¡Lo lograste! Todos los regalos encontrados':'¡Caliente, caliente! Ve a buscar el regalo '+found);burst(g)}
+  else{const h=hops(id,g.room);toast(h<=1?'¡Caliente! Está en el cuarto de al lado':h===2?'Tibio… vas por buen camino':h===3?'Frío, estás lejos':'¡Congelada! Al otro lado de la casa')}
+}
+
+// destello al encontrar
+const sparks=[];
+function burst(g){for(let i=0;i<40;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.05,6,6),new THREE.MeshBasicMaterial({color:i%2?0xf2c14e:0xe5383b}));s.position.set(g.x,.6,g.z);s.userData.v=new THREE.Vector3((Math.random()-.5)*.12,Math.random()*.15+.05,(Math.random()-.5)*.12);s.userData.t=60;scene.add(s);sparks.push(s)}}
+
+// tocar el mapa
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down=null;
+ren.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+ren.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>8)return;
+  const b=ren.domElement.getBoundingClientRect();ptr.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);
+  ray.setFromCamera(ptr,cam);const h=ray.intersectObjects(floors)[0];if(h)pick(h.object.userData.room,h.point)});
+
+// modos
+const dlg=document.getElementById('pinDlg');
+document.getElementById('mPlay').onclick=()=>{mode='play';render()};
+document.getElementById('mEdit').onclick=()=>{if(mode==='edit')return;document.getElementById('pinIn').value='';dlg.showModal()};
+document.getElementById('pinForm').addEventListener('submit',e=>{const ok=e.submitter&&e.submitter.value==='ok';if(!ok)return;
+  if(document.getElementById('pinIn').value===pin){mode='edit';render();showRoom(gifts[sel].room)}else{e.preventDefault();toast('Código incorrecto')}});
+
+// loop
+const v=new THREE.Vector3(),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function size(){const w=stage.clientWidth,h=stage.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(size);ro.observe(stage);size();
+function loop(t){requestAnimationFrame(loop);ctl.update();
+  if(!reduce){giftMeshes.forEach((m,i)=>{m.position.y=.28+Math.sin(t/400+i)*.08;m.rotation.y=t/1200+i});star.rotation.y=t/500}
+  for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.position.add(s.userData.v);s.userData.v.y-=.004;if(--s.userData.t<0){scene.remove(s);sparks.splice(i,1)}}
+  ren.render(scene,cam);
+  const w=stage.clientWidth,h=stage.clientHeight;
+  rooms.forEach((r,i)=>{v.set(r.x+r.w/2,WALL+.2,r.z+Math.min(.6,r.d/2)).project(cam);const el=labelEls[i];el.style.left=((v.x+1)/2*w)+'px';el.style.top=((1-v.y)/2*h)+'px';el.style.display=v.z<1?'':'none'});
+}
+showRoom('sala');render();requestAnimationFrame(loop);
+window.claude?.hot?.snapshot?.(()=>({mode,sel}));
+}
+</script>
+</body>
+</html>
