@@ -61,7 +61,9 @@ async function camZoom(z) {
 let wake = null;
 async function keepAwake() { try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
 function goFull() { try { const el = document.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el, { navigationUI: 'hide' }); } catch (e) {} }
-function gesture() { initAudio(); askOrientPermission(); }
+/* Devuelve la promesa del permiso de movimiento: hay que esperarla ANTES de pedir la cámara,
+   si no en iPhone los dos avisos chocan y el de movimiento se pierde */
+function gesture() { initAudio(); return askOrientPermission(); }
 
 /* ---------- Juego ---------- */
 let net = null, host = null, hostTimer = null, me = { id: '', name: '', color: 'blue' }, lastSnap = null, stopDet = null, stopQr = null, inMatch = false, solo = false;
@@ -155,9 +157,9 @@ function netHandlers() {
 function busy(on) { ['btn-create', 'btn-join', 'btn-practice', 'btn-zsolo'].forEach(i => $(i).disabled = on); }
 
 $('btn-create').addEventListener('click', async () => {
-  gesture(); const name = myName(); busy(true);
+  const perm = gesture(); const name = myName(); busy(true);
   try {
-    if (!(await ensureCamera())) return;
+    await perm; if (!(await ensureCamera())) return;
     $('ai-text').textContent = 'PREPARANDO IA…'; await ensureModel();
     net = new Net(netHandlers()); let code = null;
     for (let i = 0; i < 4 && !code; i++) { const c = makeCode(); try { await net.host(c); code = c; } catch (e) { if (e.message !== 'taken') throw e; net.close(); net = new Net(netHandlers()); } }
@@ -173,11 +175,11 @@ $('btn-create').addEventListener('click', async () => {
 });
 
 $('btn-join').addEventListener('click', async () => {
-  gesture(); const name = myName(), code = $('in-code').value.trim().toUpperCase();
+  const perm = gesture(); const name = myName(), code = $('in-code').value.trim().toUpperCase();
   if (code.length !== 4) return toast('Escribe el código de 4 letras', true);
   busy(true);
   try {
-    if (!(await ensureCamera())) return;
+    await perm; if (!(await ensureCamera())) return;
     $('ai-text').textContent = 'PREPARANDO IA…'; await ensureModel();
     net = new Net(netHandlers()); const id = await net.join(code);
     me = { id, name, color: profile.color }; solo = false; $('room-code').textContent = code;
@@ -190,9 +192,9 @@ $('btn-join').addEventListener('click', async () => {
 });
 
 $('btn-practice').addEventListener('click', async () => {
-  gesture(); const name = myName(); busy(true);
+  const perm = gesture(); const name = myName(); busy(true);
   try {
-    const cam = await ensureCamera(); if (!cam) toast('Sin cámara: solo drones', true);
+    await perm; const cam = await ensureCamera(); if (!cam) toast('Sin cámara: solo drones', true);
     try { await ensureModel(); } catch (e) { toast('IA no disponible: solo drones', true); }
     me = { id: 'me', name, color: profile.color }; lastSnap = null; inMatch = false; solo = true;
     show('game'); game.start({ mode: 'practice', me }); startDetector(); keepAwake(); goFull();
@@ -201,9 +203,9 @@ $('btn-practice').addEventListener('click', async () => {
 
 /* Zombis en solitario: el anfitrión corre en este mismo celular, sin red */
 $('btn-zsolo').addEventListener('click', async () => {
-  gesture(); const name = myName(); busy(true);
+  const perm = gesture(); const name = myName(); busy(true);
   try {
-    const cam = await ensureCamera(); if (!cam) toast('Sin cámara: igual puedes jugar', true);
+    await perm; const cam = await ensureCamera(); if (!cam) toast('Sin cámara: igual puedes jugar', true);
     try { await ensureModel(); } catch (e) {}
     me = { id: 'host', name, color: profile.color }; lastSnap = null; inMatch = false; solo = true; net = null;
     host = new HostState({ bcast, sendTo }); host.code = 'SOLO'; host.addPlayer('host', name, profile.color);

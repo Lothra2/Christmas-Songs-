@@ -2,7 +2,7 @@
 import { WEAPONS, getArt, weaponIcon, colorById, RACK, preloadArt, onArtReady, getFP } from './weapons.js';
 import { classifyColor } from './detect.js';
 import { sfx, buzz } from './audio.js';
-import { orient, wrap, startOrient } from './orient.js';
+import { orient, wrap, startOrient, sensorLive, lookBy, askOrientPermission } from './orient.js';
 import { loadZombieArt, zSync, zKill, zUpdate, zDraw, zResolve, zVisible, zRadar, zRect as zRectImport } from './zombies.js';
 import { capture } from './killcam.js';
 import { cameraLuma } from './qr.js';
@@ -25,7 +25,7 @@ export class Game {
       hpArc: $('hp-arc'), hpWrap: $('hp-arc').closest('.hp-wrap'), hp: $('h-hp'), kills: $('h-kills'), deaths: $('h-deaths'),
       wname: $('h-wname'), mag: $('h-mag'), res: $('h-res'), ammo: $('h-ammo'), mana: $('h-mana'), manabar: $('h-manabar'), reload: $('h-reload'),
       wheel: $('wheel'), hurt: $('hurt'), frost: $('frost'), flash: $('flash'), scope: $('btn-scope'),
-      nade: $('btn-nade'), nades: $('h-nades'), zoomBtn: $('btn-zoom'), alert: $('alert'), bang: $('bang'), kcam: $('kcam'), claw: $('claw'),
+      nade: $('btn-nade'), nades: $('h-nades'), zoomBtn: $('btn-zoom'), alert: $('alert'), bang: $('bang'), kcam: $('kcam'), claw: $('claw'), sensor: $('btn-sensor'),
     };
     this.running = false; this.mode = 'match'; this.phase = 'idle';
     this.me = { id: '', name: '', color: 'blue' };
@@ -63,11 +63,19 @@ export class Game {
     $('btn-quit').addEventListener('click', () => this.cb.onQuit());
     $('btn-nade').addEventListener('pointerdown', e => { e.preventDefault(); this.throwNade(); });
     $('btn-zoom').addEventListener('pointerdown', e => { e.preventDefault(); this.cycleZoom(); });
+    // sin sensor de movimiento: botón para pedir el permiso otra vez (tiene que ser dentro de un toque)
+    $('btn-sensor').addEventListener('click', async () => {
+      const r = await askOrientPermission();
+      this.later(() => { if (sensorLive()) { this.banner('SENSOR ACTIVO', 'small'); this.baseYaw = orient.yaw; }
+        else this.hint(r === 'denied' ? 'PERMISO NEGADO · CIERRA ESTA PESTAÑA, ÁBRELA DE NUEVO Y TOCA PERMITIR' : 'ESTE NAVEGADOR NO DA EL SENSOR · ARRASTRA EL DEDO PARA MIRAR', 6000); }, 700);
+    });
     // pellizcar para hacer zoom con la mira del francotirador
     const pts = new Map(); let pd0 = 0, pz0 = 1;
     this.screen.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; pts.set(e.pointerId, e); if (pts.size === 2) { const [a, b] = [...pts.values()]; pd0 = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); pz0 = this.zoomWant || 1; } });
     this.screen.addEventListener('pointermove', e => {
-      if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, e);
+      if (!pts.has(e.pointerId)) return;
+      if (pts.size === 1 && this.running && !sensorLive()) { const p = pts.get(e.pointerId), k = this.fovH() / this.W; lookBy(-(e.clientX - p.clientX) * k, (e.clientY - p.clientY) * k); }
+      pts.set(e.pointerId, e);
       if (pts.size === 2 && this.adsT && this.w.zoomLevels && pd0 > 20) { const [a, b] = [...pts.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); this.setZoom(clamp(pz0 * d / pd0, this.w.zoomLevels[0], this.w.zoomLevels[this.w.zoomLevels.length - 1])); }
     });
     ['pointerup', 'pointercancel'].forEach(ev => this.screen.addEventListener(ev, e => pts.delete(e.pointerId)));
@@ -115,13 +123,13 @@ export class Game {
     this.el.hurt.className = 'hurt'; this.el.frost.classList.remove('on');
     this.screen.classList.add('active'); this.running = true; this.last = performance.now();
     this.updateWheel(); this.renderScore();
-    this.timers.forEach(clearTimeout); this.timers = [];
+    this.timers.forEach(clearTimeout); this.timers = []; this._sens = false; this.t0 = performance.now(); this.el.sensor.classList.remove('show');
     cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(t => this.frame(t));
     startOrient(); this.baseYaw = orient.yaw;
     if (mode === 'practice') {
       for (let i = 0; i < 3; i++) this.spawnDrone();
       this.remaining = PRACTICE_SECONDS; this.remAt = performance.now();
-      this.beginCountdown(() => { this.phase = 'live'; this.remAt = performance.now(); });
+      this.beginCountdown(() => { this.phase = 'live'; this.remAt = performance.now(); this.hint('GIRA CON EL CELULAR PARA PONER LA MIRA SOBRE UN DRON', 5000); });
     }
   }
   stop() {
@@ -482,7 +490,7 @@ export class Game {
   }
 
   /* ---------- Modo práctica: drones ---------- */
-  spawnDrone() { this.drones.push({ b: rnd(-45, 45), e: rnd(-2, 14), dist: rnd(2.5, 5), a: rnd(0, TAU), sp: rnd(.5, 1.1), hp: 60, hit: 0, fireT: rnd(2.5, 5), dead: false }); }
+  spawnDrone() { this.drones.push({ b: rnd(-32, 32), e: rnd(-3, 9), dist: rnd(2.5, 4.5), a: rnd(0, TAU), sp: rnd(.3, .6), hp: 60, hit: 0, fireT: rnd(2.5, 5), dead: false }); }
   /* Proyección mundo → pantalla. b = rumbo (grados, relativo al inicio), e = elevación (grados) */
   focal() {
     const c = this.cover(), half = Math.atan(Math.tan(32 * Math.PI / 180) * c.vw / Math.max(c.vw, c.vh));
@@ -495,8 +503,8 @@ export class Game {
     return { x, y, f: f * z, rel, er, front, vis: front && x > -80 && x < this.W + 80 && y > -80 && y < this.H + 80 };
   }
   dronePos(d) {
-    const b = d.b + 9 * Math.sin(this.t * d.sp + d.a), e = d.e + 4 * Math.sin(this.t * d.sp * 1.3 + d.a);
-    const p = this.proj(b, e); p.r = p.f * .17 / d.dist; return p;
+    const b = d.b + 4 * Math.sin(this.t * d.sp + d.a), e = d.e + 2 * Math.sin(this.t * d.sp * 1.3 + d.a);   // flotan despacio: el reto es apuntar girando, no perseguirlos
+    const p = this.proj(b, e); p.r = p.f * .26 / d.dist; return p;
   }
   /* Flecha en el borde de la pantalla hacia algo que está fuera de vista */
   edgeArrow(c, p, col, size = 1) {
@@ -587,6 +595,7 @@ export class Game {
       this.ssw = { x: Math.sin(this.t * 1.15) * amp + Math.sin(this.t * 2.7) * amp * .3, y: Math.sin(this.t * 1.7 + 1) * amp * .65 }; }
     this.boltK = this.boltT && now - this.boltT < 950 ? Math.sin(Math.PI * clamp((now - this.boltT - 250) / 650, 0, 1)) : 0;
     this.reviveCheck(dt, now);
+    { const need = (this.mode === 'practice' || this.gmode === 'zombies') && now - this.t0 > 2500 && !sensorLive(); if (need !== this._sens) { this._sens = need; this.el.sensor.classList.toggle('show', need); } }
     if (this.held && w.auto) this.tryFire(false);
     if (this.zoom !== this.zoomT) { this.zoom += (this.zoomT - this.zoom) * Math.min(1, dt * 12); if (Math.abs(this.zoom - this.zoomT) < .005) this.zoom = this.zoomT; }
     this.video.style.transform = this.zoom > 1.001 ? `scale(${this.zoom.toFixed(3)})` : '';
