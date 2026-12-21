@@ -88,3 +88,9 @@ export function cameraLuma(video) {
   try { lctx.drawImage(video, 0, 0, 12, 12); const a = lctx.getImageData(0, 0, 12, 12).data; let s = 0; for (let i = 0; i < a.length; i += 4) s += a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11; return s / (a.length / 4); }
   catch (e) { return 128; }
 }
+
+/* Color promedio de la cámara [r,g,b]: para iluminar a los zombis con la luz del cuarto */
+export function cameraTone(video) {
+  try { if (!video.videoWidth) return null; lctx.drawImage(video, 0, 0, 12, 12); const a = lctx.getImageData(0, 0, 12, 12).data; let r = 0, g = 0, b = 0; for (let i = 0; i < a.length; i += 4) { r += a[i]; g += a[i + 1]; b += a[i + 2]; } const n = a.length / 4; return [r / n, g / n, b / n]; }
+  catch (e) { return null; }
+}

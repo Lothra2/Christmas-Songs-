@@ -93,4 +93,32 @@ export function sfx(name, delay = 0) {
   if (!ac || muted) return;
   try { (SFX[name] || (() => {}))(ac.currentTime + delay); } catch (e) { /* ignore */ }
 }
+/* Salida con paneo estéreo: el sonido viene del lado donde está el zombi */
+function panned(pan, vol) {
+  const g = ac.createGain(); g.gain.value = vol;
+  if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); p.connect(master); } else g.connect(master);
+  setTimeout(() => { try { g.disconnect(); } catch (e) {} }, 3000);
+  return g;
+}
+/* Gruñido de zombi: voz ronca con formantes de garganta. kind = walker | runner | brute */
+export function groan(kind, pan = 0, vol = 1, muffled = false) {
+  if (!ac || muted) return; if (ac.state === 'suspended') ac.resume();
+  const t = ac.currentTime + .01, out = panned(pan, vol * .9);
+  const base = kind === 'brute' ? 48 + Math.random() * 10 : kind === 'runner' ? 150 + Math.random() * 50 : 72 + Math.random() * 26;
+  const dur = kind === 'brute' ? 1.5 + Math.random() * .5 : kind === 'runner' ? .45 + Math.random() * .3 : .9 + Math.random() * .7;
+  const o = ac.createOscillator(); o.type = 'sawtooth';
+  o.frequency.setValueAtTime(base * 1.12, t); o.frequency.linearRampToValueAtTime(base * (kind === 'runner' ? 1.5 : .82), t + dur * .6); o.frequency.linearRampToValueAtTime(base * .7, t + dur);
+  const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = kind === 'runner' ? 31 : 23 + Math.random() * 9; lg.gain.value = base * .22; lfo.connect(lg); lg.connect(o.frequency);   // aspereza de garganta
+  const mix = ac.createGain(); env(mix, t, dur * .22, dur * .78, .9);
+  const forms = kind === 'runner' ? [900, 1700, 2900] : kind === 'brute' ? [260, 620, 1500] : [420, 980, 2300];
+  forms.forEach((f, i) => { const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 5; bp.frequency.setValueAtTime(f * .92, t); bp.frequency.linearRampToValueAtTime(f * 1.12, t + dur * .5); bp.frequency.linearRampToValueAtTime(f * .86, t + dur); const g = ac.createGain(); g.gain.value = [1, .6, .25][i]; o.connect(bp); bp.connect(g); g.connect(mix); });
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = muffled ? 700 : 3800; mix.connect(lp); lp.connect(out);
+  noise(t, dur, { type: 'bandpass', f0: kind === 'brute' ? 500 : 1300, f1: 600, q: 1.2, vol: .22, a: dur * .2, out: lp });   // aire
+  o.start(t); lfo.start(t); o.stop(t + dur + .1); lfo.stop(t + dur + .1);
+}
+/* Paso pesado del bruto */
+export function thud(pan = 0, vol = 1) {
+  if (!ac || muted) return; const t = ac.currentTime + .01, out = panned(pan, vol);
+  tone(t, 70, 32, .28, { type: 'sine', vol: .9, out }); noise(t, .12, { type: 'lowpass', f0: 400, f1: 80, vol: .5, out });
+}
 export function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }

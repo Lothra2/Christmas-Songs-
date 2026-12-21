@@ -3,7 +3,7 @@ import { WEAPONS, getArt, weaponIcon, colorById, RACK, preloadArt, onArtReady, g
 import { classifyColor } from './detect.js';
 import { sfx, buzz } from './audio.js';
 import { orient, wrap, startOrient, sensorLive, lookBy, askOrientPermission } from './orient.js';
-import { loadZombieArt, zSync, zKill, zUpdate, zDraw, zResolve, zVisible, zRadar, zRect as zRectImport } from './zombies.js';
+import { loadZombieArt, zSync, zKill, zUpdate, zDraw, zResolve, zVisible, zRadar, zSplat, zRect as zRectImport } from './zombies.js';
 import { capture } from './killcam.js';
 import { cameraLuma } from './qr.js';
 
@@ -108,7 +108,7 @@ export class Game {
   /* ---------- Ciclo de vida ---------- */
   start({ mode, me, settings }) {
     this.gmode = mode === 'practice' ? 'practice' : ((settings && settings.mode) || 'ffa'); this.settings = settings || {};
-    this.zmap = new Map(); this.shots = []; this.zw = null; this.teamScore = { A: 0, B: 0 }; this.flags = { A: null, B: null };
+    this.zmap = new Map(); this.splats = []; this.shots = []; this.zw = null; this.teamScore = { A: 0, B: 0 }; this.flags = { A: null, B: null };
     this.nades = NADES; this.nadeT = 0; this.nadeFx = null; this.incoming = null; this.flashT = 0; this.reviveP = 0; this.reviveId = null; this.boltT = 0; this.zl = 0; this.zoomWant = 1; this.hw = 1; this.scopeT = 0; this.kcamT = 0; this.isZombie = false; this.myZk = 0; this._baseHint = false; this.killer = null; this.liveT0 = 0; this.lastTime = null; this.ssw = { x: 0, y: 0 }; this.reviveId = null;
     this.el.kcam.classList.remove('on'); this.el.alert.classList.remove('on'); this.el.bang.style.opacity = 0; this.screen.classList.remove('is-zombie');
     this.screen.dataset.mode = this.gmode;
@@ -173,7 +173,7 @@ export class Game {
     const h = this.el.hurt; h.classList.remove('low'); h.classList.add('on'); void h.offsetWidth; h.classList.remove('on');
     this.screen.classList.remove('shake'); void this.screen.offsetWidth; this.screen.classList.add('shake');
     sfx(m.claw ? 'claw' : 'hurt'); buzz([70, 40, 70]);
-    if (m.claw) { const k = this.el.claw; k.style.setProperty('--r', (Math.random() * 40 - 20).toFixed(0) + 'deg'); k.classList.remove('on'); void k.offsetWidth; k.classList.add('on'); }
+    if (m.claw) { zSplat(this); const k = this.el.claw; k.style.setProperty('--r', (Math.random() * 40 - 20).toFixed(0) + 'deg'); k.classList.remove('on'); void k.offsetWidth; k.classList.add('on'); }
     if (m.freeze) { this.frozenUntil = performance.now() + m.freeze; this.el.frost.classList.add('on'); sfx('frozen'); this.hint('CONGELADO', m.freeze); this.held = false; }
     this.addText(this.W / 2, this.H * .62, '-' + m.dmg, '#ff5a6a', 34);
   }

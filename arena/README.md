@@ -24,7 +24,15 @@ También hay **ZOMBIS SOLO** y **MODO PRÁCTICA** con drones, para jugar sin otr
 | Captura la bandera | 2 | Escanea el QR de la bandera rival, llévala hasta el QR de tu bandera. 3 capturas gana. Si te eliminan cargándola, la bandera vuelve |
 | Zombis cooperativo | 1 | Todos en el mismo equipo contra oleadas. El radar marca de dónde vienen. Si tu compañero cae, apúntale 2 s para revivirlo. Si caen todos se gasta una vida extra del equipo |
 
-**Zombis:** tres tipos. Caminante, corredor (rápido y frágil) y bruto (mucha vida, pega duro). Están anclados al mundo con el giroscopio, así que tienes que girar para encontrarlos. Cada oleada trae más. Cada 3 oleadas el equipo gana una vida extra (máximo 3).
+**Zombis:** tres tipos. Caminante, corredor (rápido y frágil) y bruto (mucha vida, pega duro). Los caminantes tienen 3 personajes distintos para que no sean clones.
+
+Cómo se dibujan (`js/zombies.js`):
+- Cada personaje tiene 2 cuadros de caminata y una pose de ataque. El paso se funde de un cuadro al otro y el cuerpo se pinta por franjas que se mecen, así se mueve de forma continua.
+- A menos de 2 m cambian a la pose de ataque y se te tiran encima.
+- Toman la luz del cuarto: se oscurecen y se tiñen según lo que ve la cámara, y se velan con la distancia.
+- Salen del piso con polvo, se sacuden con cada tiro, caen al morir y salpican sangre en la pantalla cuando te alcanzan.
+- Gruñen con sonido estéreo desde el lado donde están. Con audífonos sabes de dónde vienen. El bruto se oye pisar.
+- Si el celular no aguanta el dibujo completo, pasa solo a un modo liviano sin luz ni franjas. Están anclados al mundo con el giroscopio, así que tienes que girar para encontrarlos. Cada oleada trae más. Cada 3 oleadas el equipo gana una vida extra (máximo 3).
 
 **Base para revivir (opción de la sala):** al morir tienes que ir físicamente al QR de tu base para volver.
 
@@ -98,7 +106,7 @@ arena/
   js/killcam.js     fotos de bajas, collage y compartir
   js/qr.js          lector QR y hoja imprimible de estaciones
   js/orient.js      orientación del celular
-  assets/zombies/   arte IA de zombis (2 cuadros por tipo)
+  assets/zombies/   arte IA de zombis (<personaje>_0, _1 y _atk)
   js/net.js         PeerJS (y modo local de pruebas)
   js/detect.js      IA de personas + lectura de color
   js/audio.js       efectos de sonido
