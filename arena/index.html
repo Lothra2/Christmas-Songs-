@@ -38,7 +38,11 @@
         <input id="in-code" maxlength="4" placeholder="CÓDIGO" autocomplete="off" autocapitalize="characters" inputmode="text">
         <button id="btn-join" class="btn btn-secondary">UNIRSE</button>
       </div>
-      <button id="btn-practice" class="btn btn-ghost">MODO PRÁCTICA (SOLO)</button>
+      <button id="btn-zsolo" class="btn btn-zombie">ZOMBIS · SOLO</button>
+      <div class="join-row">
+        <button id="btn-practice" class="btn btn-ghost">PRÁCTICA</button>
+        <button id="btn-qr" class="btn btn-ghost">ESTACIONES QR</button>
+      </div>
     </div>
 
     <div class="ai-status" id="ai-status">
@@ -59,16 +63,31 @@
       <small id="room-hint">Pásales este código a los demás</small>
     </div>
     <div id="room-players" class="room-players"></div>
+    <div id="room-mode" class="room-mode">
+      <label>MODO DE JUEGO
+        <select id="set-mode">
+          <option value="ffa">TODOS CONTRA TODOS</option>
+          <option value="zombies">ZOMBIS COOPERATIVO</option>
+          <option value="teams">POR EQUIPOS</option>
+          <option value="infect">INFECCIÓN</option>
+          <option value="last">ÚLTIMO EN PIE</option>
+          <option value="ctf">CAPTURA LA BANDERA (QR)</option>
+        </select>
+      </label>
+      <p id="mode-desc" class="mode-desc"></p>
+    </div>
     <div id="room-settings" class="room-settings">
-      <label>BAJAS PARA GANAR
+      <label id="lbl-kills">BAJAS PARA GANAR
         <select id="set-kills"><option>5</option><option selected>10</option><option>15</option></select>
       </label>
-      <label>TIEMPO
+      <label id="lbl-time">TIEMPO
         <select id="set-time"><option value="180">3 min</option><option value="300" selected>5 min</option><option value="480">8 min</option></select>
       </label>
     </div>
+    <label id="lbl-base" class="check"><input type="checkbox" id="set-base"> REAPARECER ESCANEANDO LA BASE QR</label>
     <div class="menu-actions">
       <button id="btn-start" class="btn btn-primary">INICIAR PARTIDA</button>
+      <button id="btn-qr2" class="btn btn-ghost">IMPRIMIR ESTACIONES QR</button>
       <button id="btn-leave" class="btn btn-ghost">SALIR</button>
     </div>
     <p id="room-msg" class="menu-note"></p>
@@ -85,6 +104,7 @@
   <div id="hurt" class="hurt"></div>
   <div id="frost" class="frost"></div>
   <div id="flash" class="flash"></div>
+  <div id="claw" class="claw"></div>
 
   <!-- HUD superior -->
   <header class="hud-top">
@@ -121,6 +141,12 @@
   <button id="btn-fire-r" class="fire fire-r" aria-label="Disparar">FIRE</button>
   <button id="btn-reload" class="act act-reload" aria-label="Recargar">↻<small>RECARGAR</small></button>
   <button id="btn-scope" class="act act-scope" aria-label="Mira">◎<small>MIRA</small></button>
+  <button id="btn-nade" class="act act-nade" aria-label="Granada"><span class="nade-ic"></span><small>GRANADA</small><em id="h-nades">2</em></button>
+  <button id="btn-zoom" class="act act-zoom" aria-label="Zoom"><b>2.5x</b><small>ZOOM</small></button>
+
+  <div id="alert" class="alert"></div>
+  <div id="kcam" class="kcam"><img alt=""><div><b></b><small></small></div><span>KILL CAM</span></div>
+  <div id="bang" class="bang"></div>
 </section>
 
 <!-- ================= FIN ================= -->
@@ -130,8 +156,11 @@
     <div id="end-title" class="end-title">VICTORY</div>
     <div id="end-sub" class="end-sub"></div>
     <div id="end-table" class="end-table"></div>
+    <div id="end-gallery" class="end-gallery"></div>
     <div class="menu-actions">
-      <button id="btn-again" class="btn btn-primary">VOLVER AL MENÚ</button>
+      <button id="btn-share" class="btn btn-secondary">COMPARTIR MEJORES MOMENTOS</button>
+      <button id="btn-rematch" class="btn btn-primary">REVANCHA</button>
+      <button id="btn-again" class="btn btn-ghost">VOLVER AL MENÚ</button>
     </div>
   </div>
 </section>

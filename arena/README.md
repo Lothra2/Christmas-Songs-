@@ -7,10 +7,51 @@ Laser tag con realidad aumentada para celulares. Cada jugador usa la cámara tra
 1. Abre `arena/` en el celular (necesita HTTPS para la cámara, GitHub Pages y Netlify ya lo dan).
 2. Pon tu nombre y elige un color. Ponte algo de ese color, sirve para que la IA te distinga cuando hay 3 o más jugadores.
 3. Uno toca **CREAR SALA** y le pasa el código de 4 letras a los demás. Los demás tocan **UNIRSE**.
-4. El anfitrión elige bajas para ganar y tiempo, y toca **INICIAR PARTIDA**.
+4. El anfitrión elige modo, bajas y tiempo, y toca **INICIAR PARTIDA**.
 5. Apunta, espera el **LOCK** rojo sobre el rival y toca **FIRE**.
+6. Al terminar, **REVANCHA** los regresa a la misma sala sin crear código nuevo.
 
-También hay **MODO PRÁCTICA** con drones, para probar armas sin otro celular.
+También hay **ZOMBIS SOLO** y **MODO PRÁCTICA** con drones, para jugar sin otro celular.
+
+## Modos
+
+| Modo | Mín. | Cómo se gana |
+|---|---|---|
+| Todos contra todos | 2 | Primero en llegar a las bajas, o el que más tenga al acabar el tiempo |
+| Equipos | 2 | Equipo A contra B. Sin fuego amigo, se suman las bajas del equipo |
+| Infección | 2 | Uno empieza como zombi (150 de vida). A quien elimina lo convierte. Ganan los zombis si convierten a todos, los humanos si aguantan el tiempo |
+| Último en pie | 2 | 3 vidas cada uno. Al perderlas quedas fuera |
+| Captura la bandera | 2 | Escanea el QR de la bandera rival, llévala hasta el QR de tu bandera. 3 capturas gana. Si te eliminan cargándola, la bandera vuelve |
+| Zombis cooperativo | 1 | Todos en el mismo equipo contra oleadas. El radar marca de dónde vienen. Si tu compañero cae, apúntale 2 s para revivirlo. Si caen todos se gasta una vida extra del equipo |
+
+**Zombis:** tres tipos. Caminante, corredor (rápido y frágil) y bruto (mucha vida, pega duro). Están anclados al mundo con el giroscopio, así que tienes que girar para encontrarlos. Cada oleada trae más. Cada 3 oleadas el equipo gana una vida extra (máximo 3).
+
+**Base para revivir (opción de la sala):** al morir tienes que ir físicamente al QR de tu base para volver.
+
+## Granada aturdidora
+
+Botón de granada (o tecla `G`). Tienes 2 y se recargan cada 25 s. Le cae a quien tengas en la mira, o a los zombis cerca de la mira.
+
+Al rival le suena una alarma y tiene 1.6 s para esquivarla:
+- Girar más de 100°, o
+- Apuntar el celular al piso, o
+- Tapar la cámara con la mano.
+
+Si no la esquiva, pantalla blanca, cámara borrosa y pitido en los oídos por unos 4 s. A los zombis los aturde 3.5 s.
+
+## Kill cam y mejores momentos
+
+Cada baja toma una foto de tu pantalla con el arma y la mira. A la víctima le llega como **KILL CAM** con quién la eliminó. En zombis se guardan los tiros a la cabeza, los brutos y cada 5 bajas. Al final aparece la galería y **COMPARTIR MEJORES MOMENTOS** arma un collage para mandarlo por WhatsApp (o lo descarga en computadora).
+
+## Estaciones QR
+
+En la sala o el menú toca **IMPRIMIR ESTACIONES QR**. Sale una hoja con:
+- **Botiquín:** vida al máximo, cada 30 s.
+- **Munición:** cargadores y granadas llenos, cada 15 s.
+- **Base A, Base B y Base:** para revivir cuando está activada la opción de base.
+- **Bandera A y Bandera B:** para captura la bandera.
+
+Pégalas en distintos cuartos. Para usarlas, apunta la cámara al QR durante la partida, se lee solo.
 
 ## Armas
 
@@ -18,7 +59,7 @@ También hay **MODO PRÁCTICA** con drones, para probar armas sin otro celular.
 |---|---|---|---|
 | 1 | VX-9 Pistola | Fuego | Precisa, cabeza x2 |
 | 2 | Fulgor R-40 | Fuego | Automática, se dispersa si mantienes |
-| 3 | Vipera S-7 | Fuego | Mira de 2.6x, 72 de daño |
+| 3 | Vipera S-7 | Francotirador | 75 de daño, cabeza x2. Cerrojo entre tiros, 5 balas, recarga lenta de 3.6 s. Zoom de 2.5x, 4x y 8x |
 | 4 | Báculo Arcano | Magia | Bola de fuego con explosión, perdona la puntería |
 | 5 | Maza del Trueno | Magia | Rayo en cadena, solo funciona de cerca |
 | 6 | Varita Glacial | Magia | Ráfaga rápida que congela 1 s (sin poder disparar) |
@@ -27,9 +68,9 @@ Las armas mágicas usan mana que se recarga solo. Las de fuego usan cargador.
 
 **Recargar (botón ↻):** en las armas de fuego el cargador sale y cae, entra uno nuevo y se acciona la corredera o el cerrojo, todo animado por piezas y con su sonido. En las mágicas canalizas mana hacia el orbe durante 1.3 s. No puedes disparar mientras recargas.
 
-**Apuntar (botón MIRA):** el arma se centra, la cámara hace zoom, se oscurecen los bordes y la dispersión baja un 65%. Cambiar de arma, recargar o morir te saca de la mira. El sniper usa mira telescópica de 2.6x.
+**Apuntar (botón MIRA):** el arma se centra, la cámara hace zoom, se oscurecen los bordes y la dispersión baja un 65%. Cambiar de arma, recargar o morir te saca de la mira. El francotirador usa mira telescópica con retícula mil-dot. Toca el botón de zoom o pellizca la pantalla para cambiar entre 2.5x, 4x y 8x. En Android con Chrome usa el zoom óptico de la cámara si el celular lo tiene (sale **ÓPTICO** en la mira), si no hace zoom digital. La mira se mueve con el pulso, quédate quieto para estabilizarla.
 
-Teclado para probar en computadora: `1-6` armas, `Espacio` disparar, `R` recargar, `Z` mira.
+Teclado para probar en computadora: `1-6` armas, `Espacio` disparar, `R` recargar, `Z` mira, `X` zoom, `G` granada, flechas para girar.
 
 ## Cómo funciona por dentro
 
@@ -38,7 +79,7 @@ Teclado para probar en computadora: `1-6` armas, `Espacio` disparar, `R` recarga
 - **Quién es quién:** con 2 jugadores, cualquier persona en la mira es el rival. Con 3 o más, la IA lee el color del torso y lo compara con el color que eligió cada jugador.
 - **Red:** PeerJS (WebRTC), el anfitrión es el centro. Valida daño, cuenta bajas y decide quién gana. Máximo 6 jugadores.
 - **Sonido:** sintetizado con WebAudio, no hay archivos de audio.
-- **Giroscopio:** el arma se balancea cuando mueves el celular.
+- **Giroscopio:** `orient.js` lee la orientación del celular (con permiso en iPhone). Ancla drones y zombis al mundo, mueve el radar y detecta cuando esquivas una granada. El arma se balancea cuando mueves el celular.
 - **Arte de armas:** viewmodel en primera persona generado con IA (Higgsfield · Grok Image), con guantes y mangas tácticas. Cada arma tiene poses separadas: cadera, apuntando y recargando. Las poses de apuntar y recargar se generaron a partir de la imagen de cadera, así el arma es la misma. El motor hace la transición entre poses con movimiento, retroceso, balanceo y fogonazo. Si las imágenes no cargan, se usa la versión vectorial.
 
 ## Archivos
@@ -51,11 +92,16 @@ arena/
   js/game.js        motor: HUD, armas, efectos, disparo
   js/weapons.js     definición y dibujo de armas
   assets/weapons/   viewmodels IA en WebP (<arma>_hip, _ads, _rel)
-  js/host.js        estado autoritativo de la partida
+  js/host.js        estado autoritativo: modos, oleadas de zombis, estaciones, granadas
+  js/zombies.js     zombis en AR, animación, radar
+  js/killcam.js     fotos de bajas, collage y compartir
+  js/qr.js          lector QR y hoja imprimible de estaciones
+  js/orient.js      orientación del celular
+  assets/zombies/   arte IA de zombis (2 cuadros por tipo)
   js/net.js         PeerJS (y modo local de pruebas)
   js/detect.js      IA de personas + lectura de color
   js/audio.js       efectos de sonido
-  vendor/           MediaPipe, modelo y PeerJS
+  vendor/           MediaPipe, modelo, PeerJS, jsQR y qrcode-generator
 ```
 
 ## Probar sin dos celulares
@@ -69,7 +115,11 @@ Abre dos pestañas con `?local=1` (por ejemplo `arena/index.html?local=1`). Se c
 - PeerJS usa el servidor público gratuito para el apretón de manos inicial. En redes de invitados con aislamiento de clientes puede no conectar. Misma red WiFi normal funciona bien.
 - La lectura de color con 3 o más jugadores depende de la luz. Con poca luz puede fallar.
 - Una persona que pase frente a la mira cuenta como rival si hay solo 2 jugadores.
+- Zombis: cada jugador ve los zombis que lo persiguen a él. No hay un mapa compartido de la casa, así que no van a ver el mismo zombi en el mismo punto.
+- La granada se lanza con botón, no con gesto de lanzar.
+- Zoom óptico solo en Android con Chrome y cámaras que lo expongan. iPhone usa zoom digital.
+- El QR se lee mejor con buena luz y a menos de 1 m.
 
 ## Créditos
 
-MediaPipe Tasks Vision y EfficientDet-Lite0 (Apache 2.0, Google). PeerJS (MIT). Arte de armas generado con Higgsfield.
+MediaPipe Tasks Vision y EfficientDet-Lite0 (Apache 2.0, Google). PeerJS (MIT). jsQR (Apache 2.0, Cosmo Wolfe). qrcode-generator (MIT, Kazuhiko Arase). Arte de armas, zombis y granada generado con Higgsfield.

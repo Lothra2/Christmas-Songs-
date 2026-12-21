@@ -66,6 +66,27 @@ const SFX = {
   win(t)    { [523, 659, 784, 1046].forEach((f, i) => tone(t + i * .14, f, f, .5, { type: 'triangle', vol: .4 })); },
   lose(t)   { [392, 349, 294, 220].forEach((f, i) => tone(t + i * .18, f, f * .97, .6, { type: 'sawtooth', vol: .18 })); },
   join(t)   { tone(t, 600, 900, .12, { type: 'sine', vol: .3 }); },
+  // granada
+  pin(t)     { tone(t, 2600, 1800, .05, { type: 'square', vol: .1 }); noise(t, .06, { type: 'highpass', f0: 6000, f1: 4000, vol: .3 }); tone(t + .08, 3200, 3000, .04, { type: 'triangle', vol: .12 }); },
+  throw(t)   { noise(t, .25, { type: 'bandpass', f0: 600, f1: 1800, q: 1.5, vol: .35 }); },
+  warn(t)    { for (let i = 0; i < 5; i++) tone(t + i * .3, 1250, 1250, .12, { type: 'square', vol: .2 }); },
+  bang(t)    { noise(t, .9, { f0: 9000, f1: 200, vol: 1.3 }); tone(t, 90, 30, .6, { type: 'sine', vol: 1 }); noise(t + .02, 1.4, { f0: 2000, f1: 60, vol: .6 }); },
+  tinnitus(t){ tone(t, 3400, 3300, 4.2, { type: 'sine', vol: .22, a: .05 }); tone(t, 6800, 6700, 3, { type: 'sine', vol: .04, a: .05 }); },
+  // francotirador
+  bolt(t)    { noise(t, .06, { type: 'bandpass', f0: 1600, f1: 3200, vol: .6 }); tone(t, 300, 520, .05, { type: 'square', vol: .14 }); noise(t + .18, .08, { type: 'bandpass', f0: 3400, f1: 1300, vol: .7 }); tone(t + .18, 520, 200, .07, { type: 'square', vol: .2 }); tone(t + .26, 1800, 1700, .03, { type: 'triangle', vol: .1 }); },
+  zoomclick(t){ tone(t, 2200, 2000, .03, { type: 'square', vol: .08 }); noise(t, .05, { type: 'bandpass', f0: 1200, f1: 2400, vol: .2 }); },
+  // zombis
+  claw(t)    { noise(t, .18, { type: 'bandpass', f0: 3000, f1: 700, q: 2, vol: .8 }); tone(t, 160, 50, .3, { type: 'sawtooth', vol: .35 }); tone(t + .02, 110, 70, .5, { type: 'sawtooth', vol: .25 }); },
+  zdie(t)    { tone(t, 220, 60, .6, { type: 'sawtooth', vol: .3 }); noise(t, .4, { type: 'lowpass', f0: 1200, f1: 100, vol: .6 }); tone(t + .05, 95, 40, .5, { type: 'square', vol: .12 }); },
+  wave(t)    { tone(t, 55, 50, 1.4, { type: 'sawtooth', vol: .35 }); tone(t, 82, 75, 1.4, { type: 'sawtooth', vol: .2 }); noise(t, 1.2, { type: 'bandpass', f0: 300, f1: 900, q: 3, vol: .3 }); },
+  down(t)    { [440, 330, 220].forEach((f, i) => tone(t + i * .15, f, f * .97, .4, { type: 'triangle', vol: .3 })); },
+  revive(t)  { [523, 784, 1046, 1568].forEach((f, i) => tone(t + i * .09, f, f, .3, { type: 'sine', vol: .3 })); },
+  infect(t)  { tone(t, 160, 60, 1.2, { type: 'sawtooth', vol: .35 }); noise(t, 1, { type: 'bandpass', f0: 400, f1: 150, q: 4, vol: .4 }); },
+  // estaciones y modos
+  pickup(t)  { tone(t, 880, 1320, .12, { type: 'triangle', vol: .35 }); tone(t + .1, 1320, 1760, .18, { type: 'triangle', vol: .3 }); },
+  flag(t)    { [660, 880, 660].forEach((f, i) => tone(t + i * .12, f, f, .14, { type: 'square', vol: .16 })); },
+  cap(t)     { [523, 659, 784, 1046, 1318].forEach((f, i) => tone(t + i * .1, f, f, .35, { type: 'triangle', vol: .35 })); },
+  shutter(t) { noise(t, .04, { type: 'highpass', f0: 5000, f1: 3000, vol: .35 }); noise(t + .07, .05, { type: 'bandpass', f0: 2500, f1: 1500, vol: .3 }); },
 };
 
 export function sfx(name, delay = 0) {

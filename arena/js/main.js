@@ -2,10 +2,12 @@
 import { COLORS, colorById } from './weapons.js';
 import { initAudio, sfx } from './audio.js';
 import { Net, makeCode, LOCAL } from './net.js';
-import { HostState } from './host.js';
+import { HostState, MODES } from './host.js';
 import { loadModel, startDetection, modelReady } from './detect.js';
 import { Game } from './game.js';
 import { askOrientPermission } from './orient.js';
+import { openStationSheet, startQR } from './qr.js';
+import { shareShots } from './killcam.js';
 
 const $ = id => document.getElementById(id);
 const screens = ['menu', 'room', 'game', 'end'];
@@ -36,20 +38,25 @@ function ensureModel() {
 }
 ensureModel().catch(() => {});
 
-let stream = null;
+let stream = null, camBaseZoom = 1;
 async function ensureCamera() {
   const v = $('cam');
   if (stream && stream.active) return true;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } });
     v.srcObject = stream; await v.play().catch(() => {});
+    try { const tr = stream.getVideoTracks()[0], st = tr.getSettings ? tr.getSettings() : {}; camBaseZoom = st.zoom || 1; } catch (e) {}
     return true;
   } catch (e) {
     console.warn(e); toast('Necesito permiso de cámara. Revisa los permisos del navegador.', true); return false;
   }
 }
-async function motionPerm() {
-  try { if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') await DeviceMotionEvent.requestPermission(); } catch (e) {}
+/* Zoom real de la cámara (Android Chrome lo permite). Devuelve el aumento aplicado sobre la imagen normal. */
+async function camZoom(z) {
+  const tr = stream && stream.getVideoTracks()[0]; if (!tr || !tr.getCapabilities) return 1;
+  const cap = tr.getCapabilities(); if (!cap.zoom) return 1;
+  const want = Math.max(cap.zoom.min, Math.min(cap.zoom.max, camBaseZoom * z));
+  try { await tr.applyConstraints({ advanced: [{ zoom: want }] }); return want / camBaseZoom; } catch (e) { return 1; }
 }
 let wake = null;
 async function keepAwake() { try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
@@ -57,54 +64,81 @@ function goFull() { try { const el = document.documentElement; (el.requestFullsc
 function gesture() { initAudio(); askOrientPermission(); }
 
 /* ---------- Juego ---------- */
-let net = null, host = null, hostTimer = null, me = { id: '', name: '', color: 'blue' }, lastSnap = null, stopDet = null, inMatch = false;
+let net = null, host = null, hostTimer = null, me = { id: '', name: '', color: 'blue' }, lastSnap = null, stopDet = null, stopQr = null, inMatch = false, solo = false;
+
+/* Mensajes al anfitrión: por red, o directo si el anfitrión soy yo (o juego solo) */
+function toHost(msg) { if (net) net.toHost(msg); else if (host) hostHandle(me.id, msg); }
 
 const game = new Game({
-  onClaim: c => { if (net) net.toHost({ t: 'shot', ...c }); },
+  onClaim: c => toHost({ t: 'shot', ...c }),
+  onZhit: c => toHost({ t: 'zhit', ...c }),
+  onNade: c => toHost({ t: 'nade', ...c }),
+  onRevive: tid => toHost({ t: 'revive', tid }),
+  onKcam: c => toHost({ t: 'kcam', ...c }),
+  camZoom,
   onQuit: () => { if (confirm('¿Salir de la partida?')) leave('Saliste de la partida'); },
   onPracticeEnd: r => { game.stop(); stopDetector(); showEnd({ practice: true, score: r.score }); },
 });
 window.ARENA = { game, get net() { return net; }, get host() { return host; } };   // útil para depurar
 
 function startDetector() { if (!stopDet && modelReady()) stopDet = startDetection($('cam'), d => game.setDets(d)); }
-function stopDetector() { if (stopDet) { stopDet(); stopDet = null; } }
+function stopDetector() { if (stopDet) { stopDet(); stopDet = null; } if (stopQr) { stopQr(); stopQr = null; } }
+function startScanner() { if (!stopQr) stopQr = startQR($('cam'), code => { if (inMatch) toHost({ t: 'station', code }); }); }
 
 function beginMatch() {
   if (inMatch) return; inMatch = true; me.color = (lastSnap && (lastSnap.players.find(p => p.id === me.id) || {}).color) || me.color;
-  show('game'); game.start({ mode: 'match', me }); game.onStart(); startDetector(); keepAwake(); goFull();
+  const settings = (lastSnap && lastSnap.settings) || (host && host.settings) || {};
+  show('game'); game.start({ mode: 'match', me, settings }); game.onStart(); startDetector(); startScanner(); keepAwake(); goFull();
 }
 
 /* ---------- Red: mensajes ---------- */
-const HOST_TYPES = new Set(['hello', 'shot']);
+const HOST_TYPES = new Set(['hello', 'shot', 'zhit', 'nade', 'station', 'revive', 'kcam']);
 function onMsg(from, msg) {
   if (!msg || !msg.t) return;
   if (net && net.isHost && HOST_TYPES.has(msg.t)) return hostHandle(from, msg);
   clientHandle(msg);
 }
 function hostHandle(from, msg) {
-  if (msg.t === 'hello') {
-    if (host.phase !== 'lobby') return net.to(from, { t: 'busy' });
-    if (!host.addPlayer(from, msg.name, msg.color)) return net.to(from, { t: 'full' });
-    sfx('join'); host.push();
-  } else if (msg.t === 'shot') host.handleShot(from, msg);
+  switch (msg.t) {
+    case 'hello':
+      if (host.phase !== 'lobby') return net.to(from, { t: 'busy' });
+      if (!host.addPlayer(from, msg.name, msg.color)) return net.to(from, { t: 'full' });
+      sfx('join'); host.push(); break;
+    case 'shot': host.handleShot(from, msg); break;
+    case 'zhit': host.handleZhit(from, msg); break;
+    case 'nade': host.handleNade(from, msg); break;
+    case 'station': host.handleStation(from, msg.code); break;
+    case 'revive': host.handleRevive(from, msg.tid); break;
+    case 'kcam': host.handleKcam(from, msg); break;
+  }
 }
 function clientHandle(m) {
   switch (m.t) {
     case 'snap':
       lastSnap = m;
-      if (!inMatch && !$('screen-end').classList.contains('active')) { show('room'); renderRoom(m); }
+      if (!inMatch && !solo && !$('screen-end').classList.contains('active')) { show('room'); renderRoom(m); }
       if (inMatch) game.onSnap(m);
       break;
     case 'start': beginMatch(); break;
     case 'hurt': if (inMatch) game.onHurt(m); break;
     case 'feed': if (inMatch) game.onFeed(m); break;
-    case 'end': if (inMatch) { sfx(m.winner === me.id ? 'win' : 'lose'); game.stop(); stopDetector(); inMatch = false; showEnd(m); } break;
+    case 'zdie': if (inMatch) game.onZdie(m); break;
+    case 'wave': if (inMatch) game.onWave(m); break;
+    case 'incoming': if (inMatch) game.onIncoming(m); break;
+    case 'kcam': if (inMatch) game.onKcam(m); break;
+    case 'st': if (inMatch) game.onStation(m); break;
+    case 'end':
+      if (inMatch) {
+        const r = endResult(m); sfx(r.win ? 'win' : 'lose');
+        setTimeout(() => { game.stop(); stopDetector(); inMatch = false; showEnd(m); }, 600);
+      }
+      break;
     case 'busy': leave('La partida ya empezó', true); break;
     case 'full': leave('La sala está llena', true); break;
   }
 }
-const bcast = msg => { net.toAll(msg); clientHandle(msg); };
-const sendTo = (id, msg) => { if (id === 'host') clientHandle(msg); else net.to(id, msg); };
+const bcast = msg => { if (net) net.toAll(msg); clientHandle(msg); };
+const sendTo = (id, msg) => { if (id === me.id || id === 'host') clientHandle(msg); else if (net) net.to(id, msg); };
 
 function netHandlers() {
   return {
@@ -117,8 +151,8 @@ function netHandlers() {
   };
 }
 
-/* ---------- Menú: crear / unirse / práctica ---------- */
-function busy(on) { ['btn-create', 'btn-join', 'btn-practice'].forEach(i => $(i).disabled = on); }
+/* ---------- Menú: crear / unirse / práctica / zombis solo ---------- */
+function busy(on) { ['btn-create', 'btn-join', 'btn-practice', 'btn-zsolo'].forEach(i => $(i).disabled = on); }
 
 $('btn-create').addEventListener('click', async () => {
   gesture(); const name = myName(); busy(true);
@@ -128,9 +162,9 @@ $('btn-create').addEventListener('click', async () => {
     net = new Net(netHandlers()); let code = null;
     for (let i = 0; i < 4 && !code; i++) { const c = makeCode(); try { await net.host(c); code = c; } catch (e) { if (e.message !== 'taken') throw e; net.close(); net = new Net(netHandlers()); } }
     if (!code) throw new Error('taken');
-    me = { id: 'host', name, color: profile.color };
+    me = { id: 'host', name, color: profile.color }; solo = false;
     host = new HostState({ bcast, sendTo }); host.code = code; host.addPlayer('host', name, profile.color); me.color = host.players.get('host').color;
-    hostTimer = setInterval(() => host.tick(), 150);
+    hostTimer = setInterval(() => host.tick(), 100);
     $('room-code').textContent = code; host.push(); show('room');
   } catch (e) {
     console.error(e); net && net.close(); net = null;
@@ -146,7 +180,7 @@ $('btn-join').addEventListener('click', async () => {
     if (!(await ensureCamera())) return;
     $('ai-text').textContent = 'PREPARANDO IA…'; await ensureModel();
     net = new Net(netHandlers()); const id = await net.join(code);
-    me = { id, name, color: profile.color }; $('room-code').textContent = code;
+    me = { id, name, color: profile.color }; solo = false; $('room-code').textContent = code;
     net.toHost({ t: 'hello', name, color: profile.color });
     setTimeout(() => { if (!lastSnap && net) { toast('La sala no respondió', true); leave(); } }, 6000);
   } catch (e) {
@@ -160,23 +194,63 @@ $('btn-practice').addEventListener('click', async () => {
   try {
     const cam = await ensureCamera(); if (!cam) toast('Sin cámara: solo drones', true);
     try { await ensureModel(); } catch (e) { toast('IA no disponible: solo drones', true); }
-    me = { id: 'me', name, color: profile.color }; lastSnap = null; inMatch = false;
+    me = { id: 'me', name, color: profile.color }; lastSnap = null; inMatch = false; solo = true;
     show('game'); game.start({ mode: 'practice', me }); startDetector(); keepAwake(); goFull();
   } finally { busy(false); }
 });
 
+/* Zombis en solitario: el anfitrión corre en este mismo celular, sin red */
+$('btn-zsolo').addEventListener('click', async () => {
+  gesture(); const name = myName(); busy(true);
+  try {
+    const cam = await ensureCamera(); if (!cam) toast('Sin cámara: igual puedes jugar', true);
+    try { await ensureModel(); } catch (e) {}
+    me = { id: 'host', name, color: profile.color }; lastSnap = null; inMatch = false; solo = true; net = null;
+    host = new HostState({ bcast, sendTo }); host.code = 'SOLO'; host.addPlayer('host', name, profile.color);
+    hostTimer = setInterval(() => host.tick(), 100);
+    host.start({ mode: 'zombies', kills: 10, time: 300 });
+  } finally { busy(false); }
+});
+$('btn-qr').addEventListener('click', () => openStationSheet());
+$('btn-qr2').addEventListener('click', () => openStationSheet());
+
 /* ---------- Sala ---------- */
+const MODE_DESC = {
+  ffa: 'Cada quien por su lado. Gana quien llegue primero a las bajas.',
+  zombies: 'Todos en el mismo equipo contra oleadas de zombis. Gira con el celular, el radar te dice dónde vienen. Si tu compañero cae, apúntale para revivirlo.',
+  teams: 'Equipo A contra equipo B. Se arman solos al iniciar. No hay fuego amigo.',
+  infect: 'Uno empieza de zombi con 150 de vida. A quien mate lo convierte. Los humanos ganan si aguantan el tiempo.',
+  last: 'Cada quien tiene 3 vidas. Gana el último que quede en pie.',
+  ctf: 'Equipos. Escanea el QR de la bandera rival y corre a escanear la tuya. Gana quien capture 3. Imprime las estaciones QR.',
+};
+function syncSettingsUI() {
+  const m = $('set-mode').value;
+  $('mode-desc').textContent = MODE_DESC[m] || '';
+  $('lbl-kills').style.display = (m === 'ffa' || m === 'teams') ? '' : 'none';
+  $('lbl-time').style.display = m === 'zombies' ? 'none' : '';
+  $('lbl-base').style.display = (m === 'zombies' || m === 'last') ? 'none' : '';
+  if (host && host.phase === 'lobby') { host.settings = { mode: m, kills: +$('set-kills').value, time: +$('set-time').value, base: $('set-base').checked }; host.push(); }
+}
+['set-mode', 'set-kills', 'set-time', 'set-base'].forEach(id => $(id).addEventListener('change', syncSettingsUI));
+syncSettingsUI();
+
 function renderRoom(s) {
-  const isHost = net && net.isHost, list = $('room-players');
+  const isHost = net && net.isHost, list = $('room-players'), mode = (s.settings && s.settings.mode) || 'ffa';
   list.innerHTML = s.players.map(p => `<div class="rp" style="--c:${colorById(p.color).hex}"><i></i><b>${p.name}</b><small>${p.id === 'host' ? 'ANFITRIÓN' : ''}${p.id === me.id ? ' · TÚ' : ''}</small></div>`).join('');
   $('room-settings').style.display = isHost ? 'flex' : 'none';
+  $('set-mode').disabled = !isHost; $('lbl-base').style.pointerEvents = isHost ? '' : 'none';
+  if (!isHost) { $('set-mode').value = mode; $('mode-desc').textContent = MODE_DESC[mode] || ''; $('set-base').checked = !!(s.settings && s.settings.base); $('lbl-base').style.display = (mode === 'zombies' || mode === 'last') ? 'none' : ''; }
   $('btn-start').style.display = isHost ? '' : 'none';
-  $('btn-start').disabled = s.players.length < 2;
-  $('room-msg').textContent = isHost ? (s.players.length < 2 ? 'Esperando al menos 1 jugador más…' : 'Todo listo. Cada quien ponte algo de tu color.') : 'Esperando que el anfitrión inicie…';
+  const min = (MODES[mode] || MODES.ffa).min;
+  $('btn-start').disabled = s.players.length < min;
+  $('room-msg').textContent = isHost ? (s.players.length < min ? 'Esperando al menos 1 jugador más…' : 'Todo listo. Cada quien ponte algo de tu color.') : 'Esperando que el anfitrión inicie…';
   $('room-hint').textContent = isHost ? 'Pásales este código a los demás' : 'Conectado a la sala';
   const mine = s.players.find(p => p.id === me.id); if (mine) me.color = mine.color;
 }
-$('btn-start').addEventListener('click', () => { if (host) { gesture(); host.start({ kills: $('set-kills').value, time: $('set-time').value }); } });
+$('btn-start').addEventListener('click', () => {
+  if (!host) return; gesture();
+  host.start({ mode: $('set-mode').value, kills: $('set-kills').value, time: $('set-time').value, base: $('set-base').checked });
+});
 $('btn-leave').addEventListener('click', () => leave());
 $('room-code').addEventListener('click', async () => {
   const url = location.origin + location.pathname + '?room=' + $('room-code').textContent;
@@ -184,17 +258,42 @@ $('room-code').addEventListener('click', async () => {
 });
 
 /* ---------- Fin ---------- */
-function showEnd(m) {
-  show('end'); const t = $('end-title'), sub = $('end-sub'), tab = $('end-table'); t.className = 'end-title';
-  if (m.practice) { t.textContent = 'TIEMPO'; sub.textContent = 'MODO PRÁCTICA'; tab.innerHTML = `<div class="rp me" style="--c:#00e5ff"><i></i><b>DRONES DERRIBADOS</b><span>${m.score}</span></div>`; return; }
-  const win = m.winner === me.id; t.textContent = m.winner === null ? 'EMPATE' : win ? 'VICTORY' : 'DEFEAT'; if (!win && m.winner !== null) t.classList.add('lose');
-  sub.textContent = ({ bajas: 'LLEGÓ AL LÍMITE DE BAJAS', tiempo: 'SE ACABÓ EL TIEMPO', abandono: 'EL RIVAL SE FUE' })[m.why] || '';
-  tab.innerHTML = m.players.map(p => `<div class="rp${p.id === me.id ? ' me' : ''}" style="--c:${colorById(p.color).hex}"><i></i><b>${p.name}</b><small>${p.deaths} MUERTES</small><span>${p.kills}</span></div>`).join('');
+const TEAM = { A: 'EQUIPO A', B: 'EQUIPO B', H: 'HUMANOS', Z: 'ZOMBIS' };
+function endResult(m) {
+  const mine = (m.players || []).find(p => p.id === me.id) || {};
+  if (m.mode === 'zombies') return { win: m.wave >= 3, title: 'OLEADA ' + m.wave, sub: 'SOBREVIVIERON ' + Math.max(0, m.wave - 1) + ' OLEADAS · ' + m.zkills + ' ZOMBIS' };
+  if (m.mode === 'teams' || m.mode === 'ctf') {
+    if (!m.winTeam) return { win: false, title: 'EMPATE', sub: m.teamScore.A + ' - ' + m.teamScore.B };
+    return { win: mine.team === m.winTeam, title: mine.team === m.winTeam ? 'VICTORY' : 'DEFEAT', sub: TEAM[m.winTeam] + ' GANA ' + m.teamScore.A + ' - ' + m.teamScore.B };
+  }
+  if (m.mode === 'infect') { const win = m.winTeam === 'Z' ? mine.zombie : !mine.zombie; return { win, title: win ? 'VICTORY' : 'DEFEAT', sub: m.winTeam === 'Z' ? 'LOS ZOMBIS INFECTARON A TODOS' : 'LOS HUMANOS SOBREVIVIERON' }; }
+  const win = m.winner === me.id;
+  return { win, title: m.winner === null ? 'EMPATE' : win ? 'VICTORY' : 'DEFEAT', sub: ({ bajas: 'LLEGÓ AL LÍMITE DE BAJAS', tiempo: 'SE ACABÓ EL TIEMPO', abandono: 'EL RIVAL SE FUE', ultimo: 'ÚLTIMO EN PIE' })[m.why] || '' };
 }
+let endShots = [], endSub = '';
+function showEnd(m) {
+  show('end'); $('btn-rematch').textContent = m.practice ? 'OTRA VEZ' : (solo || m.mode === 'zombies') ? 'OTRA PARTIDA' : 'REVANCHA'; $('btn-rematch').style.display = m.practice ? 'none' : ''; const t = $('end-title'), sub = $('end-sub'), tab = $('end-table'), gal = $('end-gallery'); t.className = 'end-title';
+  endShots = game.shots.slice(); gal.innerHTML = endShots.slice(-6).map(s => `<img src="${s.img}" alt="">`).join('');
+  if (m.practice) { t.textContent = 'TIEMPO'; sub.textContent = endSub = 'MODO PRÁCTICA'; tab.innerHTML = `<div class="rp me" style="--c:#00e5ff"><i></i><b>DRONES DERRIBADOS</b><span>${m.score}</span></div>`; return; }
+  const r = endResult(m); t.textContent = r.title; if (!r.win && r.title !== 'EMPATE' && m.mode !== 'zombies') t.classList.add('lose');
+  sub.textContent = endSub = r.sub;
+  const extra = p => m.mode === 'last' ? `${p.lives} VIDAS` : m.mode === 'infect' ? (p.zombie ? 'ZOMBI' : 'HUMANO') : m.mode === 'teams' || m.mode === 'ctf' ? TEAM[p.team] || '' : m.mode === 'zombies' ? 'ZOMBIS' : `${p.deaths} MUERTES`;
+  tab.innerHTML = m.players.map(p => `<div class="rp${p.id === me.id ? ' me' : ''}" style="--c:${colorById(p.color).hex}"><i></i><b>${p.name}</b><small>${extra(p)}</small><span>${p.kills}</span></div>`).join('');
+}
+$('btn-share').addEventListener('click', async () => {
+  if (!endShots.length) return;
+  const r = await shareShots(endShots, $('end-title').textContent, endSub); if (r === 'download') toast('Imagen guardada');
+});
 $('btn-again').addEventListener('click', () => leave());
+// Revancha: la sala sigue conectada, todos vuelven al lobby sin crear otro código
+$('btn-rematch').addEventListener('click', () => {
+  if (solo || !net) { const z = solo; leave(); if (z) $('btn-zsolo').click(); return; }
+  if (net.isHost && host) host.backToLobby();
+  show('room'); if (lastSnap) renderRoom(lastSnap);
+});
 
 function leave(msg, err) {
-  game.stop(); stopDetector(); inMatch = false; lastSnap = null;
+  game.stop(); stopDetector(); inMatch = false; lastSnap = null; solo = false;
   clearInterval(hostTimer); hostTimer = null; host = null;
   if (net) { net.close(); net = null; }
   try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}

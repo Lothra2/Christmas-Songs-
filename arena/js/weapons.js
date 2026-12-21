@@ -16,7 +16,7 @@ export const colorById = id => COLORS.find(c => c.id === id) || COLORS[3];
 export const WEAPONS = [
   { id: 'pistol', name: 'VX-9 PISTOLA',    kind: 'gun',   dmg: 18, head: 2,   rate: 0.26, mag: 12, reload: 1.25, spread: 0.010, auto: false, tol: 0.04, recoil: 0.55, color: '#7df3ff', sfx: 'pistol', adsZoom: 1.3 },
   { id: 'rifle',  name: 'FULGOR R-40',     kind: 'gun',   dmg: 9,  head: 1.8, rate: 0.095, mag: 30, reload: 1.9,  spread: 0.020, auto: true,  tol: 0.04, recoil: 0.35, color: '#7df3ff', sfx: 'rifle', heat: 0.05, adsZoom: 1.5 },
-  { id: 'sniper', name: 'VIPERA S-7',      kind: 'gun',   dmg: 72, head: 2,   rate: 1.15, mag: 5,  reload: 2.5,  spread: 0.0,   auto: false, tol: 0.0,  recoil: 1.4,  color: '#ff6a6a', sfx: 'sniper', zoom: 2.6 },
+  { id: 'sniper', name: 'VIPERA S-7',      kind: 'gun',   dmg: 75, head: 2,   rate: 1.25, mag: 5,  reload: 3.6,  spread: 0.0,   auto: false, tol: 0.0,  recoil: 1.5,  color: '#ff6a6a', sfx: 'sniper', zoom: 2.5, zoomLevels: [2.5, 4, 8], bolt: true },
   { id: 'staff',  name: 'BÁCULO ARCANO',   kind: 'magic', dmg: 40, head: 1,   rate: 0.7,  mana: 28, spread: 0.0, auto: false, tol: 0.10, splash: 0.30, recoil: 0.7, color: '#ff8a2e', sfx: 'fire', fx: 'fire', adsZoom: 1.25 },
   { id: 'mace',   name: 'MAZA DEL TRUENO', kind: 'magic', dmg: 58, head: 1,   rate: 0.95, mana: 45, spread: 0.0, auto: false, tol: 0.30, close: true, recoil: 1.0, color: '#6fb8ff', sfx: 'thunder', fx: 'lightning', adsZoom: 1.15 },
   { id: 'wand',   name: 'VARITA GLACIAL',  kind: 'magic', dmg: 11, head: 1,   rate: 0.22, mana: 9,  spread: 0.012, auto: true, tol: 0.06, freeze: 1100, recoil: 0.25, color: '#a8f0ff', sfx: 'ice', fx: 'ice', adsZoom: 1.3 },
