@@ -1,4 +1,4 @@
-/* Sonido 100% sintetizado con WebAudio (sin archivos). */
+/* Armas y avisos: sintetizados con WebAudio. Zombis y gore: grabaciones reales (assets/sfx/zombies.mp3, CC0). */
 let ac = null, master = null, noiseBuf = null, muted = false;
 
 export function initAudio() {
@@ -13,6 +13,7 @@ export function initAudio() {
   const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   // truco iOS: desbloquear con un buffer vacío
   const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, 22050); s.connect(ac.destination); s.start(0);
+  loadSamples();
 }
 export const setMuted = m => { muted = m; if (master) master.gain.value = m ? 0 : 0.85; };
 
@@ -97,12 +98,60 @@ export function sfx(name, delay = 0) {
 function panned(pan, vol) {
   const g = ac.createGain(); g.gain.value = vol;
   if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); p.connect(master); } else g.connect(master);
-  setTimeout(() => { try { g.disconnect(); } catch (e) {} }, 3000);
+  setTimeout(() => { try { g.disconnect(); } catch (e) {} }, 7000);
   return g;
 }
-/* Gruñido de zombi: voz ronca con formantes de garganta. kind = walker | runner | brute */
-export function groan(kind, pan = 0, vol = 1, muffled = false) {
+/* Grabaciones reales en un solo archivo. Cada grupo: [inicio, duración] en segundos. */
+const SPR = {moan:[[0.1, 1.398],[1.618, 1.53],[3.268, 1.077],[4.465, 0.913],[5.498, 1.064],[6.682, 0.832],[7.635, 0.78],[8.535, 2.127],[10.782, 1.87],[12.772, 1.478]],growl:[[14.37, 0.823],[15.313, 0.64],[16.073, 0.486],[16.679, 0.757],[17.556, 0.523],[18.199, 0.308]],yell:[[18.627, 0.317],[19.064, 0.306],[19.49, 0.331],[19.942, 0.23],[20.291, 0.262],[20.674, 0.225]],death:[[21.018, 0.546],[21.684, 0.477],[22.281, 0.579],[22.98, 0.538]],squish:[[23.638, 0.251],[24.009, 0.255],[24.384, 0.241],[24.745, 0.285],[25.15, 0.306],[25.576, 0.279]],gib:[[25.975, 1.58],[27.675, 1.049],[28.844, 1.206],[30.17, 0.998],[31.287, 2.45]]};
+let sprBuf = null, sprAsked = false;
+function loadSamples() {
+  if (sprAsked) return; sprAsked = true;
+  fetch('assets/sfx/zombies.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })
+    .then(b => new Promise((ok, no) => { const p = ac.decodeAudioData(b, ok, no); if (p && p.catch) p.catch(no); }))
+    .then(b => { sprBuf = b; }).catch(() => { sprAsked = false; console.warn('audio: sin grabaciones, se usa el sintetizador'); });
+}
+export const samplesReady = () => !!sprBuf;
+const lastPick = {};
+/* Toca una grabación al azar del grupo (sin repetir la anterior). Devuelve false si aún no hay grabaciones. */
+function sample(group, { pan = 0, vol = 1, rate = 1, lp = 0, delay = 0 } = {}) {
+  if (!ac || muted) return true; if (ac.state === 'suspended') ac.resume();
+  const list = SPR[group]; if (!sprBuf || !list) return false;
+  let i = Math.floor(Math.random() * list.length); if (list.length > 1 && i === lastPick[group]) i = (i + 1) % list.length; lastPick[group] = i;
+  const [o, d] = list[i], t = ac.currentTime + .01 + delay, s = ac.createBufferSource(); s.buffer = sprBuf; s.playbackRate.value = rate;
+  let out = panned(pan, vol);
+  if (lp) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; f.connect(out); out = f; }
+  s.connect(out); s.start(t, o, d);
+  return true;
+}
+/* Voz de zombi. kind = walker | runner | brute. muffled = viene de atrás. atk = te está atacando. */
+export function groan(kind, pan = 0, vol = 1, muffled = false, atk = false) {
+  if (!ac || muted) return;
+  const lp = muffled ? 1100 : 0, r = Math.random();
+  if (kind === 'brute') { if (sample(atk ? 'growl' : 'moan', { pan, vol: vol * 1.25, rate: .6 + r * .1, lp })) return; }
+  else if (kind === 'runner') { if (sample(atk || r < .5 ? 'yell' : 'growl', { pan, vol, rate: 1.05 + r * .2, lp })) return; }
+  else if (sample(atk ? (r < .5 ? 'yell' : 'growl') : 'moan', { pan, vol, rate: atk ? .85 + r * .15 : .9 + r * .18, lp })) return;
+  synthGroan(kind, pan, vol, muffled);
+}
+/* Bala entrando en carne */
+let lastSquish = 0;
+export function squish(pan = 0, vol = 1) {
+  if (!ac || muted || ac.currentTime - lastSquish < .07) return; lastSquish = ac.currentTime;
+  if (!sample('squish', { pan, vol: vol * .9, rate: .8 + Math.random() * .35 })) noise(ac.currentTime, .09, { type: 'lowpass', f0: 1800, f1: 300, vol: .5 * vol });
+}
+/* El zombi revienta: golpe grave + reventón húmedo + último quejido + pedazos cayendo */
+export function splatter(kind, pan = 0, vol = 1, head = false) {
   if (!ac || muted) return; if (ac.state === 'suspended') ac.resume();
+  const t = ac.currentTime + .01, out = panned(pan * .6, Math.min(1.2, vol * 1.1)), big = kind === 'brute';
+  tone(t, big ? 95 : 130, 34, big ? .5 : .32, { type: 'sine', vol: 1, out });                       // golpe en el pecho
+  noise(t, .16, { type: 'lowpass', f0: 2600, f1: 240, vol: .7, out });
+  if (head) noise(t, .07, { type: 'bandpass', f0: 3800, f1: 1500, q: 1.4, vol: .6, out });            // crujido del cráneo
+  const ok = sample('gib', { pan: pan * .6, vol: vol * 1.15, rate: big ? .78 : .95 + Math.random() * .2 });
+  if (!ok) { SFX.zdie(t); return; }
+  sample('death', { pan, vol: vol * .8, rate: big ? .62 : kind === 'runner' ? 1.15 : .88 + Math.random() * .15 });
+  for (let i = 0; i < (big ? 4 : 3); i++) sample('squish', { pan: pan + (Math.random() - .5) * .7, vol: vol * (.55 - i * .1), rate: .6 + Math.random() * .3, delay: .38 + i * .13 + Math.random() * .08 });   // pedazos cayendo al piso
+}
+function synthGroan(kind, pan, vol, muffled) {
+  if (ac.state === 'suspended') ac.resume();
   const t = ac.currentTime + .01, out = panned(pan, vol * .9);
   const base = kind === 'brute' ? 48 + Math.random() * 10 : kind === 'runner' ? 150 + Math.random() * 50 : 72 + Math.random() * 26;
   const dur = kind === 'brute' ? 1.5 + Math.random() * .5 : kind === 'runner' ? .45 + Math.random() * .3 : .9 + Math.random() * .7;

@@ -2,7 +2,7 @@
    El anfitrión decide cuántos hay, su vida, su distancia y a quién persiguen.
    Cada celular dibuja solo los zombis que lo persiguen a él, anclados al mundo con la orientación del teléfono. */
 import { ZTYPES } from './host.js';
-import { groan, thud } from './audio.js';
+import { groan, thud, splatter } from './audio.js';
 import { cameraTone } from './qr.js';
 
 /* Arte: cada variante tiene 2 cuadros de caminata y una pose de ataque. Los caminantes tienen 3 variantes para que no sean clones. */
@@ -15,7 +15,10 @@ const mk = n => { const i = new Image(); i.decoding = 'async'; i.src = `assets/z
 export function loadZombieArt() {
   if (loaded) return; loaded = true;
   for (const list of Object.values(VARIANTS)) for (const n of list) art[n] = { f: [mk(n + '_0'), mk(n + '_1')], atk: mk(n + '_atk') };
+  const gx = n => { const i = new Image(); i.decoding = 'async'; i.src = `assets/gore/${n}.webp`; return i; };
+  Object.assign(gfx, { burst: gx('burst'), pool: gx('pool'), chunks: gx('chunks'), lens: [gx('lens_0'), gx('lens_1'), gx('lens_2')] });
 }
+const gfx = {};                                               // texturas de sangre y pedazos
 const ready = i => i && i.complete && i.naturalWidth > 0;
 /* Variante de este zombi (estable por id). Si su arte aún no cargó, usa la primera del tipo. */
 function variant(z) {
@@ -39,10 +42,16 @@ export function zSync(g, zs) {
     if (!z) { z = { id, ty, b, dd: d + .4, ph: rnd(0, 2), hitT: 0, dying: 0, kick: 0, spawn: 1, near: 0, gr: rnd(.5, 4), step: 0, dust: 0, flip: (id * 7 + 3) % 5 < 2, sc: 1 + (((id * 37) % 13) / 13 - .5) * .1 }; g.zmap.set(id, z); }
     Object.assign(z, { ty, tg, b, d, hp, mx, stun: !!stun, atk: !!atk });
   }
-  for (const z of g.zmap.values()) if (!seen.has(z.id) && !z.dying) z.dying = .001;
+  for (const z of g.zmap.values()) if (!seen.has(z.id) && !z.dying) { z.dying = .001; z.quiet = true; }      // se fue sin que lo mataran: solo se desvanece
 }
 export function zKill(g, id, head) {
-  const z = g.zmap.get(id); if (z && !z.dying) { z.dying = .001; z.head = head; }
+  const z = g.zmap.get(id); if (!z || (z.dying && !(z.quiet && z.dying < .25))) return null;
+  z.dying = .001; z.head = !!head; z.quiet = false; z.gore = null;
+  if (z.tg === g.me.id) {                                   // solo suena el reventón de los zombis que tú ves
+    const rel = g.relYaw(z.b);
+    splatter(z.ty, clamp(Math.sin(rel * D) * 1.1, -1, 1), clamp(1.5 / (1 + z.dd * .22), .25, 1), z.head);
+  }
+  return z;
 }
 
 /* Luz del cuarto: los zombis se oscurecen y toman el tono de lo que ve la cámara, así no parecen calcomanías */
@@ -60,7 +69,7 @@ export function zUpdate(g, dt) {
   updateAmbient(g);
   for (const z of g.zmap.values()) {
     const T = ZTYPES[z.ty] || ZTYPES.walker;
-    if (z.dying) { z.dying += dt; if (z.dying > 1.7) g.zmap.delete(z.id); continue; }
+    if (z.dying) { z.dying += dt; if (z.gore) goreStep(z.gore, dt); if (z.dying > (z.quiet ? .45 : GORE_LIFE)) { if (z.gore && z.gore.atlas) z.gore.atlas.owner = null; g.zmap.delete(z.id); } continue; }
     if (!z.stun && !z.atk) { z.dd = Math.max(1, Math.max(z.d - .25, z.dd - T.v * dt)); z.ph += dt * (z.ty === 'runner' ? 3.4 : z.ty === 'brute' ? 1.3 : 1.9); }
     z.dd += (z.d - z.dd) * Math.min(1, dt * 1.5);
     z.hitT = Math.max(0, z.hitT - dt * 4); z.kick = Math.max(0, z.kick - dt * 3); z.spawn = Math.max(0, z.spawn - dt * 1.1);
@@ -71,7 +80,7 @@ export function zUpdate(g, dt) {
     if (z.gr <= 0 && g.t - lastGroan > .45) {
       z.gr = z.atk ? rnd(1.2, 2.2) : rnd(3, 7); lastGroan = g.t;
       const rel = g.relYaw(z.b), behind = Math.abs(rel) > 95;
-      groan(z.ty, clamp(Math.sin(rel * D) * 1.1, -1, 1), clamp(1.15 / (1 + z.dd * .28), .12, 1) * (behind ? .75 : 1), behind);
+      groan(z.ty, clamp(Math.sin(rel * D) * 1.1, -1, 1), clamp(1.15 / (1 + z.dd * .28), .12, 1) * (behind ? .75 : 1), behind, z.atk);
     }
     // pasos del bruto: se sienten cuando está cerca
     const st = Math.floor(z.ph);
@@ -111,6 +120,124 @@ function compose(layers, w, h, mul, haze) {
 }
 const sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 
+
+/* ---------- GORE: al morir, el zombi revienta ----------
+   Se toma su imagen ya iluminada y se corta en pedazos irregulares que salen volando con gravedad, rebotan en el piso y se quedan ahí.
+   Todo se guarda en "alturas de cuerpo" respecto a los pies, así queda pegado al mundo aunque gires el celular. */
+const GORE_LIFE = 3, GRAV = 4.8, AW = 440, AH = 520, POOL = 5;
+const atlases = []; let atlasI = 0;
+function getAtlas(z) {
+  let a = atlases[atlasI];
+  if (!a) { const cv = document.createElement('canvas'); cv.width = AW; cv.height = AH; a = atlases[atlasI] = { cv, cx: cv.getContext('2d'), owner: null }; }
+  atlasI = (atlasI + 1) % POOL;
+  if (a.owner && a.owner.gore) a.owner.gore.pieces = [];          // el lienzo se reutiliza: el dueño anterior pierde sus pedazos
+  a.owner = z; return a;
+}
+const litRGB = (r, g, b, k = 1) => `${Math.round(clamp(r * amb.k * amb.r * k, 0, 255))},${Math.round(clamp(g * amb.k * amb.g * k, 0, 255))},${Math.round(clamp(b * amb.k * amb.b * k, 0, 255))}`;
+function goreBuild(z, R, v, layers, low) {
+  const head = !!z.head, big = z.ty === 'brute', G = { t: 0, pieces: [], drops: [], chunks: [], stains: [], atlas: null, head, low };
+  const cx0 = 0, cy0 = head ? .88 : .6;                             // centro del reventón (pecho, o cabeza si fue tiro a la cabeza)
+  G.cx = cx0; G.cy = cy0;
+  if (v) {
+    const cols = low ? 4 : 6, rows = low ? 6 : 9, sh = 300, sw = Math.min(280, sh * R.w * 1.5 / R.h);
+    const mul = `rgb(${litRGB(255, 255, 255)})`, [uw, uh] = compose(layers, sw, sh, mul, null);
+    const A = getAtlas(z), x = A.cx; G.atlas = A;
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, AW, AH);
+    const cw = uw / cols, ch = uh / rows, jx = cw * .23, jy = ch * .23, P = [];
+    // vértices compartidos (esquinas y mitades de lado) movidos al azar: los pedazos encajan entre sí pero ninguno es un rectángulo
+    for (let j = 0; j <= rows * 2; j++) { P[j] = []; for (let i = 0; i <= cols * 2; i++) { const e = !i || i === cols * 2 || !j || j === rows * 2; P[j][i] = [i * cw / 2 + (e ? 0 : rnd(-jx, jx)), j * ch / 2 + (e ? 0 : rnd(-jy, jy))]; } }
+    const RING = [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2], [0, 1]];
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      const tx = i * cw * 1.5 + cw * .25 - i * cw, ty = j * ch * 1.5 + ch * .25 - j * ch;
+      x.save(); x.beginPath(); RING.forEach(([a, b], k) => { const q = P[j * 2 + b][i * 2 + a]; k ? x.lineTo(q[0] + tx, q[1] + ty) : x.moveTo(q[0] + tx, q[1] + ty); }); x.closePath(); x.clip();
+      x.drawImage(off, 0, 0, uw, uh, tx, ty, uw, uh);
+      x.globalCompositeOperation = 'source-atop'; x.fillStyle = `rgba(${litRGB(120, 4, 10)},.26)`; x.fill(); x.lineWidth = 4.5; x.strokeStyle = `rgba(${litRGB(96, 4, 9)},.95)`; x.stroke();   // empapado en sangre, con el borde en carne viva
+      x.restore();
+      const px = ((i + .5) / cols - .5) * (uw / uh), py = 1 - (j + .5) / rows;
+      if (Math.abs(px) > .3) continue;                              // las columnas de afuera casi siempre están vacías
+      let dx = px - cx0, dy = py - cy0; const dl = Math.hypot(dx, dy) || 1; dx = dx / dl + rnd(-.45, .45); dy = dy / dl + rnd(-.3, .5);
+      const legs = !head && py < .3 || head && py < .7, near = clamp(1.25 - dl * 1.1, .35, 1.25), sp = legs ? rnd(.05, .3) : rnd(.6, 1.7) * near * (big ? 1.15 : 1) * (head ? 1.5 : 1) * (.55 + py * .7);   // las piernas se desploman en el sitio
+      G.pieces.push({ sx: i * cw * 1.5, sy: j * ch * 1.5, sw: cw * 1.5, sh: ch * 1.5, w: cw * 1.5 / uh, h: ch * 1.5 / uh, x: px, y: py, vx: dx * sp, vy: legs ? rnd(0, .35) : dy * sp + rnd(.5, 1.7) * (.35 + py * .8), rot: 0, vr: legs ? rnd(-2.5, 2.5) : rnd(-10, 10), s: .85, vs: legs ? 0 : rnd(-.15, .3), gy: rnd(-.05, .06), b: 0, rest: false });
+    }
+  }
+  const nd = (low ? 26 : 80) * (big ? 1.3 : 1), nc = (low ? 7 : 14) + (big ? 4 : 0);
+  G.rot = rnd(0, TAU); G.rot2 = rnd(0, TAU); G.prot = rnd(0, TAU);
+  for (let i = 0; i < nd; i++) {                                    // chorros y gotas de sangre
+    const an = rnd(0, TAU), up = head ? 1.6 : 1, sp = Math.pow(Math.random(), .7) * rnd(.6, 2.6);
+    G.drops.push({ x: cx0 + rnd(-.05, .05), y: cy0 + rnd(-.12, .1), vx: Math.cos(an) * sp * .85, vy: Math.sin(an) * sp * .7 + rnd(.4, 2) * up, r: rnd(.003, .009), gy: rnd(-.07, .07), rest: false, c: i % 4 });
+  }
+  for (let i = 0; i < nc; i++) {                                    // trozos de carne y hueso
+    const an = rnd(0, TAU), sp = rnd(.5, 2.1);
+    G.chunks.push({ cell: Math.floor(rnd(0, 12)), x: cx0 + rnd(-.08, .08), y: cy0 + rnd(-.25, .1), vx: Math.cos(an) * sp * .85, vy: Math.sin(an) * sp * .6 + rnd(.8, 2.5), rot: rnd(0, TAU), vr: rnd(-12, 12), r: rnd(.035, .075) * (big ? 1.3 : 1), s: 1, vs: rnd(-.1, .6), gy: rnd(-.07, .07), b: 0, rest: false });
+  }
+  return G;
+}
+function goreStep(G, dt) {
+  G.t += dt;
+  const fall = (p, bounce) => {
+    if (p.rest) return;
+    p.vy -= GRAV * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.vr) p.rot += p.vr * dt; if (p.vs) p.s = clamp(p.s + p.vs * dt, .6, 1.45);
+    if (p.y <= p.gy && p.vy < 0) {
+      p.y = p.gy;
+      if (bounce && !p.b && p.vy < -1.1) { p.b = 1; p.vy *= -.3; p.vx *= .45; p.vr *= .35; if (G.stains.length < 10) G.stains.push({ x: p.x, y: p.gy, r: rnd(.05, .11), a: rnd(0, TAU) }); }
+      else { p.rest = true; p.vs = 0; }
+    }
+  };
+  for (const p of G.pieces) fall(p, true);
+  for (const p of G.chunks) fall(p, true);
+  for (const p of G.drops) { const was = p.rest; fall(p, false); if (!was && p.rest) p.r *= rnd(1.2, 2.2); }
+}
+function goreDraw(c, z, R, flip, low) {
+  const G = z.gore; if (!G) return;
+  const U = R.h, fx = R.feet.x, fy = R.feet.y, t = z.dying, A = 1 - sm(GORE_LIFE - .8, GORE_LIFE, t), flat = clamp(EYE / Math.max(1, z.dd) * .42, .14, .5);
+  const X = x => fx + x * U * flip, Y = y => fy - y * U, big = z.ty === 'brute';
+  const dark = clamp(amb.k * 1.05, .45, 1);                      // en un cuarto oscuro la sangre también se apaga
+  c.save();
+  // charco que crece bajo los restos
+  { const k = sm(.2, 1.5, t), rx = U * (big ? .52 : .4) * k;
+    if (rx > 1) { c.save(); c.translate(fx, fy + U * .012); c.scale(1, flat); c.rotate(G.prot); c.globalAlpha = A * .92 * dark;
+      if (ready(gfx.pool)) c.drawImage(gfx.pool, -rx, -rx, rx * 2, rx * 2); else { c.fillStyle = 'rgb(84,4,8)'; c.beginPath(); c.arc(0, 0, rx * .8, 0, TAU); c.fill(); }
+      c.restore(); } }
+  // manchas donde rebotó un pedazo y gotas que ya cayeron
+  c.globalAlpha = A * .9 * dark;
+  if (ready(gfx.pool)) for (const s of G.stains) { const r = s.r * U; c.save(); c.translate(X(s.x), Y(s.y)); c.scale(1, flat); c.rotate(s.a); c.drawImage(gfx.pool, -r, -r, r * 2, r * 2); c.restore(); }
+  c.fillStyle = `rgb(${litRGB(104, 6, 12)})`; c.beginPath();
+  for (const d of G.drops) if (d.rest) { const r = d.r * U * 1.6; c.moveTo(X(d.x) + r, Y(d.y)); c.ellipse(X(d.x), Y(d.y), r, r * flat, 0, 0, TAU); }
+  c.fill();
+  c.globalAlpha = A;
+  // pedazos del cuerpo
+  if (G.atlas && G.atlas.owner === z) for (const p of G.pieces) {
+    const w = p.w * U * p.s, h = p.h * U * p.s; if (w < 1) continue;
+    c.save(); c.translate(X(p.x), Y(p.y) - (p.rest ? h * .1 : 0)); c.rotate(p.rot * flip); c.scale(flip, p.rest ? .6 : 1);
+    c.drawImage(G.atlas.cv, p.sx, p.sy, p.sw, p.sh, -w / 2, -h / 2, w, h); c.restore();
+  }
+  // carne y hueso
+  if (ready(gfx.chunks)) { const cwc = gfx.chunks.naturalWidth / 4, chc = gfx.chunks.naturalHeight / 3; c.globalAlpha = A * dark;
+    for (const p of G.chunks) { const r = p.r * U * p.s; c.save(); c.translate(X(p.x), Y(p.y) - (p.rest ? r * .5 : 0)); c.rotate(p.rest ? Math.round(p.rot / Math.PI) * Math.PI : p.rot); if (p.rest) c.scale(1, .7);
+      c.drawImage(gfx.chunks, (p.cell % 4) * cwc + 3, Math.floor(p.cell / 4) * chc + 3, cwc - 6, chc - 6, -r, -r, r * 2, r * 2); c.restore(); }
+    c.globalAlpha = A; }
+  // sangre en el aire: gotas finas con estela
+  c.lineCap = 'round';
+  for (let k = 0; k < 2; k++) {
+    c.strokeStyle = k ? `rgb(${litRGB(170, 14, 22)})` : `rgb(${litRGB(104, 5, 11)})`; c.lineWidth = Math.max(1.2, U * (k ? .006 : .011)); c.beginPath();
+    for (const d of G.drops) { if (d.rest || (d.c === 0) === !!k) continue; const x0 = X(d.x), y0 = Y(d.y); c.moveTo(x0, y0); c.lineTo(x0 - d.vx * U * .028 * flip, y0 + d.vy * U * .028); }
+    c.stroke();
+  }
+  // el reventón: dos capas de sangre que se abren desde el centro y una nube roja
+  const mx = X(G.cx), my = Y(G.cy);
+  if (t < 1.1) { const k = t / 1.1, r = U * (.25 + k * (big ? 1.2 : .95));
+    const mg = c.createRadialGradient(mx, my, 0, mx, my, r), al = (1 - k) * (1 - k);
+    mg.addColorStop(0, `rgba(${litRGB(140, 8, 16)},${(.8 * al).toFixed(3)})`); mg.addColorStop(.5, `rgba(${litRGB(120, 6, 12)},${(.45 * al).toFixed(3)})`); mg.addColorStop(1, 'rgba(90,0,6,0)');
+    c.fillStyle = mg; c.beginPath(); c.arc(mx, my, r, 0, TAU); c.fill(); }
+  if (ready(gfx.burst)) for (let i = 0; i < (low ? 1 : 2); i++) {
+    const tt = t - i * .07, D1 = i ? .8 : .62; if (tt <= 0 || tt >= D1) continue;
+    const k = tt / D1, e = 1 - Math.pow(1 - k, 3), r = U * (big ? .95 : .72) * (i ? 1.25 : 1) * (.3 + e * .9) * (G.head ? .8 : 1);
+    c.save(); c.translate(mx, my + k * k * U * .22); c.rotate(i ? G.rot2 : G.rot); c.globalAlpha = A * dark * (1 - sm(.35, 1, k)); c.drawImage(gfx.burst, -r, -r, r * 2, r * 2); c.restore();
+  }
+  if (t < .1 && !low) { c.globalCompositeOperation = 'lighter'; const fg = c.createRadialGradient(mx, my, 0, mx, my, U * .45); fg.addColorStop(0, `rgba(255,170,150,${(.7 * (1 - t / .1)).toFixed(3)})`); fg.addColorStop(1, 'rgba(255,40,30,0)'); c.fillStyle = fg; c.beginPath(); c.arc(mx, my, U * .45, 0, TAU); c.fill(); c.globalCompositeOperation = 'source-over'; }
+  c.restore();
+}
+
 /* Si el celular no puede con el dibujo completo, pasa solo a un modo liviano (sin luz ni franjas) */
 let zCost = 0, zLow = false;
 export function zDraw(g, c) {
@@ -129,11 +256,15 @@ export function zDraw(g, c) {
     if (z.atk && !z.dying) { const p = Math.max(0, Math.sin(g.t * 7.5 + z.id)); sx = sy = 1 + p * .1; ox = Math.sin(g.t * 40) * 3; oy += p * R.h * .03; rot += p * .05 * flip; }
     if (z.stun && !z.dying) rot = Math.sin(g.t * 9 + z.id) * .09;
     rot += z.kick * .13 * (z.id % 2 ? 1 : -1);                                             // sacudida al recibir un tiro
-    if (z.dying) { const k = clamp(z.dying / 1.0, 0, 1), f = k * k; rot = (z.head ? -1 : 1) * flip * f * 1.42; oy = f * R.h * .06; sy = 1 - f * .12; a = 1 - sm(1.05, 1.7, z.dying); dark = 1 - f * .45; }
-    const nearK = z.dying ? 0 : sm(.25, .85, z.near), atkImg = v && ready(v.atk) ? v.atk : null, useAtk = atkImg ? nearK : 0;
+    if (z.dying) a = z.quiet ? 1 - z.dying / .45 : 0;
+    const nearK = sm(.25, .85, z.near), atkImg = v && ready(v.atk) ? v.atk : null, useAtk = atkImg ? nearK : 0;
+    if (z.dying && !z.quiet) {                                                             // revienta: el cuerpo se parte en pedazos
+      if (!z.gore) z.gore = goreBuild(z, R, v, [[frameOf(v, 0), 1 - useAtk], [frameOf(v, 1), (1 - useAtk) * wB], [atkImg, useAtk, .98]], low);
+      goreDraw(c, z, R, flip, low); continue;
+    }
     // sombra de contacto
     { const sw = R.w * .5, sh = Math.max(3, R.w * .11); c.save(); c.translate(R.feet.x, R.feet.y); c.scale(1, sh / sw);
-      const sg = c.createRadialGradient(0, 0, 0, 0, 0, sw); sg.addColorStop(0, `rgba(0,0,0,${.55 * a * (1 - z.spawn * .7)})`); sg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = sg; c.beginPath(); c.arc(0, 0, sw, 0, TAU); c.fill(); c.restore(); }
+      const sg = c.createRadialGradient(0, 0, 0, 0, 0, sw); sg.addColorStop(0, `rgba(0,0,0,${.55 * Math.max(0, a) * (1 - z.spawn * .7)})`); sg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = sg; c.beginPath(); c.arc(0, 0, sw, 0, TAU); c.fill(); c.restore(); }
     if (v && low) {
       c.save(); c.globalAlpha = a; c.translate(R.feet.x + ox, R.feet.y + oy); c.rotate(rot); c.scale(sx * flip, sy);
       const dr = (img, al, hs = 1) => { if (!img || al <= .01) return; const ih = R.h * hs, iw = ih * img.naturalWidth / img.naturalHeight; c.globalAlpha = a * al; c.drawImage(img, -iw / 2, -ih, iw, ih); };
@@ -175,17 +306,19 @@ export function zDraw(g, c) {
     c.save();
     for (const s of g.splats) {
       const k = clamp(s.life / s.max, 0, 1); c.globalAlpha = Math.min(1, k * 1.8) * .85;
+      const im = gfx.lens && gfx.lens[s.im];
+      if (ready(im)) { const w = s.R * 2, h = w * im.naturalHeight / im.naturalWidth, grow = Math.min(1, (s.max - s.life) / .09); c.globalAlpha = Math.min(1, k * 2.2) * .9; c.drawImage(im, s.x - w / 2 * grow, s.y - h * .35 * grow + (1 - k) * s.R * .18, w * grow, h * grow); continue; }
       for (const b of s.blobs) { c.fillStyle = b.c; c.beginPath(); c.ellipse(s.x + b.x, s.y + b.y + (1 - k) * b.drip, b.r, b.r * b.e, b.a, 0, TAU); c.fill(); }
     }
     c.restore();
   }
 }
 /* Salpicadura de sangre en pantalla (un zarpazo te alcanzó) */
-export function zSplat(g) {
+export function zSplat(g, big = 1, at = null) {
   if (!g.splats) g.splats = []; if (g.splats.length > 5) g.splats.shift();
-  const W = g.W, H = g.H, side = Math.random() < .5 ? rnd(.08, .3) : rnd(.7, .92), x = W * side, y = H * rnd(.25, .7), R0 = Math.min(W, H) * rnd(.07, .12), blobs = [];
+  const W = g.W, H = g.H, side = Math.random() < .5 ? rnd(.08, .3) : rnd(.7, .92), x = at ? clamp(at.x + rnd(-.12, .12) * W, W * .08, W * .92) : W * side, y = at ? clamp(at.y + rnd(-.1, .1) * H, H * .18, H * .7) : H * rnd(.25, .7), R0 = Math.min(W, H) * rnd(.07, .12) * big, blobs = [];
   for (let i = 0; i < 16; i++) { const an = rnd(0, TAU), d = Math.pow(Math.random(), .6) * R0 * 2.2; blobs.push({ x: Math.cos(an) * d, y: Math.sin(an) * d, r: R0 * rnd(.08, .5) * (1 - d / (R0 * 3)), e: rnd(.6, 1.5), a: an, drip: rnd(0, 46), c: i % 3 ? '#7d0a10' : '#a8121a' }); }
-  g.splats.push({ x, y, blobs, life: 3.6, max: 3.6 });
+  g.splats.push({ x, y, blobs, life: 3.6, max: 3.6, im: Math.floor(rnd(0, 3)), R: R0 * 2.4 });
 }
 
 /* ¿Qué zombi queda bajo el punto de mira (coordenadas de pantalla)? */

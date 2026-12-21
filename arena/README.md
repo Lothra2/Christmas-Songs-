@@ -31,7 +31,8 @@ Cómo se dibujan (`js/zombies.js`):
 - A menos de 2 m cambian a la pose de ataque y se te tiran encima.
 - Toman la luz del cuarto: se oscurecen y se tiñen según lo que ve la cámara, y se velan con la distancia.
 - Salen del piso con polvo, se sacuden con cada tiro, caen al morir y salpican sangre en la pantalla cuando te alcanzan.
-- Gruñen con sonido estéreo desde el lado donde están. Con audífonos sabes de dónde vienen. El bruto se oye pisar.
+- Gruñen con sonido estéreo desde el lado donde están. Con audífonos sabes de dónde vienen. El bruto se oye pisar. Las voces son grabaciones reales, no sintetizador.
+- Al morir revientan: el cuerpo se parte en pedazos que salen volando, rebotan y quedan en el piso sobre un charco, con trozos de carne y hueso, chorros de sangre y un reventón húmedo en el audio. Si estaba cerca, te salpica la pantalla y tiembla la cámara. El tiro a la cabeza le vuela la parte de arriba y las piernas se desploman.
 - Si el celular no aguanta el dibujo completo, pasa solo a un modo liviano sin luz ni franjas. Están anclados al mundo con el giroscopio, así que tienes que girar para encontrarlos. Cada oleada trae más. Cada 3 oleadas el equipo gana una vida extra (máximo 3).
 
 **Base para revivir (opción de la sala):** al morir tienes que ir físicamente al QR de tu base para volver.
@@ -86,7 +87,7 @@ Teclado para probar en computadora: `1-6` armas, `Espacio` disparar, `R` recarga
 - **Impacto:** lo calcula el celular que dispara, así se siente instantáneo. Si la mira está dentro de la silueta de una persona, es impacto. Cabeza = zona alta y centrada.
 - **Quién es quién:** con 2 jugadores, cualquier persona en la mira es el rival. Con 3 o más, la IA lee el color del torso y lo compara con el color que eligió cada jugador.
 - **Red:** PeerJS (WebRTC), el anfitrión es el centro. Valida daño, cuenta bajas y decide quién gana. Máximo 6 jugadores. PeerJS en modo JSON rechaza mensajes de más de 16 KB, así que `net.js` parte los mensajes grandes (la foto de la kill cam) en trozos y los rearma al llegar.
-- **Sonido:** sintetizado con WebAudio, no hay archivos de audio.
+- **Sonido:** armas, magia y avisos sintetizados con WebAudio. Zombis y gore usan grabaciones reales en un solo archivo (`assets/sfx/zombies.mp3`, 270 KB): gemidos, gruñidos, gritos de ataque, muertes, impactos en carne y reventones. Suenan con paneo estéreo y tono variable para que no se repitan. Si el archivo no carga, vuelve al sintetizador.
 - **Giroscopio:** `orient.js` lee la orientación del celular (con permiso en iPhone). Ancla drones y zombis al mundo, mueve el radar y detecta cuando esquivas una granada. El arma se balancea cuando mueves el celular.
 - **Arte de armas:** viewmodel en primera persona generado con IA (Higgsfield · Grok Image), con guantes y mangas tácticas. Cada arma tiene poses separadas: cadera, apuntando y recargando. Las poses de apuntar y recargar se generaron a partir de la imagen de cadera, así el arma es la misma. El motor hace la transición entre poses con movimiento, retroceso, balanceo y fogonazo. Si las imágenes no cargan, se usa la versión vectorial.
 
@@ -107,6 +108,8 @@ arena/
   js/qr.js          lector QR y hoja imprimible de estaciones
   js/orient.js      orientación del celular
   assets/zombies/   arte IA de zombis (<personaje>_0, _1 y _atk)
+  assets/gore/      texturas de sangre y pedazos (reventón, charco, trozos, salpicaduras de pantalla)
+  assets/sfx/       grabaciones de zombis y gore en un solo archivo
   js/net.js         PeerJS (y modo local de pruebas)
   js/detect.js      IA de personas + lectura de color
   js/audio.js       efectos de sonido
@@ -131,4 +134,6 @@ Abre dos pestañas con `?local=1` (por ejemplo `arena/index.html?local=1`). Se c
 
 ## Créditos
 
-MediaPipe Tasks Vision y EfficientDet-Lite0 (Apache 2.0, Google). PeerJS (MIT). jsQR (Apache 2.0, Cosmo Wolfe). qrcode-generator (MIT, Kazuhiko Arase). Arte de armas, zombis y granada generado con Higgsfield.
+MediaPipe Tasks Vision y EfficientDet-Lite0 (Apache 2.0, Google). PeerJS (MIT). jsQR (Apache 2.0, Cosmo Wolfe). qrcode-generator (MIT, Kazuhiko Arase). Arte de armas, zombis, granada y texturas de sangre generado con Higgsfield.
+
+Sonidos de zombis y gore: grabaciones CC0 (dominio público) de OpenGameArt.org, recortadas y normalizadas. Paquetes usados: Zombies Sound Pack, Zombie Moans 01 de EmoPreben, Zombie / Skeleton / Monster Voice Effects, Squish Sounds Effects y 2 wooden squish splatter sequences de Independent.nu.

@@ -1,7 +1,7 @@
 /* Motor del juego en el celular: cámara + HUD + armas + efectos + disparo con IA. */
 import { WEAPONS, getArt, weaponIcon, colorById, RACK, preloadArt, onArtReady, getFP } from './weapons.js';
 import { classifyColor } from './detect.js';
-import { sfx, buzz } from './audio.js';
+import { sfx, buzz, squish } from './audio.js';
 import { orient, wrap, startOrient, sensorLive, lookBy, askOrientPermission } from './orient.js';
 import { loadZombieArt, zSync, zKill, zUpdate, zDraw, zResolve, zVisible, zRadar, zSplat, zRect as zRectImport } from './zombies.js';
 import { capture } from './killcam.js';
@@ -218,12 +218,17 @@ export class Game {
     el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); this.kcamT = performance.now() + 3400;
   }
   onZdie(m) {
-    zKill(this, m.id, m.head);
+    const z = zKill(this, m.id, m.head);
+    if (z && z.tg === this.me.id) {                             // reventó frente a ti: tiembla la pantalla y, si estaba cerca, te salpica
+      const R = this.zPos(z);
+      if (R && z.dd < 6) { this.screen.classList.remove('shake'); void this.screen.offsetWidth; this.screen.classList.add('shake'); }
+      if (R && z.dd < 3.6) { zSplat(this, 1.3, R); if (z.dd < 2.4 || z.ty === 'brute') zSplat(this, 1.6); }
+      buzz(z.ty === 'brute' ? [40, 30, 90] : [25, 20, 50]);
+    }
     if (m.by !== this.me.id) return;
-    this.killM = 1; sfx('zdie'); buzz([20, 20, 40]);
-    const z = this.zmap.get(m.id); if (z) { const R = this.zPos(z); if (R) this.gore(R.x, R.y); }
+    this.killM = 1;
     this.myZk = (this.myZk || 0) + 1;
-    if (m.head || m.ty === 'brute' || this.myZk % 5 === 1) this.later(() => this.snap(m.ty === 'brute' ? 'BRUTO DERRIBADO' : m.head ? '★ TIRO A LA CABEZA' : 'ZOMBI ABATIDO', 'OLEADA ' + (this.zw ? this.zw.wave : 1) + ' · ' + this.myZk + ' ZOMBIS', '#37e07a'), 30);
+    if (m.head || m.ty === 'brute' || this.myZk % 5 === 1) this.later(() => this.snap(m.ty === 'brute' ? 'BRUTO DERRIBADO' : m.head ? '★ TIRO A LA CABEZA' : 'ZOMBI ABATIDO', 'OLEADA ' + (this.zw ? this.zw.wave : 1) + ' · ' + this.myZk + ' ZOMBIS', '#37e07a'), 170);
   }
   onWave(m) {
     if (m.wave) { this.banner('OLEADA ' + m.wave); sfx('wave'); this.hint(m.wave === 1 ? 'GIRA CON EL CELULAR · EL RADAR TE MARCA LOS ZOMBIS' : 'VIENEN MÁS', 3000); }
@@ -434,7 +439,7 @@ export class Game {
     if (tg) {
       const dmg = Math.max(1, Math.round(w.dmg * tg.f * (tg.head ? w.head : 1)));
       if (tg.kind === 'player') { if (tg.id !== 'dummy') this.cb.onClaim({ tid: tg.id, dmg, head: tg.head, w: w.id }); }
-      else if (tg.kind === 'zombie') { this.cb.onZhit && this.cb.onZhit({ zid: tg.z.id, dmg, head: tg.head, w: w.id }); tg.z.hitT = 1; tg.z.kick = Math.min(1, dmg / 60); this.gore(end.x, end.y, tg.head ? 14 : 6); }
+      else if (tg.kind === 'zombie') { this.cb.onZhit && this.cb.onZhit({ zid: tg.z.id, dmg, head: tg.head, w: w.id }); tg.z.hitT = 1; tg.z.kick = Math.min(1, dmg / 60); this.gore(end.x, end.y, tg.head ? 22 : 12); squish(clamp((end.x / this.W - .5) * 1.4, -1, 1), clamp(1.3 / (1 + tg.z.dd * .2), .3, 1)); }
       else this.hitDrone(tg.dr, dmg);
       this.hitM = 1; this.hitHead = tg.head; sfx(tg.head ? 'head' : 'hit');
       this.addText(end.x + rnd(-14, 14), end.y - 24, (tg.head ? '★ ' : '') + dmg, tg.head ? '#ffd23b' : '#ffffff', tg.head ? 30 : 24);
