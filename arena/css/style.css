@@ -248,6 +248,6 @@ input:focus,select:focus{border-color:var(--cy);box-shadow:0 0 0 3px rgba(0,229,
 }
 
 /* Aviso cuando el celular no entrega el sensor de movimiento */
-.sensor-btn{position:absolute;left:50%;top:30%;transform:translateX(-50%);display:none;flex-direction:column;gap:3px;align-items:center;padding:10px 16px;border-radius:12px;border:1px solid #ffb020;background:rgba(30,18,0,.82);color:#ffd27a;font:inherit;letter-spacing:.14em;z-index:6;max-width:86vw}
+.sensor-btn{position:absolute;left:50%;bottom:calc(92px + var(--sab));transform:translateX(-50%);display:none;flex-direction:column;gap:3px;align-items:center;padding:10px 16px;border-radius:12px;border:1px solid #ffb020;background:rgba(30,18,0,.82);color:#ffd27a;font:inherit;letter-spacing:.14em;z-index:6;max-width:86vw}
 .sensor-btn.show{display:flex}.sensor-btn b{font-size:13px}.sensor-btn small{font-size:10px;color:#ffe9bd;letter-spacing:.1em}
 .ver{display:block;text-align:center;margin-top:8px;font-size:10px;letter-spacing:.2em;color:#5d7a90}

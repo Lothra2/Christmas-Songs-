@@ -815,7 +815,8 @@ export class Game {
     const k = Math.min(Math.max(W / 1280, H / 720), W / 700) * (gun ? 1 : .78);
     const rp = now < st.reloadEnd ? clamp((now - st.reloadStart) / (st.reloadEnd - st.reloadStart), 0, 1) : -1;
     const env = rp < 0 ? 0 : sm(0, .14, rp) - sm(.84, 1, rp), bump = rp > .55 && rp < .7 ? Math.sin(Math.PI * (rp - .55) / .15) : 0;
-    const ke = 1 - .7 * e, kk = this.kick * (1 - .55 * e);
+    // Al apuntar, el arma queda clavada: sin balanceo ni respiración, para que su mira coincida con el centro de la pantalla
+    const ke = (fp.ads ? 1 - e : 1 - .7 * e), kk = this.kick * (1 - .55 * e);
     let ox = this.sway.x * ke + Math.sin(t * 1.5) * 3 * ke, oy = this.sway.y * ke + Math.cos(t * 1.1) * 3 * ke + this.swap * this.swap * H * .7;
     let rot = -kk * .17 * (w.recoil > 1 ? 1.15 : 1), sc = 1 + kk * .07;   // retroceso: el cañón sube y el arma golpea hacia atrás
     if (gun) { ox += kk * 30 * k; oy += kk * 46 * k; } else { ox -= kk * 46 * k; oy -= kk * 30 * k; sc += kk * .05; rot = kk * .1; }
@@ -845,6 +846,7 @@ export class Game {
       this.drawPose(c, hip, hx, hy, k, aH * (1 - relA));
       if (rel) this.drawPose(c, rel, RX, RY, k, relA * (1 - hide));
       this.drawPose(c, ads, ax, ay, kA, aA);
+      this._sightL = { x: ax + ads.s[0] * kA, y: ay + ads.s[1] * kA };
       const q = sm(.3, .7, e); mz = { x: (hx + hip.m[0] * k) * (1 - q) + (ax + ads.m[0] * kA) * q, y: (hy + hip.m[1] * k) * (1 - q) + (ay + ads.m[1] * kA) * q };
     } else {
       const tA = gun ? { x: W * .52, y: H * .56 } : { x: W * .64, y: H * .44 };
@@ -855,6 +857,7 @@ export class Game {
       mz = rel && relA > .5 ? { x: RX + rel.m[0] * k, y: RY + rel.m[1] * k } : { x: fx + hip.m[0] * k, y: fy + hip.m[1] * k };
     }
     const tr = c.getTransform(), mp = tr.transformPoint(mz); this.muz = { x: mp.x / this.dpr, y: mp.y / this.dpr };
+    if (ads) { const sp = tr.transformPoint(this._sightL); this.sightPos = { x: sp.x / this.dpr, y: sp.y / this.dpr }; }   // dónde quedó la mira del arma (para verificar)
     c.restore();
     // brillos: orbe, canalización y destello del cañón
     c.save(); c.globalAlpha = 1 - hide; c.globalCompositeOperation = 'lighter';
