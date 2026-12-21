@@ -39,7 +39,7 @@ Teclado para probar en computadora: `1-6` armas, `Espacio` disparar, `R` recarga
 - **Red:** PeerJS (WebRTC), el anfitrión es el centro. Valida daño, cuenta bajas y decide quién gana. Máximo 6 jugadores.
 - **Sonido:** sintetizado con WebAudio, no hay archivos de audio.
 - **Giroscopio:** el arma se balancea cuando mueves el celular.
-- **Arte de armas:** las 6 armas son imágenes generadas con IA (Higgsfield Soul), con guante incluido. Cada arma de fuego está cortada en capas (cuerpo, cargador, corredera y guante) para que la recarga mueva piezas reales. Si las imágenes no cargan, se usa la versión vectorial.
+- **Arte de armas:** viewmodel en primera persona generado con IA (Higgsfield · Grok Image), con guantes y mangas tácticas. Cada arma tiene poses separadas: cadera, apuntando y recargando. Las poses de apuntar y recargar se generaron a partir de la imagen de cadera, así el arma es la misma. El motor hace la transición entre poses con movimiento, retroceso, balanceo y fogonazo. Si las imágenes no cargan, se usa la versión vectorial.
 
 ## Archivos
 
@@ -50,7 +50,7 @@ arena/
   js/main.js        menú, sala, cámara, red
   js/game.js        motor: HUD, armas, efectos, disparo
   js/weapons.js     definición y dibujo de armas
-  assets/weapons/   arte IA en WebP (base + capas por arma)
+  assets/weapons/   viewmodels IA en WebP (<arma>_hip, _ads, _rel)
   js/host.js        estado autoritativo de la partida
   js/net.js         PeerJS (y modo local de pruebas)
   js/detect.js      IA de personas + lectura de color

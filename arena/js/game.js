@@ -1,5 +1,5 @@
 /* Motor del juego en el celular: cámara + HUD + armas + efectos + disparo con IA. */
-import { WEAPONS, getArt, weaponIcon, colorById, RACK, preloadArt, onArtReady } from './weapons.js';
+import { WEAPONS, getArt, weaponIcon, colorById, RACK, preloadArt, onArtReady, getFP } from './weapons.js';
 import { classifyColor } from './detect.js';
 import { sfx, buzz } from './audio.js';
 
@@ -544,7 +544,78 @@ export class Game {
     c.save(); c.globalAlpha *= a; c.translate(cx + dx, cy + dy); if (rot) c.rotate(rot); c.drawImage(l.cv, -l.bw / 2, -l.bh / 2, l.bw, l.bh); c.restore();
   }
 
+  /* ---------- Viewmodel IA en primera persona ---------- */
+  drawPose(c, p, fx, fy, k, a) {
+    if (a <= .01) return; const [bx, by, bw, bh] = p.box;
+    c.globalAlpha = a; c.drawImage(p.img, fx + bx * k, fy + by * k, bw * k, bh * k);
+  }
+  drawFP(c, now, fp) {
+    const w = this.w, W = this.W, H = this.H, st = this.st[this.wi], t = this.t, e = this.adsE, gun = w.kind === 'gun';
+    const k = Math.min(Math.max(W / 1280, H / 720), W / 700) * (gun ? 1 : .78);
+    const rp = now < st.reloadEnd ? clamp((now - st.reloadStart) / (st.reloadEnd - st.reloadStart), 0, 1) : -1;
+    const env = rp < 0 ? 0 : sm(0, .14, rp) - sm(.84, 1, rp), bump = rp > .55 && rp < .7 ? Math.sin(Math.PI * (rp - .55) / .15) : 0;
+    const ke = 1 - .7 * e, kk = this.kick * (1 - .55 * e);
+    let ox = this.sway.x * ke + Math.sin(t * 1.5) * 3 * ke, oy = this.sway.y * ke + Math.cos(t * 1.1) * 3 * ke + this.swap * this.swap * H * .7;
+    let rot = -kk * .045 * (w.recoil > 1 ? 1.3 : 1);
+    ox += kk * 16 * k; oy += kk * 22 * k;
+    if (!this.alive) oy += H * .8;
+    if (this.frozen()) ox += Math.sin(t * 60) * 2;
+    if (!gun) oy += Math.sin(t * 2.2) * 5 * k;
+    const hip = fp.hip, ads = fp.ads, rel = fp.rel;
+    if (rp >= 0 && !rel) {                 // recarga sin pose propia: el arma baja y se inclina
+      if (gun) { oy += env * H * .42 + bump * 10; rot += env * .32; } else { oy -= env * 18 * k; rot -= env * .06; }
+    }
+    if (rp >= 0 && rel) oy += env * H * .04 + bump * 14 * k;
+    const port = H > W, tH = gun ? (port ? { x: W * .4, y: H * .7 } : { x: W * .6, y: H * .62 }) : (port ? { x: W * .7, y: H * .55 } : { x: W * .76, y: H * .45 });
+    const H0 = { x: tH.x - hip.m[0] * k, y: tH.y - hip.m[1] * k };
+    const hide = w.zoom ? clamp((this.zoom - 1.05) / .35, 0, 1) : 0;
+    const RX = W * .56 - 640 * k, RY = H - 640 * k;   // pose de recarga: manos y cargador a la vista
+    c.save(); c.translate(W + ox, H + oy); c.rotate(rot); c.translate(-W, -H);
+    c.imageSmoothingQuality = 'high';
+    let mz;                                      // boca del cañón en pantalla (antes de rotar)
+    if (ads) {
+      const hs = { x: H0.x + hip.s[0] * k, y: H0.y + hip.s[1] * k }, d = { x: W / 2 - hs.x, y: H / 2 - hs.y };
+      const kA = Math.max(k, (H / 2 + 4) / (720 - ads.s[1]));   // en vertical, que las manos lleguen al borde
+      const A0 = { x: W / 2 - ads.s[0] * kA, y: H / 2 - ads.s[1] * kA };
+      const aH = (1 - sm(.35, .75, e)) * (1 - hide), aA = sm(.25, .65, e) * (1 - hide);
+      const hx = H0.x + d.x * e, hy = H0.y + d.y * e, ax = A0.x - d.x * (1 - e), ay = A0.y - d.y * (1 - e);
+      const relA = rel ? sm(.1, .24, rp) - sm(.8, .94, rp) : 0;
+      this.drawPose(c, hip, hx, hy, k, aH * (1 - relA));
+      if (rel) this.drawPose(c, rel, RX, RY, k, relA * (1 - hide));
+      this.drawPose(c, ads, ax, ay, kA, aA);
+      const q = sm(.3, .7, e); mz = { x: (hx + hip.m[0] * k) * (1 - q) + (ax + ads.m[0] * kA) * q, y: (hy + hip.m[1] * k) * (1 - q) + (ay + ads.m[1] * kA) * q };
+    } else {
+      const tA = gun ? { x: W * .52, y: H * .56 } : { x: W * .64, y: H * .44 };
+      const fx = H0.x + (tA.x - tH.x) * e, fy = H0.y + (tA.y - tH.y) * e;
+      const relA = rel && rp >= 0 ? sm(.1, .24, rp) - sm(.8, .94, rp) : 0;
+      this.drawPose(c, hip, fx, fy, k, (1 - relA) * (1 - hide));
+      if (rel) this.drawPose(c, rel, RX, RY, k, relA * (1 - hide));
+      mz = rel && relA > .5 ? { x: RX + rel.m[0] * k, y: RY + rel.m[1] * k } : { x: fx + hip.m[0] * k, y: fy + hip.m[1] * k };
+    }
+    const tr = c.getTransform(), mp = tr.transformPoint(mz); this.muz = { x: mp.x / this.dpr, y: mp.y / this.dpr };
+    c.restore();
+    // brillos: orbe, canalización y destello del cañón
+    c.save(); c.globalAlpha = 1 - hide; c.globalCompositeOperation = 'lighter';
+    const m = this.muz, ch = rp >= 0 && !gun ? env : 0, s = k * 1.1;
+    if (!gun) {
+      const rad = (40 + this.pulse * 70 + ch * 90 + Math.sin(t * 5) * 6) * s, col = w.id === 'staff' ? '255,150,50' : w.id === 'mace' ? '110,180,255' : '150,230,255';
+      const g = c.createRadialGradient(m.x, m.y, 0, m.x, m.y, rad); g.addColorStop(0, `rgba(${col},${.45 + ch * .4})`); g.addColorStop(.4, `rgba(${col},.2)`); g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(m.x, m.y, rad, 0, TAU); c.fill();
+      if (w.id === 'mace' && Math.random() < .35 + ch * .5) { const a = rnd(0, TAU), Ln = rnd(60, 110) * s; c.strokeStyle = '#cfe8ff'; c.lineWidth = 1.6; c.shadowColor = '#6fb8ff'; c.shadowBlur = 8; c.beginPath(); (this.bolt(m.x, m.y, m.x + Math.cos(a) * Ln, m.y + Math.sin(a) * Ln)).forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); c.shadowBlur = 0; }
+    }
+    if (this.muzzle > .05 && gun) {
+      const q = this.muzzle, Rr = (w.id === 'sniper' ? 120 : w.id === 'rifle' ? 80 : 90) * s * q * (1 - .4 * e);
+      const g = c.createRadialGradient(m.x, m.y, 0, m.x, m.y, Rr * 1.4); g.addColorStop(0, 'rgba(255,255,230,1)'); g.addColorStop(.3, 'rgba(255,200,90,.8)'); g.addColorStop(1, 'rgba(255,100,0,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(m.x, m.y, Rr * 1.4, 0, TAU); c.fill();
+      c.fillStyle = 'rgba(255,240,200,.95)';
+      const dir = Math.atan2(H * .5 - m.y, W * .5 - m.x);
+      for (let i = 0; i < 6; i++) { const a = dir + rnd(-1.1, 1.1), Ln = Rr * rnd(.8, 1.9); c.beginPath(); c.moveTo(m.x, m.y); c.lineTo(m.x + Math.cos(a - .09) * Ln * .35, m.y + Math.sin(a - .09) * Ln * .35); c.lineTo(m.x + Math.cos(a) * Ln, m.y + Math.sin(a) * Ln); c.lineTo(m.x + Math.cos(a + .09) * Ln * .35, m.y + Math.sin(a + .09) * Ln * .35); c.closePath(); c.fill(); }
+    }
+    c.restore();
+  }
+
   drawWeapon(c, now) {
+    { const fp = getFP(this.w.id); if (fp) return this.drawFP(c, now, fp); }
     const w = this.w, W = this.W, H = this.H, art = getArt(w.id), st = this.st[this.wi], t = this.t, e = this.adsE;
     const s0 = art.img ? (w.kind === 'magic' ? Math.min(W * .72 / art.w, H * .74 / art.h, 1.6) : Math.min(W * .62 / art.w, H * .5 / art.h, 1.4)) : Math.min(W * .98 / art.w, H * .42 / art.h, 1.1);
     const rp = now < st.reloadEnd ? clamp((now - st.reloadStart) / (st.reloadEnd - st.reloadStart), 0, 1) : -1;

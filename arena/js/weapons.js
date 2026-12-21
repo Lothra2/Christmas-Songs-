@@ -269,32 +269,38 @@ function renderLayer(id, L, box) {
   return { cv, bx, by, bw, bh, meta };
 }
 
-/* Arte generado con IA (Higgsfield): foto real del arma con guante, separada en capas para animar.
-   Coordenadas en píxeles de la imagen. Se usa la versión vectorial mientras carga. */
-const IMG_META = {"pistol": {"w": 1100, "h": 436, "mx": 6, "my": 58, "sx": 780, "sy": 8, "layers": {"rack": [3, 6, 863, 95], "mag": [700, 190, 859, 434], "front": [640, 150, 1100, 398]}}, "rifle": {"w": 1100, "h": 420, "mx": 4, "my": 130, "sx": 545, "sy": 40, "layers": {"rack": [725, 89, 785, 112], "mag": [470, 246, 607, 416]}}, "sniper": {"w": 1100, "h": 326, "mx": 4, "my": 122, "sx": 612, "sy": 58, "layers": {"rack": [760, 95, 833, 124], "mag": [570, 222, 683, 304]}}, "staff": {"w": 1100, "h": 616, "mx": 42, "my": 30, "orb": true}, "mace": {"w": 1100, "h": 611, "mx": 205, "my": 215, "orb": true}, "wand": {"w": 1100, "h": 563, "mx": 14, "my": 12, "orb": true}};
-const IMG_SCALE = .5;            // unidades de arte = píxeles / 2
-const imgCache = {}, readyCbs = [];
-let pending = 0;
+/* Viewmodel en primera persona generado con IA (Higgsfield · Grok Image).
+   Cada arma tiene poses: hip (cadera), ads (apuntando) y rel (recargando).
+   Coordenadas en un cuadro de 1280x720. box = [x, y, ancho, alto] del recorte dentro del cuadro.
+   m = boca del cañón / orbe, s = punto de mira. */
+export const FP_FRAME = { w: 1280, h: 720 };
+export const FP_META = {
+  pistol: { hip: { box: [636, 235, 644, 485], m: [717, 258], s: [917, 292] }, ads: { box: [331, 291, 684, 429], m: [637, 310], s: [637, 305] }, rel: { box: [0, 80, 1198, 640], m: [620, 108], s: [880, 280] } },
+  rifle:  { hip: { box: [332, 193, 948, 527], m: [545, 305], s: [815, 250] }, ads: { box: [273, 213, 730, 507], m: [640, 300], s: [637, 272] }, rel: { box: [212, 150, 1068, 570], m: [520, 222], s: [800, 260] } },
+  sniper: { hip: { box: [373, 176, 907, 544], m: [500, 283], s: [760, 240] }, rel: { box: [413, 127, 867, 593], m: [503, 143], s: [760, 120] } },
+  staff:  { hip: { box: [545, 1, 735, 719], m: [642, 158] } },
+  mace:   { hip: { box: [351, 41, 929, 679], m: [553, 250] } },
+  wand:   { hip: { box: [403, 124, 877, 596], m: [483, 147] } },
+};
+const fpCache = {}, readyCbs = [];
+let started = false;
 function loadImg(src) { return new Promise((ok, ko) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = ko; i.src = src; }); }
 export function onArtReady(cb) { readyCbs.push(cb); }
 export function preloadArt() {
-  if (pending) return;
-  for (const [id, m] of Object.entries(IMG_META)) {
-    pending++;
-    const parts = [loadImg(`assets/weapons/${id}.webp`)], keys = Object.keys(m.layers || {});
-    for (const k of keys) parts.push(loadImg(`assets/weapons/${id}_${k}.webp`));
-    Promise.all(parts).then(([base, ...ls]) => {
-      const S = IMG_SCALE, layers = keys.length ? {} : null;
-      keys.forEach((k, i) => { const [x0, y0, x1, y1] = m.layers[k]; layers[k] = { cv: ls[i], bx: x0 * S, by: y0 * S, bw: (x1 - x0) * S, bh: (y1 - y0) * S }; });
-      imgCache[id] = { cv: base, mx: m.mx * S, my: m.my * S, sx: (m.sx ?? m.mx) * S, sy: (m.sy ?? m.my) * S, w: m.w * S, h: m.h * S, orb: !!m.orb, layers, img: true };
-      readyCbs.forEach(cb => cb(id));
+  if (started) return; started = true;
+  for (const [id, poses] of Object.entries(FP_META)) {
+    const keys = Object.keys(poses); if (!keys.length) continue;
+    Promise.all(keys.map(k => loadImg(`assets/weapons/${id}_${k}.webp`))).then(imgs => {
+      const out = {}; keys.forEach((k, i) => { out[k] = { ...poses[k], img: imgs[i] }; });
+      fpCache[id] = out; readyCbs.forEach(cb => cb(id));
     }).catch(() => {});
   }
 }
+/* Poses listas del arma (o null mientras carga: se usa el arte vectorial) */
+export function getFP(id) { return fpCache[id] || null; }
 
 /* Devuelve el arte: base + capas (cargador, corredera, guante) para animar la recarga */
 export function getArt(id) {
-  if (imgCache[id]) return imgCache[id];
   if (cache[id]) return cache[id];
   const base = renderLayer(id, 'base', null), m = base.meta, boxes = LAYER_BOX[id];
   let layers = null;
@@ -304,10 +310,14 @@ export function getArt(id) {
 
 /* Ícono pequeño para la rueda de armas (arma completa en reposo) */
 export function weaponIcon(id, size = 92) {
-  const a = getArt(id);
   const cv = document.createElement('canvas'); cv.width = size; cv.height = Math.round(size * .66);
-  const c = cv.getContext('2d'), pad = a.img ? 1 : 1.15, sc = Math.min(cv.width / a.w, cv.height / a.h) * pad;
-  c.imageSmoothingQuality = 'high';
+  const c = cv.getContext('2d'), fp = getFP(id); c.imageSmoothingQuality = 'high';
+  if (fp) {
+    const p = fp.hip, [, , bw, bh] = p.box, sc = Math.min(cv.width / bw, cv.height / bh) * 1.25;
+    c.translate((cv.width - bw * sc) / 2, (cv.height - bh * sc) / 2); c.scale(sc, sc); c.drawImage(p.img, 0, 0, bw, bh);
+    return cv;
+  }
+  const a = getArt(id), sc = Math.min(cv.width / a.w, cv.height / a.h) * 1.15;
   c.translate((cv.width - a.w * sc) / 2, (cv.height - a.h * sc) / 2); c.scale(sc, sc);
   c.drawImage(a.cv, 0, 0, a.w, a.h);
   if (a.layers) for (const k of ['mag', 'rack', 'front']) { const l = a.layers[k]; if (l) c.drawImage(l.cv, l.bx, l.by, l.bw, l.bh); }
