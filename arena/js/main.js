@@ -125,7 +125,7 @@ function clientHandle(m) {
     case 'zdie': if (inMatch) game.onZdie(m); break;
     case 'wave': if (inMatch) game.onWave(m); break;
     case 'incoming': if (inMatch) game.onIncoming(m); break;
-    case 'kcam': if (inMatch) game.onKcam(m); break;
+    case 'kcam': if (inMatch && typeof m.img === 'string' && m.img.startsWith('data:image/')) game.onKcam(m); break;
     case 'st': if (inMatch) game.onStation(m); break;
     case 'end':
       if (inMatch) {

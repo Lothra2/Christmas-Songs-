@@ -101,7 +101,7 @@ export class Game {
   start({ mode, me, settings }) {
     this.gmode = mode === 'practice' ? 'practice' : ((settings && settings.mode) || 'ffa'); this.settings = settings || {};
     this.zmap = new Map(); this.shots = []; this.zw = null; this.teamScore = { A: 0, B: 0 }; this.flags = { A: null, B: null };
-    this.nades = NADES; this.nadeT = 0; this.nadeFx = null; this.incoming = null; this.flashT = 0; this.reviveP = 0; this.reviveId = null; this.boltT = 0; this.zl = 0; this.zoomWant = 1; this.hw = 1; this.scopeT = 0; this.kcamT = 0; this.isZombie = false;
+    this.nades = NADES; this.nadeT = 0; this.nadeFx = null; this.incoming = null; this.flashT = 0; this.reviveP = 0; this.reviveId = null; this.boltT = 0; this.zl = 0; this.zoomWant = 1; this.hw = 1; this.scopeT = 0; this.kcamT = 0; this.isZombie = false; this.myZk = 0; this._baseHint = false; this.killer = null; this.liveT0 = 0; this.lastTime = null; this.ssw = { x: 0, y: 0 }; this.reviveId = null;
     this.el.kcam.classList.remove('on'); this.el.alert.classList.remove('on'); this.el.bang.style.opacity = 0; this.screen.classList.remove('is-zombie');
     this.screen.dataset.mode = this.gmode;
     this.mode = mode; this.me = me; this.roster = new Map(); this.dets = []; this.parts = []; this.drones = [];
@@ -180,6 +180,7 @@ export class Game {
     if (m.ev === 'flag') { this.feedLine(`${this.tag(k)} ⚑ ROBÓ LA BANDERA`, meK); sfx('flag'); if (!meK) this.hint('¡' + (k ? k.name : '') + ' TIENE UNA BANDERA!', 2500); return; }
     if (m.ev === 'cap') { this.feedLine(`${this.tag(k)} ⚑ ¡CAPTURÓ!`, meK); sfx('cap'); this.banner('¡CAPTURA!', 'small'); return; }
     if (m.ev === 'revive') { this.feedLine(`${this.tag(k)} ✚ REVIVIÓ A ${this.tag(v)}`, meK || meV); sfx('revive'); if (meV) this.banner('¡TE REVIVIERON!', 'small'); return; }
+    if (m.ev === 'newz') { this.feedLine(`${this.tag(k)} 🧟 ES EL NUEVO ZOMBI`, meK); sfx('infect'); return; }
     if (m.ev === 'down') { this.feedLine(`${this.tag(v)} CAYÓ`, meV); if (!meV) { this.hint('¡' + (v ? v.name : '') + ' CAYÓ! APÚNTALE PARA REVIVIRLO', 3500); sfx('down'); } return; }
     if (!k || !v) return;
     const wn = (WEAPONS.find(w => w.id === m.w) || {}).name || '';
@@ -190,7 +191,8 @@ export class Game {
       // kill cam: foto para ti y para tu víctima
       this.later(() => {
         const img = this.snap((m.head ? '★ ' : '') + 'ELIMINASTE A ' + v.name, wn + (m.head ? ' · TIRO A LA CABEZA' : ''), colorById(v.color).hex);
-        if (img) this.cb.onKcam && this.cb.onKcam({ to: v.id, img, w: m.w, head: !!m.head });
+        const small = img && capture(this, 'ELIMINASTE A ' + v.name, wn, colorById(v.color).hex, 400, .5);   // copia liviana para mandar por la red
+        if (small) this.cb.onKcam && this.cb.onKcam({ to: v.id, img: small, w: m.w, head: !!m.head });
       }, 40);
     }
     if (meV) this.killer = k;
@@ -228,13 +230,15 @@ export class Game {
   onIncoming(m) {
     if (!this.alive) return;
     const k = this.roster.get(m.from), fuse = m.fuse || NADE_FUSE;
-    this.incoming = { at: performance.now() + fuse, dur: fuse, yaw0: orient.yaw, from: k ? k.name : '' };
-    const a = this.el.alert; a.innerHTML = `<b>¡GRANADA!</b><small>VOLTEA EL CELULAR AL PISO O TAPA LA CÁMARA</small><i></i>`; a.classList.add('on');
+    this.incoming = { at: performance.now() + fuse, dur: fuse, yaw0: orient.yaw, luma0: cameraLuma(this.video), from: k ? k.name : '' };
+    const a = this.el.alert; a.innerHTML = `<b>¡GRANADA!</b><small>DATE VUELTA, APUNTA AL PISO O TAPA LA CÁMARA</small><i></i>`; a.classList.add('on');
     sfx('warn'); buzz([60, 60, 60, 60, 60]);
   }
   resolveIncoming() {
     const inc = this.incoming; this.incoming = null; this.el.alert.classList.remove('on');
-    const turned = Math.abs(wrap(orient.yaw - inc.yaw0)) > 100, floor = orient.ok && orient.pitch < -50, covered = cameraLuma(this.video) < 24;
+    if (!this.alive) return;
+    const luma = cameraLuma(this.video);          // tapar la cámara cuenta solo si de verdad se oscureció (en un cuarto oscuro no regala la esquivada)
+    const turned = Math.abs(wrap(orient.yaw - inc.yaw0)) > 100, floor = orient.ok && orient.pitch < -50, covered = luma < 24 && luma < inc.luma0 * .55;
     if (turned || floor || covered) { this.banner('¡ESQUIVADA!', 'small'); sfx('bang'); this.screenFlash(.4, '#ffffff'); return; }
     this.flashT = performance.now(); sfx('bang'); sfx('tinnitus', .05); buzz(400); this.held = false; this.exitAds();
     this.hint('¡ATURDIDO!', 3500);
@@ -304,7 +308,7 @@ export class Game {
   switchTo(i) {
     if (i === this.wi || !this.running) return;
     const o = this.st[this.wi]; o.reloadEnd = 0; o.pending = null;      // cambiar de arma cancela la recarga
-    this.adsT = 0; this.ads = this.adsE = 0; this.wi = i; this.swap = 1; this.zoom = this.zoomT = 1; this.zoomWant = 1; this.applyHw(1); sfx('swap'); this.updateWheel(); this.el.hint.textContent = '';
+    this.adsT = 0; this.ads = this.adsE = 0; this.wi = i; this.swap = 1; this.zoom = this.zoomT = 1; this.zoomWant = 1; this.applyHw(1); sfx('swap'); this.updateWheel(); this.updateZoomBtn(); this.el.hint.textContent = '';
   }
   updateWheel() {
     [...this.el.wheel.children].forEach((b, i) => b.classList.toggle('sel', i === this.wi));
@@ -727,7 +731,7 @@ export class Game {
       const label = (who ? who.name : 'SIN ID') + (down ? ' · CAÍDO, APÚNTALE' : d.ally ? ' · ALIADO' : rp && rp.flag ? ' · ⚑' : rp && rp.zombie ? ' · ZOMBI' : '') + '  ' + dist + ' M', tw = c.measureText(label).width + 16, lx = x, ly = y - 12;
       c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(lx, ly - 18, tw, 18); c.fillStyle = col; c.fillRect(lx, ly - 18, 3, 18);
       c.fillStyle = '#fff'; c.fillText(label, lx + 9, ly - 3);
-      if (who && who.id !== 'dummy') { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(lx, ly, Math.max(60, tw), 5); c.fillStyle = hpv > 60 ? '#37e07a' : hpv > 30 ? '#ffb020' : '#ff3b4e'; c.fillRect(lx, ly, Math.max(60, tw) * hpv / 100, 5); }
+      if (who && who.id !== 'dummy') { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(lx, ly, Math.max(60, tw), 5); c.fillStyle = hpv > 60 ? '#37e07a' : hpv > 30 ? '#ffb020' : '#ff3b4e'; c.fillRect(lx, ly, Math.max(60, tw) * clamp(hpv / ((ph && ph.max) || 100), 0, 1), 5); }
       c.globalAlpha = 1;
     }
   }
@@ -1001,7 +1005,7 @@ export class Game {
     if (dip > .05) { c.fillStyle = '#ffd23b'; c.fillText('CERROJO', C.x - R * .42, C.y + R * .6 + 16); }
     if (lock) { c.textAlign = 'center'; c.fillStyle = '#ff6b7a'; c.fillText(li.head ? '▼ CABEZA' : li.kind === 'zombie' ? 'ZOMBI' : 'BLANCO', C.x, C.y - R * .62); }
     const steady = clamp((performance.now() - this.scopeT - 900) / 900, 0, 1);
-    c.textAlign = 'center'; c.fillStyle = steady > .95 ? '#37e07a' : '#9fb4c8'; c.fillText(steady > .95 ? 'ESTABLE' : 'QUÉDATE QUIETO PARA ESTABILIZAR', C.x, C.y + R * .86);
+    c.textAlign = 'center'; c.fillStyle = steady > .95 ? '#37e07a' : '#9fb4c8'; c.fillText(steady > .95 ? 'ESTABLE' : 'ESTABILIZANDO…', C.x, C.y + R * .6 + 16);
     c.restore();
   }
 

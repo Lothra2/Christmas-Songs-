@@ -1,7 +1,7 @@
 /* Kill cam: foto de la cámara + HUD en el momento de la baja, y collage para compartir al final. */
 
 /* Captura lo que ve el jugador (video con zoom + canvas de efectos) con una franja de texto */
-export function capture(g, title, sub, accent = '#ff3b4e', width = 520) {
+export function capture(g, title, sub, accent = '#ff3b4e', width = 520, quality = .62) {
   try {
     const W = g.W, H = g.H, k = width / W, cv = document.createElement('canvas');
     cv.width = Math.round(W * k); cv.height = Math.round(H * k);
@@ -24,7 +24,7 @@ export function capture(g, title, sub, accent = '#ff3b4e', width = 520) {
     c.fillText(sub, 26, y + 6 + bh * .42);
     c.font = `800 ${Math.round(bh * .2)}px Rajdhani,system-ui,sans-serif`; c.textAlign = 'right'; c.fillStyle = accent;
     c.fillText('ARCANA ARENA', cv.width - 14, y + 8);
-    return cv.toDataURL('image/jpeg', .62);
+    return cv.toDataURL('image/jpeg', quality);
   } catch (e) { console.warn('kill cam', e); return null; }
 }
 

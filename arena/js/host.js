@@ -52,7 +52,7 @@ export class HostState {
   }
   addPlayer(id, name, color) {
     if (this.players.size >= MAX_PLAYERS && !this.players.has(id)) return false;
-    this.players.set(id, { id, name: (name || 'JUGADOR').slice(0, 12).toUpperCase(), color: this.freeColor(color), team: 'A', hp: 100, max: 100, kills: 0, deaths: 0, alive: true, respawnAt: 0, immuneUntil: 0, lastShot: 0, lives: LIVES, zombie: false, flag: null, medAt: -1e9, ammoAt: -1e9, needBase: false, nadeAt: 0, out: false });
+    this.players.set(id, { id, name: (String(name || '').replace(/[<>&"'`]/g, '').trim() || 'JUGADOR').slice(0, 12).toUpperCase(), color: this.freeColor(color), team: 'A', hp: 100, max: 100, kills: 0, deaths: 0, alive: true, respawnAt: 0, immuneUntil: 0, lastShot: 0, lives: LIVES, zombie: false, flag: null, medAt: -1e9, ammoAt: -1e9, needBase: false, nadeAt: 0, out: false });
     return true;
   }
   removePlayer(id) {
@@ -60,8 +60,13 @@ export class HostState {
     if (p && p.flag) this.flags[p.flag] = null;
     this.players.delete(id);
     if (this.phase === 'live') {
-      if (this.mode === 'zombies') { if (!this.players.size) this.end('abandono'); }
-      else if (this.players.size < 2) this.end('abandono');
+      const ps = [...this.players.values()], m = this.mode;
+      if (m === 'zombies') { if (!ps.length) this.end('abandono'); }
+      else if (ps.length < 2) this.end('abandono');
+      else if (m === 'last' && ps.filter(q => !q.out).length <= 1) this.end('ultimo');
+      else if ((m === 'teams' || m === 'ctf') && !(ps.some(q => q.team === 'A') && ps.some(q => q.team === 'B'))) this.end('abandono');
+      else if (m === 'infect' && !ps.some(q => q.zombie)) { const z = ps[Math.random() * ps.length | 0]; this.infect(z); this.bcast({ t: 'feed', k: z.id, v: z.id, ev: 'newz' }); }
+      else if (m === 'infect' && ps.every(q => q.zombie)) this.end('infectados');
     }
   }
 
@@ -216,7 +221,7 @@ export class HostState {
 
   /* ---------- Kill cam: reenvío de la foto a la víctima ---------- */
   handleKcam(from, m) {
-    if (!m.img || m.img.length > 150000 || !this.players.has(m.to) || m.to === from) return;
+    if (typeof m.img !== 'string' || !m.img.startsWith('data:image/jpeg;base64,') || m.img.length > 150000 || !this.players.has(m.to) || m.to === from) return;
     this.sendTo(m.to, { t: 'kcam', from, img: m.img, w: m.w, head: !!m.head });
   }
 

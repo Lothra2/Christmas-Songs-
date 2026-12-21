@@ -13,14 +13,18 @@ function fromAngles(a, b, g) {
   return { yaw: Math.atan2(x, y) / D, pitch: Math.asin(Math.max(-1, Math.min(1, z))) / D };
 }
 
-let started = false, lastMotion = 0;
+let started = false, lastMotion = 0, off = 0;
+const wrap180 = d => ((d % 360) + 540) % 360 - 180;
 export function startOrient() {
   if (started) return; started = true;
   addEventListener('deviceorientation', e => {
     if (e.alpha == null || e.beta == null || e.gamma == null) return;
     const r = fromAngles(e.alpha, e.beta, e.gamma);
     if (Math.abs(r.pitch) > 84) return;                 // mirando al piso o al techo: el rumbo no es fiable
-    orient.yaw = r.yaw; orient.pitch = r.pitch; orient.ok = true; orient.src = 'ori'; orient.lastOri = performance.now();
+    // Al pasar de "sin sensor" o giroscopio a orientación absoluta, el rumbo sigue donde iba (sin saltos):
+    // así los zombis y drones no se mueven de sitio si el sensor llega tarde o se interrumpe.
+    if (orient.src !== 'ori') off = wrap180(orient.yaw - r.yaw);
+    orient.yaw = r.yaw + off; orient.pitch = r.pitch; orient.ok = true; orient.src = 'ori'; orient.lastOri = performance.now();
   });
   addEventListener('devicemotion', e => {
     const now = performance.now(), dt = lastMotion ? Math.min(.1, (now - lastMotion) / 1000) : 0; lastMotion = now;

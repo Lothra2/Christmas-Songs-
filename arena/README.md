@@ -45,7 +45,7 @@ Cada baja toma una foto de tu pantalla con el arma y la mira. A la víctima le l
 
 ## Estaciones QR
 
-En la sala o el menú toca **IMPRIMIR ESTACIONES QR**. Sale una hoja con:
+En la sala o el menú toca **IMPRIMIR ESTACIONES QR**. Abre `stations.html`, una página normal que puedes mandar por link a una computadora con impresora. Trae:
 - **Botiquín:** vida al máximo, cada 30 s.
 - **Munición:** cargadores y granadas llenos, cada 15 s.
 - **Base A, Base B y Base:** para revivir cuando está activada la opción de base.
@@ -77,7 +77,7 @@ Teclado para probar en computadora: `1-6` armas, `Espacio` disparar, `R` recarga
 - **Detección:** MediaPipe Object Detector (EfficientDet-Lite0), corre en el celular con WebGL. Archivos propios en `vendor/`, sin CDNs.
 - **Impacto:** lo calcula el celular que dispara, así se siente instantáneo. Si la mira está dentro de la silueta de una persona, es impacto. Cabeza = zona alta y centrada.
 - **Quién es quién:** con 2 jugadores, cualquier persona en la mira es el rival. Con 3 o más, la IA lee el color del torso y lo compara con el color que eligió cada jugador.
-- **Red:** PeerJS (WebRTC), el anfitrión es el centro. Valida daño, cuenta bajas y decide quién gana. Máximo 6 jugadores.
+- **Red:** PeerJS (WebRTC), el anfitrión es el centro. Valida daño, cuenta bajas y decide quién gana. Máximo 6 jugadores. PeerJS en modo JSON rechaza mensajes de más de 16 KB, así que `net.js` parte los mensajes grandes (la foto de la kill cam) en trozos y los rearma al llegar.
 - **Sonido:** sintetizado con WebAudio, no hay archivos de audio.
 - **Giroscopio:** `orient.js` lee la orientación del celular (con permiso en iPhone). Ancla drones y zombis al mundo, mueve el radar y detecta cuando esquivas una granada. El arma se balancea cuando mueves el celular.
 - **Arte de armas:** viewmodel en primera persona generado con IA (Higgsfield · Grok Image), con guantes y mangas tácticas. Cada arma tiene poses separadas: cadera, apuntando y recargando. Las poses de apuntar y recargar se generaron a partir de la imagen de cadera, así el arma es la misma. El motor hace la transición entre poses con movimiento, retroceso, balanceo y fogonazo. Si las imágenes no cargan, se usa la versión vectorial.
@@ -87,6 +87,7 @@ Teclado para probar en computadora: `1-6` armas, `Espacio` disparar, `R` recarga
 ```
 arena/
   index.html        pantallas (menú, sala, juego, fin)
+  stations.html     hoja imprimible de estaciones QR
   css/style.css     HUD y menús
   js/main.js        menú, sala, cámara, red
   js/game.js        motor: HUD, armas, efectos, disparo
@@ -110,7 +111,7 @@ Abre dos pestañas con `?local=1` (por ejemplo `arena/index.html?local=1`). Se c
 
 ## Límites conocidos
 
-- Probado con cámara simulada y dos navegadores, no en celulares reales todavía.
+- Probado con cámara simulada y dos navegadores, tanto en modo local como con PeerJS real (WebRTC). Los modos nuevos todavía no se han probado en celulares reales.
 - iPhone: Safari no vibra ni permite pantalla completa. El sonido y los efectos compensan.
 - PeerJS usa el servidor público gratuito para el apretón de manos inicial. En redes de invitados con aislamiento de clientes puede no conectar. Misma red WiFi normal funciona bien.
 - La lectura de color con 3 o más jugadores depende de la luz. Con poca luz puede fallar.

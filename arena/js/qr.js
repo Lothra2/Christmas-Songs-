@@ -16,31 +16,19 @@ function svgFor(text) {
   return q.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
 }
 
-/* Abre una página lista para imprimir (o guardar como PDF) */
-export function openStationSheet() {
-  const cards = STATIONS.map(s => `
+/* Tarjetas de la hoja de estaciones (las pinta stations.html) */
+export function stationCards() {
+  return STATIONS.map(s => `
     <div class="card" style="--c:${s.col}">
       <div class="top"><span class="ic">${s.icon}</span><b>${s.title}</b></div>
       <div class="qr">${svgFor('AA:' + s.code)}</div>
       <p>${s.note}</p>
       <small>ARCANA ARENA · AA:${s.code}</small>
     </div>`).join('');
-  const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Arcana Arena · Estaciones QR</title><style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#eef3f8;color:#0b1220}
-header{padding:16px 20px;background:#05070d;color:#fff;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-header h1{margin:0;font-size:20px;letter-spacing:.12em}header p{margin:4px 0 0;color:#9fb4c8;font-size:13px}
-header button{padding:10px 16px;border-radius:10px;border:0;background:#00e5ff;color:#001018;font-weight:800;letter-spacing:.1em;cursor:pointer}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;padding:20px}
-.card{background:#fff;border-radius:16px;padding:16px;border:4px solid var(--c);break-inside:avoid;text-align:center}
-.top{display:flex;align-items:center;justify-content:center;gap:8px;font-size:20px;letter-spacing:.08em}
-.ic{color:var(--c);font-size:26px}.qr svg{width:100%;height:auto;max-width:260px}
-p{font-size:13px;color:#33465c;margin:6px 0}small{color:#7a8ca0;letter-spacing:.1em;font-size:11px}
-@media print{header{display:none}.grid{padding:0;grid-template-columns:repeat(2,1fr)}body{background:#fff}.card{page-break-inside:avoid}}
-</style></head><body>
-<header><div><h1>ESTACIONES QR · ARCANA ARENA</h1><p>Imprímelas y pégalas en la casa a la altura del pecho. En el juego, apunta la cámara al código para usarlo.</p></div><button onclick="print()">IMPRIMIR</button></header>
-<div class="grid">${cards}</div></body></html>`;
-  const blob = new Blob([html], { type: 'text/html' }), url = URL.createObjectURL(blob);
+}
+/* Abre la hoja lista para imprimir. Es una página normal, así que el link se puede mandar a una computadora con impresora. */
+export function openStationSheet() {
+  const url = new URL('../stations.html', import.meta.url).href;
   const w = window.open(url, '_blank');
   if (!w) location.href = url;
 }
@@ -76,7 +64,7 @@ export function startQR(video, onCode) {
     if (!run) return;
     try {
       if (!document.hidden && video.readyState >= 2 && video.videoWidth) {
-        const vw = video.videoWidth, vh = video.videoHeight, s = Math.min(vw, vh) * .8, sx = (vw - s) / 2, sy = (vh - s) / 2, n = 360;
+        const vw = video.videoWidth, vh = video.videoHeight, s = Math.min(vw, vh) * .72, sx = (vw - s) / 2, sy = (vh - s) / 2, n = Math.min(480, Math.round(s));
         if (det) {
           cv.width = cv.height = n; c.drawImage(video, sx, sy, s, s, 0, 0, n, n);
           const r = await det.detect(cv); if (r && r[0]) hit(r[0].rawValue);

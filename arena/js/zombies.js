@@ -61,7 +61,7 @@ export function zRect(g, z) {
 }
 
 export function zDraw(g, c) {
-  const me = g.me.id, list = [...g.zmap.values()].filter(z => z.tg === me || z.dying).sort((a, b) => b.dd - a.dd);
+  const me = g.me.id, list = [...g.zmap.values()].filter(z => z.tg === me).sort((a, b) => b.dd - a.dd);
   for (const z of list) {
     const R = zRect(g, z);
     if (!R.vis) { if (!z.dying) g.edgeArrow(c, { rel: R.feet.rel, er: 0, front: R.feet.front }, z.dd < 2.5 ? '#ff2a3a' : '#ff8a3a', z.dd < 2.5 ? 1.5 : 1); continue; }
