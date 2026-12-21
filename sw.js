@@ -16,7 +16,9 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  const u = new URL(req.url);
+  if (req.method !== 'GET' || u.origin !== location.origin) return;
+  if (u.pathname.includes('/arena/')) return; /* Arcana Arena (juego con IA, ~26 MB): no cachear aquí */
   e.respondWith(
     fetch(req)
       .then(res => {

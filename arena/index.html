@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#05070d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Arcana Arena</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='28' fill='%2305070d' stroke='%2300e5ff' stroke-width='4'/><path d='M32 8v14M32 42v14M8 32h14M42 32h14' stroke='%2300e5ff' stroke-width='4'/></svg>">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ================= MENÚ ================= -->
+<section id="screen-menu" class="screen active">
+  <div class="menu-bg"></div>
+  <div class="menu-card">
+    <div class="logo">
+      <div class="logo-top">ARCANA</div>
+      <div class="logo-main">ARENA</div>
+      <div class="logo-sub">LASER TAG CON IA · REALIDAD AUMENTADA</div>
+    </div>
+
+    <label class="field">
+      <span>TU NOMBRE</span>
+      <input id="in-name" maxlength="12" placeholder="Rick" autocomplete="off" autocapitalize="characters">
+    </label>
+
+    <div class="field">
+      <span>TU COLOR <em>(ponte algo de este color, la IA te reconoce por él)</em></span>
+      <div id="swatches" class="swatches"></div>
+    </div>
+
+    <div class="menu-actions">
+      <button id="btn-create" class="btn btn-primary">CREAR SALA</button>
+      <div class="join-row">
+        <input id="in-code" maxlength="4" placeholder="CÓDIGO" autocomplete="off" autocapitalize="characters" inputmode="text">
+        <button id="btn-join" class="btn btn-secondary">UNIRSE</button>
+      </div>
+      <button id="btn-practice" class="btn btn-ghost">MODO PRÁCTICA (SOLO)</button>
+    </div>
+
+    <div class="ai-status" id="ai-status">
+      <div class="bar"><i id="ai-bar"></i></div>
+      <span id="ai-text">IA en espera</span>
+    </div>
+    <p class="menu-note">Mismo espacio físico. Cada quien con su celular, apuntando al otro. Necesitas permitir la cámara.</p>
+  </div>
+</section>
+
+<!-- ================= SALA ================= -->
+<section id="screen-room" class="screen">
+  <div class="menu-bg"></div>
+  <div class="menu-card">
+    <div class="room-head">
+      <span>SALA</span>
+      <div id="room-code" class="room-code">----</div>
+      <small id="room-hint">Pásales este código a los demás</small>
+    </div>
+    <div id="room-players" class="room-players"></div>
+    <div id="room-settings" class="room-settings">
+      <label>BAJAS PARA GANAR
+        <select id="set-kills"><option>5</option><option selected>10</option><option>15</option></select>
+      </label>
+      <label>TIEMPO
+        <select id="set-time"><option value="180">3 min</option><option value="300" selected>5 min</option><option value="480">8 min</option></select>
+      </label>
+    </div>
+    <div class="menu-actions">
+      <button id="btn-start" class="btn btn-primary">INICIAR PARTIDA</button>
+      <button id="btn-leave" class="btn btn-ghost">SALIR</button>
+    </div>
+    <p id="room-msg" class="menu-note"></p>
+  </div>
+</section>
+
+<!-- ================= JUEGO ================= -->
+<section id="screen-game" class="screen">
+  <video id="cam" playsinline muted autoplay></video>
+  <div class="tint"></div>
+  <canvas id="fx"></canvas>
+  <div class="scan"></div>
+  <div class="vignette"></div>
+  <div id="hurt" class="hurt"></div>
+  <div id="frost" class="frost"></div>
+  <div id="flash" class="flash"></div>
+
+  <!-- HUD superior -->
+  <header class="hud-top">
+    <div class="timer-box"><small>TIEMPO</small><b id="h-time">5:00</b></div>
+    <div id="h-score" class="score-strip"></div>
+    <button id="btn-quit" class="mini-btn" aria-label="Salir">✕</button>
+  </header>
+  <div id="h-feed" class="feed"></div>
+  <div id="h-banner" class="banner"></div>
+  <div id="h-hint" class="hint"></div>
+
+  <!-- HUD inferior -->
+  <div class="hud-bl">
+    <div class="hp-wrap">
+      <svg viewBox="0 0 120 120" class="hp-ring">
+        <circle cx="60" cy="60" r="52" class="ring-bg"/>
+        <circle id="hp-arc" cx="60" cy="60" r="52" class="ring-fg" transform="rotate(-90 60 60)"/>
+      </svg>
+      <div class="hp-num"><b id="h-hp">100</b><small>HP</small></div>
+    </div>
+    <div class="kd"><span>BAJAS <b id="h-kills">0</b></span><span>MUERTES <b id="h-deaths">0</b></span></div>
+  </div>
+
+  <div class="hud-br">
+    <div class="weapon-name" id="h-wname">VX-9</div>
+    <div class="ammo" id="h-ammo"><b id="h-mag">12</b><span id="h-res">/ ∞</span></div>
+    <div class="mana" id="h-mana"><i id="h-manabar"></i></div>
+    <div class="reload-bar" id="h-reload"><i></i></div>
+  </div>
+
+  <nav id="wheel" class="wheel"></nav>
+
+  <button id="btn-fire-l" class="fire fire-l" aria-label="Disparar">FIRE</button>
+  <button id="btn-fire-r" class="fire fire-r" aria-label="Disparar">FIRE</button>
+  <button id="btn-reload" class="act act-reload" aria-label="Recargar">↻<small>RECARGAR</small></button>
+  <button id="btn-scope" class="act act-scope" aria-label="Mira">◎<small>MIRA</small></button>
+</section>
+
+<!-- ================= FIN ================= -->
+<section id="screen-end" class="screen">
+  <div class="menu-bg"></div>
+  <div class="menu-card">
+    <div id="end-title" class="end-title">VICTORY</div>
+    <div id="end-sub" class="end-sub"></div>
+    <div id="end-table" class="end-table"></div>
+    <div class="menu-actions">
+      <button id="btn-again" class="btn btn-primary">VOLVER AL MENÚ</button>
+    </div>
+  </div>
+</section>
+
+<div id="toast" class="toast"></div>
+
+<script src="vendor/peerjs.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
