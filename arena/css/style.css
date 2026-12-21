@@ -160,6 +160,8 @@ input:focus,select:focus{border-color:var(--cy);box-shadow:0 0 0 3px rgba(0,229,
 .reload-bar i{display:block;height:100%;width:0;background:var(--amb)}
 
 .wheel{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(10px + var(--sab));display:flex;gap:6px;padding:5px;background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.wheel{transition:transform .25s ease,opacity .25s ease}
+#screen-game.ads-on .wheel{transform:translate(-50%,90px);opacity:0;pointer-events:none}
 .wb{width:46px;height:46px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.35);position:relative;display:flex;align-items:center;justify-content:center;padding:4px}
 .wb canvas{width:100%;height:100%;object-fit:contain;opacity:.65;transition:opacity .15s}
 .wb.sel{border-color:var(--c,var(--cy));box-shadow:0 0 14px var(--c,var(--cy)),0 0 0 1px var(--c,var(--cy)) inset;transform:translateY(-6px)}

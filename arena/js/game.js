@@ -1,5 +1,5 @@
 /* Motor del juego en el celular: cámara + HUD + armas + efectos + disparo con IA. */
-import { WEAPONS, getArt, weaponIcon, colorById } from './weapons.js';
+import { WEAPONS, getArt, weaponIcon, colorById, RACK } from './weapons.js';
 import { classifyColor } from './detect.js';
 import { sfx, buzz } from './audio.js';
 
@@ -7,6 +7,7 @@ const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rnd = (a, b) => a + Math.random() * (b - a);
 const TAU = Math.PI * 2;
+const sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const PRACTICE_SECONDS = 90;
 
 export class Game {
@@ -79,8 +80,8 @@ export class Game {
     this.mode = mode; this.me = me; this.roster = new Map(); this.dets = []; this.parts = []; this.drones = [];
     this.resize();
     this.alive = true; this.hp = 100; this.kills = 0; this.deaths = 0; this.pscore = 0; this.mana = 100;
-    this.wi = 0; this.st = WEAPONS.map(w => ({ ammo: w.mag || 0, next: 0, reloadEnd: 0, reloadStart: 0, heat: 0 }));
-    this.zoom = 1; this.zoomT = 1; this.kick = 0; this.muzzle = 0; this.swap = 0; this.sway = { x: 0, y: 0 }; this.t = 0; this.pulse = 0;
+    this.wi = 0; this.st = WEAPONS.map(w => ({ ammo: w.mag || 0, next: 0, reloadEnd: 0, reloadStart: 0, heat: 0, pending: null, mana0: 0 }));
+    this.zoom = 1; this.zoomT = 1; this.ads = 0; this.adsE = 0; this.adsT = 0; this.kick = 0; this.muzzle = 0; this.swap = 0; this.sway = { x: 0, y: 0 }; this.t = 0; this.pulse = 0;
     this.frozenUntil = 0; this.lockInfo = null; this.hitM = 0; this.hitHead = false; this.killM = 0; this.lastHp = 100; this.remaining = 0; this.remAt = 0;
     this.held = false; this.phase = 'idle'; this.cache = {};
     this.el.feed.innerHTML = ''; this.el.banner.className = 'banner'; this.el.hint.textContent = '';
@@ -97,7 +98,7 @@ export class Game {
   }
   stop() {
     this.running = false; cancelAnimationFrame(this.raf); this.timers.forEach(clearTimeout); this.timers = [];
-    this.screen.classList.remove('active'); this.video.style.transform = ''; this.held = false;
+    this.screen.classList.remove('active', 'ads-on'); this.adsCls = false; this.video.style.transform = ''; this.held = false;
   }
   later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }
 
@@ -139,11 +140,11 @@ export class Game {
     if (m.k === this.me.id) { this.banner('ELIMINASTE A ' + v.name, 'small'); sfx('kill'); this.killM = 1; buzz([30, 30, 60]); }
   }
   die() {
-    sfx('die'); buzz(220); this.zoomT = 1; this.held = false; this.banner('ELIMINADO', 'red'); this.el.hurt.classList.add('low');
+    sfx('die'); buzz(220); this.exitAds(); { const o = this.st[this.wi]; o.reloadEnd = 0; o.pending = null; } this.held = false; this.banner('ELIMINADO', 'red'); this.el.hurt.classList.add('low');
     this.hint('REAPARECES EN 4 s', 3800);
   }
   respawn() {
-    this.mana = 100; this.st.forEach((s, i) => { s.ammo = WEAPONS[i].mag || 0; s.reloadEnd = 0; });
+    this.mana = 100; this.st.forEach((s, i) => { s.ammo = WEAPONS[i].mag || 0; s.reloadEnd = 0; s.pending = null; });
     this.el.hurt.classList.remove('low'); this.banner('DE VUELTA', 'small'); sfx('swap');
   }
 
@@ -175,35 +176,48 @@ export class Game {
   /* ---------- Armas ---------- */
   switchTo(i) {
     if (i === this.wi || !this.running) return;
-    this.st[this.wi].reloadEnd = 0;     // cambiar de arma cancela la recarga
-    this.wi = i; this.swap = 1; this.zoom = this.zoomT = 1; sfx('swap'); this.updateWheel(); this.el.hint.textContent = '';
+    const o = this.st[this.wi]; o.reloadEnd = 0; o.pending = null;      // cambiar de arma cancela la recarga
+    this.adsT = 0; this.ads = this.adsE = 0; this.wi = i; this.swap = 1; this.zoom = this.zoomT = 1; sfx('swap'); this.updateWheel(); this.el.hint.textContent = '';
   }
   updateWheel() {
     [...this.el.wheel.children].forEach((b, i) => b.classList.toggle('sel', i === this.wi));
-    this.el.scope.classList.toggle('on', this.zoomT > 1); this.el.scope.style.opacity = this.w.zoom ? 1 : .3;
+    this.el.scope.classList.toggle('on', !!this.adsT);
     this.el.wname.textContent = this.w.name; this.el.wname.style.color = this.w.color;
   }
-  toggleScope() {
-    if (!this.w.zoom || !this.canAct()) return;
-    this.zoomT = this.zoomT > 1 ? 1 : this.w.zoom; sfx('scope'); this.el.scope.classList.toggle('on', this.zoomT > 1);
+  toggleScope() {                       // apuntar (ADS) en todas las armas
+    const st = this.st[this.wi];
+    if (!this.canAct() || performance.now() < st.reloadEnd) return;
+    this.adsT = this.adsT ? 0 : 1; this.zoomT = this.adsT ? (this.w.zoom || this.w.adsZoom || 1.3) : 1;
+    sfx('scope'); this.el.scope.classList.toggle('on', !!this.adsT);
   }
+  exitAds() { this.adsT = 0; this.zoomT = 1; this.el.scope.classList.remove('on'); }
   reload() {
     const w = this.w, st = this.st[this.wi], now = performance.now();
-    if (w.kind !== 'gun' || !this.canAct() || st.ammo >= w.mag || now < st.reloadEnd) return;
-    st.reloadStart = now; st.reloadEnd = now + w.reload * 1000; this.zoom = this.zoomT = 1; sfx('reload');
-    this.later(() => { if (this.running && this.st[this.wi] === st && performance.now() >= st.reloadEnd - 20) st.ammo = w.mag; }, w.reload * 1000 + 30);
+    if (!this.canAct() || now < st.reloadEnd) return;
+    if (w.kind === 'gun') {
+      if (st.ammo >= w.mag) return;
+      st.reloadStart = now; st.reloadEnd = now + w.reload * 1000; st.pending = 'ammo'; this.exitAds();
+      sfx('magout', w.reload * .13); sfx('magin', w.reload * .6); sfx('rack', w.reload * .84);
+    } else {                               // armas mágicas: canalizar mana hacia el orbe
+      if (this.mana >= 99) return;
+      st.reloadStart = now; st.reloadEnd = now + 1300; st.pending = 'mana'; st.mana0 = this.mana; this.exitAds(); sfx('charge');
+    }
+  }
+  channelFx(w) {
+    const m = this.muz; if (!m) return;
+    for (let i = 0; i < 2; i++) { const a = rnd(0, TAU), r = rnd(120, 280), x = m.x + Math.cos(a) * r, y = m.y + Math.sin(a) * r; this.parts.push({ t: 'spark', x, y, vx: (m.x - x) * 3.2, vy: (m.y - y) * 3.2, life: .3, max: .3, col: w.color }); }
   }
   tryFire(press) {
     const w = this.w, st = this.st[this.wi], now = performance.now();
     if (!this.canAct() || now < st.next || now < st.reloadEnd) return;
     if (w.kind === 'gun') { if (st.ammo <= 0) { sfx('empty'); st.next = now + 280; this.reload(); return; } }
-    else if (this.mana < w.mana) { st.next = now + 220; if (press) { sfx('empty'); this.hint('SIN MANA', 700); } return; }
+    else if (this.mana < w.mana) { st.next = now + 220; if (press) { sfx('empty'); this.hint('SIN MANA · TOCA RECARGAR', 900); } return; }
     this.fire(w, st, now);
   }
 
   aimVideo(w, st) {
     const c = this.cover(), p = this.s2v(this.W / 2, this.H / 2, c);
-    const sp = (w.spread || 0) * (1 + st.heat * 2.5) * c.vh;
+    const sp = (w.spread || 0) * (1 + st.heat * 2.5) * (1 - .65 * this.adsE) * c.vh;
     const a = rnd(0, TAU), r = Math.sqrt(Math.random()) * sp;
     return { x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r };
   }
@@ -345,6 +359,10 @@ export class Game {
     for (const s of this.st) s.heat = Math.max(0, s.heat - dt * .9);
     this.kick = Math.max(0, this.kick - dt * 6.5); this.muzzle = Math.max(0, this.muzzle - dt * 14);
     this.swap = Math.max(0, this.swap - dt * 4); this.pulse = Math.max(0, this.pulse - dt * 3);
+    if ((this.adsT > 0) !== this.adsCls) { this.adsCls = this.adsT > 0; this.screen.classList.toggle('ads-on', this.adsCls); }
+    this.ads += (this.adsT - this.ads) * Math.min(1, dt * 9); if (Math.abs(this.ads - this.adsT) < .004) this.ads = this.adsT; this.adsE = this.ads * this.ads * (3 - 2 * this.ads);
+    if (st.pending && now >= st.reloadEnd) { if (st.pending === 'ammo') st.ammo = w.mag; else this.mana = 100; st.pending = null; }
+    if (st.pending === 'mana') { const p = clamp((now - st.reloadStart) / (st.reloadEnd - st.reloadStart), 0, 1); this.mana = Math.max(this.mana, st.mana0 + (100 - st.mana0) * p); this.channelFx(w); }
     this.hitM = Math.max(0, this.hitM - dt * 4.5); this.killM = Math.max(0, this.killM - dt * 1.6);
     if (this.held && w.auto) this.tryFire(false);
     if (this.zoom !== this.zoomT) { this.zoom += (this.zoomT - this.zoom) * Math.min(1, dt * 12); if (Math.abs(this.zoom - this.zoomT) < .005) this.zoom = this.zoomT; }
@@ -427,11 +445,15 @@ export class Game {
   render(now) {
     const c = this.ctx, W = this.W, H = this.H, C = { x: W / 2, y: H / 2 }; c.clearRect(0, 0, W, H);
     c.lineCap = 'round'; c.lineJoin = 'round';
+    if (this.adsE > .02 && !(this.w.zoom && this.zoom > 1.4)) {     // túnel al apuntar
+      const g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .32, W / 2, H / 2, Math.max(W, H) * .72);
+      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${(.55 * this.adsE).toFixed(3)})`); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    }
     this.drawDets(c, now); this.drawDrones(c);
     this.drawParts(c, 'under');
     this.drawWeapon(c, now);
     this.drawParts(c, 'over');
-    if (this.zoom > 1.4) this.drawScope(c); else this.drawCross(c, C);
+    if (this.w.zoom && this.zoom > 1.4) this.drawScope(c); else this.drawCross(c, C);
     this.drawMarkers(c, C);
   }
 
@@ -506,45 +528,84 @@ export class Game {
     }
   }
 
+  /* Recarga por piezas: p = progreso 0..1 */
+  magAnim(rp) {
+    if (rp < .12) return { dx: 0, dy: 0, rot: 0, a: 1 };
+    if (rp < .34) { const q = (rp - .12) / .22; return { dx: 34 * q, dy: 200 * q * q, rot: .8 * q, a: 1 - q * q * .7 }; }   // el cargador cae
+    if (rp < .46) return { dx: 0, dy: 0, rot: 0, a: 0 };
+    if (rp < .64) { const q = (rp - .46) / .18, k = 1 - Math.pow(1 - q, 3); return { dx: (1 - k) * 60, dy: (1 - k) * 210, rot: (1 - k) * -.35, a: Math.min(1, q * 5) }; } // entra el nuevo
+    return { dx: 0, dy: 0, rot: 0, a: 1 };
+  }
+  rackAnim(rp) { return rp > .8 && rp < .95 ? Math.sin(Math.PI * (rp - .8) / .15) : 0; }      // corredera / cerrojo
+  layer(c, l, dx, dy, rot, a) {
+    const cx = l.bx + l.bw / 2, cy = l.by + l.bh / 2;
+    c.save(); c.globalAlpha *= a; c.translate(cx + dx, cy + dy); if (rot) c.rotate(rot); c.drawImage(l.cv, -l.bw / 2, -l.bh / 2, l.bw, l.bh); c.restore();
+  }
+
   drawWeapon(c, now) {
-    const w = this.w, W = this.W, H = this.H, art = getArt(w.id), s = Math.min(W * .98 / art.w, H * .42 / art.h, 1.1);
-    const st = this.st[this.wi], t = this.t;
-    let ox = this.sway.x + Math.sin(t * 1.5) * 3 * s, oy = this.sway.y + Math.cos(t * 1.1) * 3 * s + this.swap * this.swap * 220 * s;
+    const w = this.w, W = this.W, H = this.H, art = getArt(w.id), st = this.st[this.wi], t = this.t, e = this.adsE;
+    const s0 = Math.min(W * .98 / art.w, H * .42 / art.h, 1.1);
+    const rp = now < st.reloadEnd ? clamp((now - st.reloadStart) / (st.reloadEnd - st.reloadStart), 0, 1) : -1;
+    const env = rp < 0 ? 0 : sm(0, .12, rp) - sm(.9, 1, rp), bump = rp > .62 && rp < .74 ? Math.sin(Math.PI * (rp - .62) / .12) : 0, k = 1 - .7 * e;
+    // pose de cadera
+    let ox = this.sway.x * k + Math.sin(t * 1.5) * 3 * s0, oy = this.sway.y * k + Math.cos(t * 1.1) * 3 * s0 + this.swap * this.swap * 220 * s0;
     let rot = .09 + this.kick * .045 * (w.recoil > 1 ? 1.3 : 1);
-    ox += this.kick * 20 * s; oy += this.kick * 14 * s;
-    if (now < st.reloadEnd) { const p = (now - st.reloadStart) / (st.reloadEnd - st.reloadStart), a = Math.sin(clamp(p, 0, 1) * Math.PI); oy += a * 90 * s; rot -= a * .45; ox -= a * 20 * s; }
-    if (!this.alive) oy += 260 * s;
-    if (this.frozen()) { ox += Math.sin(t * 60) * 2; }
-    if (w.kind === 'magic') oy += Math.sin(t * 2.2) * 5 * s;
-    const hide = clamp((this.zoom - 1.05) / .35, 0, 1);
+    ox += this.kick * 20 * s0 * (1 - .5 * e); oy += this.kick * 14 * s0 * (1 - .5 * e);
+    if (rp >= 0) {
+      if (w.kind === 'gun') { oy += -env * H * .13 + bump * 14 * s0; ox -= env * W * .13; rot += env * .30 - bump * .05; }
+      else { oy -= env * 40 * s0; rot += env * .22; }
+    }
+    if (!this.alive) oy += 260 * s0;
+    if (this.frozen()) ox += Math.sin(t * 60) * 2;
+    if (w.kind === 'magic') oy += Math.sin(t * 2.2) * 5 * s0;
+    const hip = { s: s0, rot, ax: W + 26 * s0 + ox, ay: H + 10 * s0 + oy };
+    // pose apuntando: la mira del arma queda alineada con el centro de la pantalla
+    const s2 = s0 * 1.18, rot2 = this.kick * .03, tg = w.kind === 'gun' ? { x: W / 2, y: H * .80 } : { x: W / 2, y: H * .68 };
+    const dx = (art.sx - art.w) * s2, dy = (art.sy - art.h) * s2, cs = Math.cos(rot2), sn = Math.sin(rot2);
+    const ads = { s: s2, rot: rot2, ax: tg.x - (dx * cs - dy * sn) + ox, ay: tg.y - (dx * sn + dy * cs) + oy };
+    const s = hip.s + (ads.s - hip.s) * e, R = hip.rot + (ads.rot - hip.rot) * e, ax = hip.ax + (ads.ax - hip.ax) * e, ay = hip.ay + (ads.ay - hip.ay) * e;
+    const hide = w.zoom ? clamp((this.zoom - 1.05) / .35, 0, 1) : 0;
+
     c.save(); c.globalAlpha = 1 - hide;
-    c.translate(W + 26 * s + ox, H + 10 * s + oy); c.rotate(rot); c.scale(s, s); c.translate(-art.w, -art.h);
-    c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 24; c.shadowOffsetY = 8;
-    c.drawImage(art.cv, 0, 0, art.w, art.h); c.shadowBlur = 0; c.shadowOffsetY = 0;
-    const mp = c.getTransform().transformPoint({ x: art.mx, y: art.my }); this.muz = { x: mp.x / this.dpr, y: mp.y / this.dpr };
+    c.translate(ax, ay); c.rotate(R); c.scale(s, s); c.translate(-art.w, -art.h);
+    c.drawImage(art.cv, 0, 0, art.w, art.h);
+    if (art.layers) {
+      const L = art.layers, mg = rp < 0 ? null : this.magAnim(rp), rk = rp < 0 ? 0 : this.rackAnim(rp), rc = RACK[w.id] || { dx: 0, dy: 0 };
+      if (!mg || mg.a > .01) this.layer(c, L.mag, mg ? mg.dx : 0, mg ? mg.dy : 0, mg ? mg.rot : 0, mg ? mg.a : 1);
+      this.layer(c, L.rack, rc.dx * rk, rc.dy * rk, 0, 1);
+      this.layer(c, L.front, 0, 0, 0, 1);
+    }
+    const tr = c.getTransform(), mp = tr.transformPoint({ x: art.mx, y: art.my }), sp = tr.transformPoint({ x: art.sx, y: art.sy });
+    this.muz = { x: mp.x / this.dpr, y: mp.y / this.dpr }; const sight = { x: sp.x / this.dpr, y: sp.y / this.dpr };
     c.restore();
-    // brillo del orbe / destello
+
+    // brillos: orbe, canalización, mira, destello del cañón
     c.save(); c.globalAlpha = 1 - hide; c.globalCompositeOperation = 'lighter';
-    const m = this.muz;
+    const m = this.muz, ch = rp >= 0 && w.kind === 'magic' ? env : 0;
     if (art.orb) {
-      const rad = (50 + this.pulse * 60 + Math.sin(t * 5) * 6) * s * 1.2, col = w.id === 'staff' ? '255,150,50' : w.id === 'mace' ? '110,180,255' : '150,230,255';
+      const rad = (50 + this.pulse * 60 + ch * 80 + Math.sin(t * 5) * 6) * s * 1.2, col = w.id === 'staff' ? '255,150,50' : w.id === 'mace' ? '110,180,255' : '150,230,255';
       const g = c.createRadialGradient(m.x, m.y, 0, m.x, m.y, rad); g.addColorStop(0, `rgba(${col},.85)`); g.addColorStop(.4, `rgba(${col},.35)`); g.addColorStop(1, 'rgba(0,0,0,0)');
       c.fillStyle = g; c.beginPath(); c.arc(m.x, m.y, rad, 0, TAU); c.fill();
-      if (w.id === 'mace' && Math.random() < .5) { const a = rnd(0, TAU), L = rnd(30, 60) * s; c.strokeStyle = '#cfe8ff'; c.lineWidth = 1.5; c.shadowColor = '#6fb8ff'; c.shadowBlur = 8; c.beginPath(); (this.bolt(m.x, m.y, m.x + Math.cos(a) * L, m.y + Math.sin(a) * L)).forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); c.shadowBlur = 0; }
+      if (w.id === 'mace' && Math.random() < .5 + ch * .4) { const a = rnd(0, TAU), Ln = rnd(30, 60) * s; c.strokeStyle = '#cfe8ff'; c.lineWidth = 1.5; c.shadowColor = '#6fb8ff'; c.shadowBlur = 8; c.beginPath(); (this.bolt(m.x, m.y, m.x + Math.cos(a) * Ln, m.y + Math.sin(a) * Ln)).forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); c.shadowBlur = 0; }
+    }
+    if (e > .02 && w.kind === 'gun' && !w.zoom) {                  // punto de mira iluminado
+      const col = w.id === 'rifle' ? '0,229,255' : '125,255,154', r = 30 * s * e + 4;
+      const g = c.createRadialGradient(sight.x, sight.y, 0, sight.x, sight.y, r); g.addColorStop(0, `rgba(${col},${.9 * e})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(sight.x, sight.y, r, 0, TAU); c.fill();
     }
     if (this.muzzle > .05 && w.kind === 'gun') {
-      const k = this.muzzle, R = (w.id === 'sniper' ? 110 : w.id === 'rifle' ? 62 : 80) * s * k;
-      const g = c.createRadialGradient(m.x, m.y, 0, m.x, m.y, R * 1.4); g.addColorStop(0, 'rgba(255,255,230,1)'); g.addColorStop(.3, 'rgba(255,200,90,.8)'); g.addColorStop(1, 'rgba(255,100,0,0)');
-      c.fillStyle = g; c.beginPath(); c.arc(m.x, m.y, R * 1.4, 0, TAU); c.fill();
+      const kk = this.muzzle, Rr = (w.id === 'sniper' ? 110 : w.id === 'rifle' ? 62 : 80) * s * kk;
+      const g = c.createRadialGradient(m.x, m.y, 0, m.x, m.y, Rr * 1.4); g.addColorStop(0, 'rgba(255,255,230,1)'); g.addColorStop(.3, 'rgba(255,200,90,.8)'); g.addColorStop(1, 'rgba(255,100,0,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(m.x, m.y, Rr * 1.4, 0, TAU); c.fill();
       c.fillStyle = 'rgba(255,240,200,.95)';
-      for (let i = 0; i < 6; i++) { const a = Math.PI + rnd(-1.0, 1.0) + (i % 2 ? .0 : .0), L = R * rnd(.9, 2.1); c.beginPath(); c.moveTo(m.x, m.y); c.lineTo(m.x + Math.cos(a - .09) * L * .35, m.y + Math.sin(a - .09) * L * .35); c.lineTo(m.x + Math.cos(a) * L, m.y + Math.sin(a) * L); c.lineTo(m.x + Math.cos(a + .09) * L * .35, m.y + Math.sin(a + .09) * L * .35); c.closePath(); c.fill(); }
+      for (let i = 0; i < 6; i++) { const a = Math.PI + rnd(-1.0, 1.0), Ln = Rr * rnd(.9, 2.1); c.beginPath(); c.moveTo(m.x, m.y); c.lineTo(m.x + Math.cos(a - .09) * Ln * .35, m.y + Math.sin(a - .09) * Ln * .35); c.lineTo(m.x + Math.cos(a) * Ln, m.y + Math.sin(a) * Ln); c.lineTo(m.x + Math.cos(a + .09) * Ln * .35, m.y + Math.sin(a + .09) * Ln * .35); c.closePath(); c.fill(); }
     }
     c.restore();
   }
 
   drawCross(c, C) {
     const w = this.w, st = this.st[this.wi], li = this.lockInfo, lock = !!li && li.kind !== undefined;
-    const col = lock ? '#ff3b4e' : w.color, spread = (w.spread || .01) * 1.2 * Math.min(this.W, this.H) * 1.6 * (1 + st.heat * 2.5), gap = 7 + spread + this.kick * 9;
+    const col = lock ? '#ff3b4e' : w.color, spread = (w.spread || .01) * 1.2 * Math.min(this.W, this.H) * 1.6 * (1 + st.heat * 2.5) * (1 - .65 * this.adsE), gap = 7 + spread + this.kick * 9;
     c.save(); c.translate(C.x, C.y); c.strokeStyle = col; c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 8; c.lineWidth = 2.4;
     const t = this.t;
     if (w.id === 'staff') {

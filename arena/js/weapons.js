@@ -14,12 +14,12 @@ export const colorById = id => COLORS.find(c => c.id === id) || COLORS[3];
     tol: tolerancia extra del hitbox (fracción del lado menor) · splash: radio de explosión (fracción del alto de la persona)
     mana: costo de mana (armas mágicas) · mag: cargador (armas de fuego) · zoom: aumento de mira */
 export const WEAPONS = [
-  { id: 'pistol', name: 'VX-9 PISTOLA',    kind: 'gun',   dmg: 18, head: 2,   rate: 0.26, mag: 12, reload: 1.25, spread: 0.010, auto: false, tol: 0.04, recoil: 0.55, color: '#7df3ff', sfx: 'pistol' },
-  { id: 'rifle',  name: 'FULGOR R-40',     kind: 'gun',   dmg: 9,  head: 1.8, rate: 0.095, mag: 30, reload: 1.9,  spread: 0.020, auto: true,  tol: 0.04, recoil: 0.35, color: '#7df3ff', sfx: 'rifle', heat: 0.05 },
+  { id: 'pistol', name: 'VX-9 PISTOLA',    kind: 'gun',   dmg: 18, head: 2,   rate: 0.26, mag: 12, reload: 1.25, spread: 0.010, auto: false, tol: 0.04, recoil: 0.55, color: '#7df3ff', sfx: 'pistol', adsZoom: 1.3 },
+  { id: 'rifle',  name: 'FULGOR R-40',     kind: 'gun',   dmg: 9,  head: 1.8, rate: 0.095, mag: 30, reload: 1.9,  spread: 0.020, auto: true,  tol: 0.04, recoil: 0.35, color: '#7df3ff', sfx: 'rifle', heat: 0.05, adsZoom: 1.5 },
   { id: 'sniper', name: 'VIPERA S-7',      kind: 'gun',   dmg: 72, head: 2,   rate: 1.15, mag: 5,  reload: 2.5,  spread: 0.0,   auto: false, tol: 0.0,  recoil: 1.4,  color: '#ff6a6a', sfx: 'sniper', zoom: 2.6 },
-  { id: 'staff',  name: 'BÁCULO ARCANO',   kind: 'magic', dmg: 40, head: 1,   rate: 0.7,  mana: 28, spread: 0.0, auto: false, tol: 0.10, splash: 0.30, recoil: 0.7, color: '#ff8a2e', sfx: 'fire', fx: 'fire' },
-  { id: 'mace',   name: 'MAZA DEL TRUENO', kind: 'magic', dmg: 58, head: 1,   rate: 0.95, mana: 45, spread: 0.0, auto: false, tol: 0.30, close: true, recoil: 1.0, color: '#6fb8ff', sfx: 'thunder', fx: 'lightning' },
-  { id: 'wand',   name: 'VARITA GLACIAL',  kind: 'magic', dmg: 11, head: 1,   rate: 0.22, mana: 9,  spread: 0.012, auto: true, tol: 0.06, freeze: 1100, recoil: 0.25, color: '#a8f0ff', sfx: 'ice', fx: 'ice' },
+  { id: 'staff',  name: 'BÁCULO ARCANO',   kind: 'magic', dmg: 40, head: 1,   rate: 0.7,  mana: 28, spread: 0.0, auto: false, tol: 0.10, splash: 0.30, recoil: 0.7, color: '#ff8a2e', sfx: 'fire', fx: 'fire', adsZoom: 1.25 },
+  { id: 'mace',   name: 'MAZA DEL TRUENO', kind: 'magic', dmg: 58, head: 1,   rate: 0.95, mana: 45, spread: 0.0, auto: false, tol: 0.30, close: true, recoil: 1.0, color: '#6fb8ff', sfx: 'thunder', fx: 'lightning', adsZoom: 1.15 },
+  { id: 'wand',   name: 'VARITA GLACIAL',  kind: 'magic', dmg: 11, head: 1,   rate: 0.22, mana: 9,  spread: 0.012, auto: true, tol: 0.06, freeze: 1100, recoil: 0.25, color: '#a8f0ff', sfx: 'ice', fx: 'ice', adsZoom: 1.3 },
 ];
 export const weaponById = id => WEAPONS.find(w => w.id === id);
 
@@ -63,102 +63,100 @@ function glove(c, x, y, rot = 0, s = 1) {
 }
 
 const ART = {
-  pistol(c) {
-    // empuñadura
-    poly(c, [[336, 140], [398, 140], [436, 300], [352, 300]], lg(c, 336, 0, 436, 0, [[0, '#2d343e'], [1, '#0f1217']]), '#06080b');
-    for (let i = 0; i < 9; i++) line(c, 346 + i * 3, 150 + i * 16, 420 + i * 2, 144 + i * 16, 1.4, 'rgba(0,0,0,.45)');
-    rr(c, 350, 294, 90, 14, 4, DARK(c, 294, 308), '#05070a');
-    // armazón + guardamonte
-    rr(c, 112, 136, 280, 28, 6, DARK(c, 136, 164), '#05070a');
-    c.beginPath(); c.arc(258, 176, 30, 0.1, Math.PI - .1); c.lineWidth = 9; c.strokeStyle = '#0d1116'; c.stroke();
-    poly(c, [[286, 150], [298, 150], [300, 188], [288, 190]], '#080a0d');
-    // corredera
-    rr(c, 58, 84, 340, 56, 12, METAL(c, 84, 140), '#06080b');
-    rr(c, 36, 102, 40, 22, 4, '#161a21', '#06080b');                // boca del cañón
-    c.fillStyle = '#000'; c.beginPath(); c.arc(40, 113, 6, 0, 7); c.fill();
-    poly(c, [[80, 74], [98, 74], [102, 88], [78, 88]], '#bfc9d8', '#06080b');   // mira frontal
-    glow(c, 90, 78, 10, '#7dff9a', .8);
-    rr(c, 352, 74, 36, 16, 3, '#aeb9c9', '#06080b');                // mira trasera
-    rr(c, 360, 78, 6, 8, 1, '#06080b'); rr(c, 374, 78, 6, 8, 1, '#06080b');
-    for (let i = 0; i < 6; i++) rr(c, 318 + i * 9, 92, 4, 42, 2, 'rgba(0,0,0,.55)'); // ranuras
-    rr(c, 190, 96, 86, 26, 5, '#07090c', 'rgba(255,255,255,.12)');   // ventana de eyección
-    rr(c, 196, 102, 40, 14, 3, '#b08a3a');
-    rr(c, 104, 128, 200, 5, 2, '#00e5ff'); glow(c, 200, 130, 90, 'rgba(0,229,255,.55)', .5);
-    c.fillStyle = 'rgba(255,255,255,.30)'; c.font = '800 20px sans-serif'; c.fillText('VX-9', 130, 118);
-    c.fillStyle = 'rgba(255,255,255,.55)'; rr(c, 70, 90, 250, 3, 1.5, 'rgba(255,255,255,.35)');
-    glove(c, 392, 214, -.1, 1.05);
-    return { mx: 36, my: 113 };
+  pistol(c, L) {
+    const B = L === 'base', M = L === 'mag', R = L === 'rack', F = L === 'front';
+    if (B) {
+      poly(c, [[336, 140], [398, 140], [436, 300], [352, 300]], lg(c, 336, 0, 436, 0, [[0, '#2d343e'], [1, '#0f1217']]), '#06080b');
+      for (let i = 0; i < 9; i++) line(c, 346 + i * 3, 150 + i * 16, 420 + i * 2, 144 + i * 16, 1.4, 'rgba(0,0,0,.45)');
+      poly(c, [[347, 205], [409, 205], [432, 300], [356, 300]], '#020304');                 // pozo del cargador
+      rr(c, 112, 136, 280, 28, 6, DARK(c, 136, 164), '#05070a');
+      c.beginPath(); c.arc(258, 176, 30, 0.1, Math.PI - .1); c.lineWidth = 9; c.strokeStyle = '#0d1116'; c.stroke();
+      poly(c, [[286, 150], [298, 150], [300, 188], [288, 190]], '#080a0d');
+      rr(c, 60, 106, 240, 18, 4, METAL(c, 106, 124), '#06080b');                            // cañón (se ve al correr la corredera)
+      rr(c, 36, 102, 40, 22, 4, '#161a21', '#06080b'); c.fillStyle = '#000'; c.beginPath(); c.arc(40, 113, 6, 0, 7); c.fill();
+    }
+    if (M) {
+      poly(c, [[347, 205], [409, 205], [432, 300], [356, 300]], lg(c, 347, 0, 432, 0, [[0, '#3a424e'], [1, '#151a21']]), '#05070a');
+      for (let i = 0; i < 5; i++) line(c, 352 + i * 4, 215 + i * 16, 414 + i * 4, 212 + i * 16, 1.2, 'rgba(255,255,255,.10)');
+      rr(c, 350, 294, 90, 14, 4, DARK(c, 294, 308), '#05070a');
+    }
+    if (R) {
+      rr(c, 58, 84, 340, 56, 12, METAL(c, 84, 140), '#06080b');
+      poly(c, [[80, 74], [98, 74], [102, 88], [78, 88]], '#bfc9d8', '#06080b');
+      glow(c, 90, 78, 10, '#7dff9a', .8);
+      rr(c, 352, 74, 36, 16, 3, '#aeb9c9', '#06080b'); rr(c, 360, 78, 6, 8, 1, '#06080b'); rr(c, 374, 78, 6, 8, 1, '#06080b');
+      for (let i = 0; i < 6; i++) rr(c, 318 + i * 9, 92, 4, 42, 2, 'rgba(0,0,0,.55)');
+      rr(c, 190, 96, 86, 26, 5, '#07090c', 'rgba(255,255,255,.12)'); rr(c, 196, 102, 40, 14, 3, '#b08a3a');
+      rr(c, 104, 128, 200, 5, 2, '#00e5ff'); glow(c, 200, 130, 90, 'rgba(0,229,255,.55)', .5);
+      c.fillStyle = 'rgba(255,255,255,.30)'; c.font = '800 20px sans-serif'; c.fillText('VX-9', 130, 118);
+      rr(c, 70, 90, 250, 3, 1.5, 'rgba(255,255,255,.35)');
+    }
+    if (F) glove(c, 392, 214, -.1, 1.05);
+    return { mx: 36, my: 113, sx: 366, sy: 80 };
   },
 
-  rifle(c) {
-    // culata
-    poly(c, [[478, 98], [610, 86], [616, 176], [480, 164]], lg(c, 0, 90, 0, 170, [[0, '#3b434f'], [1, '#12161c']]), '#06080b');
-    rr(c, 596, 84, 22, 98, 5, '#0b0d11');
-    // cargador
-    poly(c, [[372, 160], [428, 160], [452, 272], [398, 276]], lg(c, 0, 160, 0, 276, [[0, '#3a424d'], [1, '#0e1116']]), '#05070a');
-    for (let i = 0; i < 5; i++) line(c, 384 + i * 4, 176 + i * 20, 438 + i * 4, 176 + i * 20, 1.2, 'rgba(255,255,255,.10)');
-    rr(c, 380, 262, 80, 12, 4, '#07090c');
-    // empuñadura
-    poly(c, [[462, 160], [500, 160], [522, 252], [482, 258]], lg(c, 0, 160, 0, 258, [[0, '#2b323c'], [1, '#0b0e12']]), '#05070a');
-    // cañón + freno
-    rr(c, 40, 120, 190, 14, 3, METAL(c, 120, 134), '#06080b');
-    rr(c, 18, 108, 52, 38, 5, lg(c, 0, 108, 0, 146, [[0, '#6a7688'], [.5, '#262d38'], [1, '#0e1116']]), '#05070a');
-    for (let i = 0; i < 4; i++) rr(c, 26 + i * 10, 112, 4, 30, 2, '#000');
-    // guardamanos
-    rr(c, 150, 98, 190, 54, 8, lg(c, 0, 98, 0, 152, [[0, '#556071'], [.3, '#38404c'], [1, '#12161c']]), '#05070a');
-    for (let i = 0; i < 6; i++) rr(c, 168 + i * 26, 112, 16, 26, 8, '#06080b', 'rgba(0,229,255,.25)', 1);
-    // riel
-    rr(c, 150, 88, 320, 12, 2, '#1a1f27', '#05070a');
-    for (let i = 0; i < 30; i++) rr(c, 154 + i * 10.5, 88, 5, 12, 1, '#0a0c10');
-    // receptor
-    rr(c, 330, 96, 156, 66, 10, METAL(c, 96, 162), '#06080b');
-    rr(c, 372, 112, 54, 20, 4, '#07090c', 'rgba(255,255,255,.12)');
-    rr(c, 378, 118, 24, 9, 2, '#b08a3a');
-    rr(c, 338, 100, 140, 4, 2, 'rgba(255,255,255,.35)');
-    rr(c, 342, 150, 120, 4, 2, '#00e5ff'); glow(c, 400, 152, 80, 'rgba(0,229,255,.5)', .5);
-    // mira óptica
-    rr(c, 250, 78, 40, 14, 3, '#0d1116'); rr(c, 380, 78, 40, 14, 3, '#0d1116');
-    rr(c, 232, 40, 200, 42, 16, lg(c, 0, 40, 0, 82, [[0, '#6d7a8e'], [.3, '#3b4350'], [1, '#0b0d11']]), '#05070a');
-    rr(c, 214, 34, 36, 54, 10, '#161a21', '#05070a');
-    c.fillStyle = lg(c, 214, 40, 250, 80, [[0, '#00e5ff'], [1, '#2b1a8a']]); c.beginPath(); c.ellipse(222, 61, 7, 22, 0, 0, 7); c.fill();
-    glow(c, 222, 61, 36, 'rgba(0,229,255,.8)', .8);
-    rr(c, 420, 36, 18, 50, 6, '#161a21', '#05070a');
-    glove(c, 232, 172, 0.12, 1.05);        // mano delantera
-    glove(c, 492, 222, -.1, 1.05);        // mano trasera
-    return { mx: 18, my: 127 };
+  rifle(c, L) {
+    const B = L === 'base', M = L === 'mag', R = L === 'rack', F = L === 'front';
+    if (B) {
+      poly(c, [[478, 98], [610, 86], [616, 176], [480, 164]], lg(c, 0, 90, 0, 170, [[0, '#3b434f'], [1, '#12161c']]), '#06080b');
+      rr(c, 596, 84, 22, 98, 5, '#0b0d11');
+      poly(c, [[462, 160], [500, 160], [522, 252], [482, 258]], lg(c, 0, 160, 0, 258, [[0, '#2b323c'], [1, '#0b0e12']]), '#05070a');
+      rr(c, 40, 120, 190, 14, 3, METAL(c, 120, 134), '#06080b');
+      rr(c, 18, 108, 52, 38, 5, lg(c, 0, 108, 0, 146, [[0, '#6a7688'], [.5, '#262d38'], [1, '#0e1116']]), '#05070a');
+      for (let i = 0; i < 4; i++) rr(c, 26 + i * 10, 112, 4, 30, 2, '#000');
+      rr(c, 150, 98, 190, 54, 8, lg(c, 0, 98, 0, 152, [[0, '#556071'], [.3, '#38404c'], [1, '#12161c']]), '#05070a');
+      for (let i = 0; i < 6; i++) rr(c, 168 + i * 26, 112, 16, 26, 8, '#06080b', 'rgba(0,229,255,.25)', 1);
+      rr(c, 150, 88, 320, 12, 2, '#1a1f27', '#05070a');
+      for (let i = 0; i < 30; i++) rr(c, 154 + i * 10.5, 88, 5, 12, 1, '#0a0c10');
+      rr(c, 330, 96, 156, 66, 10, METAL(c, 96, 162), '#06080b');
+      rr(c, 372, 112, 54, 20, 4, '#07090c', 'rgba(255,255,255,.12)'); rr(c, 378, 118, 24, 9, 2, '#b08a3a');
+      rr(c, 338, 100, 140, 4, 2, 'rgba(255,255,255,.35)');
+      rr(c, 342, 150, 120, 4, 2, '#00e5ff'); glow(c, 400, 152, 80, 'rgba(0,229,255,.5)', .5);
+      rr(c, 370, 154, 60, 12, 3, '#020304');                                              // ranura del cargador
+      rr(c, 250, 78, 40, 14, 3, '#0d1116'); rr(c, 380, 78, 40, 14, 3, '#0d1116');
+      rr(c, 232, 40, 200, 42, 16, lg(c, 0, 40, 0, 82, [[0, '#6d7a8e'], [.3, '#3b4350'], [1, '#0b0d11']]), '#05070a');
+      rr(c, 214, 34, 36, 54, 10, '#161a21', '#05070a');
+      c.fillStyle = lg(c, 214, 40, 250, 80, [[0, '#00e5ff'], [1, '#2b1a8a']]); c.beginPath(); c.ellipse(222, 61, 7, 22, 0, 0, 7); c.fill();
+      glow(c, 222, 61, 36, 'rgba(0,229,255,.8)', .8);
+      rr(c, 420, 36, 18, 50, 6, '#161a21', '#05070a');
+    }
+    if (M) {
+      poly(c, [[372, 160], [428, 160], [452, 272], [398, 276]], lg(c, 0, 160, 0, 276, [[0, '#3a424d'], [1, '#0e1116']]), '#05070a');
+      for (let i = 0; i < 5; i++) line(c, 384 + i * 4, 176 + i * 20, 438 + i * 4, 176 + i * 20, 1.2, 'rgba(255,255,255,.10)');
+      rr(c, 380, 262, 80, 12, 4, '#07090c');
+    }
+    if (R) { rr(c, 440, 86, 36, 10, 3, '#2a313c', '#05070a'); rr(c, 470, 80, 14, 20, 4, '#cfd8e6', '#05070a'); }
+    if (F) { glove(c, 232, 172, 0.12, 1.05); glove(c, 492, 222, -.1, 1.05); }
+    return { mx: 18, my: 127, sx: 322, sy: 56 };
   },
 
-  sniper(c) {
-    // culata thumbhole
-    poly(c, [[470, 104], [614, 118], [622, 214], [528, 208], [496, 160], [470, 156]], lg(c, 0, 100, 0, 214, [[0, '#46503c'], [1, '#161a12']]), '#06080b');
-    c.fillStyle = '#05070a'; c.beginPath(); c.ellipse(512, 168, 22, 30, .2, 0, 7); c.fill();
-    rr(c, 600, 112, 24, 100, 6, '#0b0d11');
-    // cargador
-    rr(c, 380, 150, 46, 60, 6, DARK(c, 150, 210), '#05070a');
-    // cañón largo + supresor
-    rr(c, 60, 124, 280, 12, 3, METAL(c, 124, 136), '#06080b');
-    rr(c, 8, 110, 140, 40, 10, lg(c, 0, 110, 0, 150, [[0, '#59647a'], [.4, '#2a313d'], [1, '#0b0d11']]), '#05070a');
-    for (let i = 0; i < 9; i++) line(c, 22 + i * 14, 113, 22 + i * 14, 147, 1.3, 'rgba(0,0,0,.55)');
-    rr(c, 8, 120, 6, 20, 3, '#000');
-    // bípode plegado
-    line(c, 160, 138, 112, 206, 6, '#1a1f27'); line(c, 176, 138, 128, 206, 6, '#1a1f27');
-    // receptor
-    rr(c, 290, 100, 190, 58, 8, METAL(c, 100, 158), '#06080b');
-    rr(c, 300, 106, 160, 4, 2, 'rgba(255,255,255,.35)');
-    rr(c, 304, 146, 150, 4, 2, '#ff3b3b'); glow(c, 380, 148, 80, 'rgba(255,60,60,.5)', .45);
-    // cerrojo
-    line(c, 426, 116, 452, 160, 6, '#cfd8e6'); c.fillStyle = '#e9eef7'; c.beginPath(); c.arc(455, 166, 10, 0, 7); c.fill();
-    // mira telescópica grande
-    rr(c, 214, 76, 30, 22, 4, '#0d1116'); rr(c, 392, 76, 30, 22, 4, '#0d1116');
-    rr(c, 150, 36, 320, 46, 20, lg(c, 0, 36, 0, 82, [[0, '#7c8aa0'], [.3, '#3d4655'], [1, '#0a0c10']]), '#05070a');
-    poly(c, [[150, 28], [118, 20], [118, 98], [150, 90]], lg(c, 0, 20, 0, 98, [[0, '#566176'], [1, '#0b0d11']]), '#05070a');
-    c.fillStyle = lg(c, 118, 30, 140, 90, [[0, '#ff6a6a'], [1, '#2b0a14']]); c.beginPath(); c.ellipse(124, 59, 9, 34, 0, 0, 7); c.fill();
-    glow(c, 124, 59, 44, 'rgba(255,90,90,.7)', .7);
-    rr(c, 296, 28, 26, 14, 4, '#161a21', '#05070a'); rr(c, 330, 40, 18, 44, 4, '#161a21');
-    rr(c, 470, 40, 22, 38, 8, '#0f1217', '#05070a');
-    glove(c, 232, 178, .12, 1.05);
-    glove(c, 500, 232, -.1, 1.05);
-    return { mx: 8, my: 130 };
+  sniper(c, L) {
+    const B = L === 'base', M = L === 'mag', R = L === 'rack', F = L === 'front';
+    if (B) {
+      poly(c, [[470, 104], [614, 118], [622, 214], [528, 208], [496, 160], [470, 156]], lg(c, 0, 100, 0, 214, [[0, '#46503c'], [1, '#161a12']]), '#06080b');
+      c.fillStyle = '#05070a'; c.beginPath(); c.ellipse(512, 168, 22, 30, .2, 0, 7); c.fill();
+      rr(c, 600, 112, 24, 100, 6, '#0b0d11');
+      rr(c, 60, 124, 280, 12, 3, METAL(c, 124, 136), '#06080b');
+      rr(c, 8, 110, 140, 40, 10, lg(c, 0, 110, 0, 150, [[0, '#59647a'], [.4, '#2a313d'], [1, '#0b0d11']]), '#05070a');
+      for (let i = 0; i < 9; i++) line(c, 22 + i * 14, 113, 22 + i * 14, 147, 1.3, 'rgba(0,0,0,.55)');
+      rr(c, 8, 120, 6, 20, 3, '#000');
+      line(c, 160, 138, 112, 206, 6, '#1a1f27'); line(c, 176, 138, 128, 206, 6, '#1a1f27');
+      rr(c, 290, 100, 190, 58, 8, METAL(c, 100, 158), '#06080b');
+      rr(c, 300, 106, 160, 4, 2, 'rgba(255,255,255,.35)');
+      rr(c, 304, 146, 150, 4, 2, '#ff3b3b'); glow(c, 380, 148, 80, 'rgba(255,60,60,.5)', .45);
+      rr(c, 378, 148, 50, 10, 3, '#020304');
+      rr(c, 214, 76, 30, 22, 4, '#0d1116'); rr(c, 392, 76, 30, 22, 4, '#0d1116');
+      rr(c, 150, 36, 320, 46, 20, lg(c, 0, 36, 0, 82, [[0, '#7c8aa0'], [.3, '#3d4655'], [1, '#0a0c10']]), '#05070a');
+      poly(c, [[150, 28], [118, 20], [118, 98], [150, 90]], lg(c, 0, 20, 0, 98, [[0, '#566176'], [1, '#0b0d11']]), '#05070a');
+      c.fillStyle = lg(c, 118, 30, 140, 90, [[0, '#ff6a6a'], [1, '#2b0a14']]); c.beginPath(); c.ellipse(124, 59, 9, 34, 0, 0, 7); c.fill();
+      glow(c, 124, 59, 44, 'rgba(255,90,90,.7)', .7);
+      rr(c, 296, 28, 26, 14, 4, '#161a21', '#05070a'); rr(c, 330, 40, 18, 44, 4, '#161a21');
+      rr(c, 470, 40, 22, 38, 8, '#0f1217', '#05070a');
+    }
+    if (M) { rr(c, 380, 150, 46, 60, 6, DARK(c, 150, 210), '#05070a'); rr(c, 386, 156, 34, 4, 2, 'rgba(255,255,255,.14)'); }
+    if (R) { line(c, 426, 116, 452, 160, 6, '#cfd8e6'); c.fillStyle = '#e9eef7'; c.beginPath(); c.arc(455, 166, 10, 0, 7); c.fill(); }
+    if (F) { glove(c, 232, 178, .12, 1.05); glove(c, 500, 232, -.1, 1.05); }
+    return { mx: 8, my: 130, sx: 300, sy: 56 };
   },
 
   staff(c) {
@@ -255,23 +253,38 @@ const ART = {
   },
 };
 
-/* Devuelve {cv, mx, my, w, h} ya renderizado a 2x */
-export function getArt(id) {
-  if (cache[id]) return cache[id];
-  const cv = document.createElement('canvas'); cv.width = ART_W * K; cv.height = ART_H * K;
-  const c = cv.getContext('2d'); c.scale(K, K);
-  c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 0;
-  const m = ART[id](c);
-  return (cache[id] = { cv, mx: m.mx, my: m.my, w: ART_W, h: ART_H, orb: !!m.orb });
+/* Cajas [x,y,ancho,alto] de cada capa animable, en coordenadas del arte */
+const LAYER_BOX = {
+  pistol: { mag: [340, 195, 110, 125], rack: [30, 66, 390, 84], front: [330, 170, 310, 210] },
+  rifle:  { mag: [360, 150, 110, 135], rack: [430, 74, 64, 34], front: [190, 130, 450, 250] },
+  sniper: { mag: [370, 142, 66, 76],   rack: [410, 100, 60, 80], front: [190, 140, 450, 240] },
+};
+export const RACK = { pistol: { dx: 46, dy: 0 }, rifle: { dx: 46, dy: 0 }, sniper: { dx: 40, dy: -12 } };
+
+function renderLayer(id, L, box) {
+  const [bx, by, bw, bh] = box || [0, 0, ART_W, ART_H];
+  const cv = document.createElement('canvas'); cv.width = Math.ceil(bw * K); cv.height = Math.ceil(bh * K);
+  const c = cv.getContext('2d'); c.scale(K, K); c.translate(-bx, -by);
+  const meta = ART[id](c, L);
+  return { cv, bx, by, bw, bh, meta };
 }
 
-/* Ícono pequeño para la rueda de armas */
+/* Devuelve el arte ya renderizado: base + capas (cargador, corredera, manos) para animar la recarga */
+export function getArt(id) {
+  if (cache[id]) return cache[id];
+  const base = renderLayer(id, 'base', null), m = base.meta, boxes = LAYER_BOX[id];
+  let layers = null;
+  if (boxes) { layers = {}; for (const k of ['mag', 'rack', 'front']) layers[k] = renderLayer(id, k, boxes[k]); }
+  return (cache[id] = { cv: base.cv, mx: m.mx, my: m.my, sx: m.sx ?? m.mx, sy: m.sy ?? m.my, w: ART_W, h: ART_H, orb: !!m.orb, layers });
+}
+
+/* Ícono pequeño para la rueda de armas (arma completa en reposo) */
 export function weaponIcon(id, size = 92) {
   const a = getArt(id);
   const cv = document.createElement('canvas'); cv.width = size; cv.height = Math.round(size * .66);
-  const c = cv.getContext('2d');
-  const sc = Math.min(cv.width / 560, cv.height / 260);
-  c.imageSmoothingQuality = 'high';
-  c.drawImage(a.cv, 0, 20 * K, 600 * K, 250 * K, 0, 0, 600 * sc, 250 * sc);
+  const c = cv.getContext('2d'), sc = Math.min(cv.width / 560, cv.height / 260);
+  c.imageSmoothingQuality = 'high'; c.translate(0, -20 * sc); c.scale(sc, sc);
+  c.drawImage(a.cv, 0, 0, ART_W, ART_H);
+  if (a.layers) for (const k of ['mag', 'rack', 'front']) { const l = a.layers[k]; c.drawImage(l.cv, l.bx, l.by, l.bw, l.bh); }
   return cv;
 }

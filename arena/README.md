@@ -23,7 +23,13 @@ También hay **MODO PRÁCTICA** con drones, para probar armas sin otro celular.
 | 5 | Maza del Trueno | Magia | Rayo en cadena, solo funciona de cerca |
 | 6 | Varita Glacial | Magia | Ráfaga rápida que congela 1 s (sin poder disparar) |
 
-Las armas mágicas usan mana que se recarga solo. Las de fuego usan cargador. Teclado para probar en computadora: `1-6` armas, `Espacio` disparar, `R` recargar, `Z` mira.
+Las armas mágicas usan mana que se recarga solo. Las de fuego usan cargador.
+
+**Recargar (botón ↻):** en las armas de fuego el cargador sale y cae, entra uno nuevo y se acciona la corredera o el cerrojo, todo animado por piezas y con su sonido. En las mágicas canalizas mana hacia el orbe durante 1.3 s. No puedes disparar mientras recargas.
+
+**Apuntar (botón MIRA):** el arma se centra, la cámara hace zoom, se oscurecen los bordes y la dispersión baja un 65%. Cambiar de arma, recargar o morir te saca de la mira. El sniper usa mira telescópica de 2.6x.
+
+Teclado para probar en computadora: `1-6` armas, `Espacio` disparar, `R` recargar, `Z` mira.
 
 ## Cómo funciona por dentro
 

@@ -47,8 +47,11 @@ const SFX = {
   thunder(t){ for (let i = 0; i < 6; i++) noise(t + i * .018, .08, { type: 'highpass', f0: 2500 + Math.random() * 3000, f1: 800, vol: .55 });
               tone(t, 120, 30, .7, { type: 'sawtooth', vol: .5 }); noise(t + .05, 1.1, { f0: 700, f1: 60, vol: .8 }); },
   ice(t)    { tone(t, 1800, 2600, .12, { type: 'triangle', vol: .3 }); tone(t + .03, 2400, 3400, .18, { type: 'sine', vol: .22 }); noise(t, .14, { type: 'highpass', f0: 5000, f1: 3000, vol: .35 }); },
-  reload(t) { noise(t, .05, { type: 'bandpass', f0: 2500, f1: 1500, vol: .5 }); tone(t, 700, 300, .05, { type: 'square', vol: .12 });
-              noise(t + .55, .06, { type: 'bandpass', f0: 1800, f1: 900, vol: .6 }); tone(t + .55, 300, 120, .08, { type: 'square', vol: .18 }); },
+  magout(t) { noise(t, .05, { type: 'bandpass', f0: 2200, f1: 1200, vol: .5 }); tone(t, 520, 180, .09, { type: 'square', vol: .14 }); noise(t + .22, .12, { f0: 900, f1: 200, vol: .35 }); },
+  magin(t)  { noise(t, .07, { type: 'bandpass', f0: 1800, f1: 900, vol: .7 }); tone(t, 320, 110, .1, { type: 'square', vol: .22 }); tone(t + .04, 1400, 900, .05, { type: 'square', vol: .08 }); },
+  rack(t)   { noise(t, .09, { type: 'bandpass', f0: 1500, f1: 3500, vol: .6 }); tone(t, 260, 420, .06, { type: 'square', vol: .12 });
+              noise(t + .13, .07, { type: 'bandpass', f0: 3500, f1: 1200, vol: .7 }); tone(t + .13, 520, 180, .08, { type: 'square', vol: .2 }); },
+  charge(t) { tone(t, 180, 1100, 1.25, { type: 'sawtooth', vol: .12 }); tone(t, 360, 2200, 1.25, { type: 'sine', vol: .12 }); noise(t, 1.2, { type: 'bandpass', f0: 600, f1: 5000, q: 2, vol: .3 }); tone(t + 1.25, 1500, 1500, .22, { type: 'triangle', vol: .3 }); },
   empty(t)  { tone(t, 900, 500, .04, { type: 'square', vol: .12 }); noise(t, .03, { type: 'bandpass', f0: 3000, f1: 2000, vol: .3 }); },
   hit(t)    { tone(t, 1500, 1500, .07, { type: 'square', vol: .22 }); },
   head(t)   { tone(t, 1900, 1900, .09, { type: 'square', vol: .25 }); tone(t + .06, 2800, 2800, .22, { type: 'sine', vol: .3 }); },
