@@ -82,13 +82,13 @@
     const nz = A.hz + A.fz + 0.09, nose = new T.Mesh(ng, dark); nose.scale.set(0.07, 0.052, 0.046); nose.position.fromArray(at(0, A.hy - 0.05, nz)); nose.castShadow = true; h.add(nose); this.nose = nose; if (!gold) { nose.material = phys(0x1b1213, 0.36, 0.7); nose.material.bumpMap = noseBump(); nose.material.bumpScale = 0.0035; }
     if (!gold) [-1, 1].forEach(function (x) { const n = ball(new T.MeshBasicMaterial({ color: 0x050303 }), 0.017, 0.013, 0.012, x * 0.034, 0, 0); n.position.fromArray(at(x * 0.034, A.hy - 0.06, nz + 0.037)); n.rotation.z = x * 0.5; h.add(n); });
     /* eyes */
-    this.eyes = []; const R = 0.114, skin = this.geoColor(r0, [0.168, A.hy + 0.15, A.hz + 0.27]), line = gold || phys(0x000000, 0.45, 0.4); if (!gold) { lidCol.copy(skin).multiplyScalar(0.8); line.color.copy(skin).multiplyScalar(0.16).lerp(new T.Color(0x0c0504), 0.6); }
+    this.eyes = []; this.lids = null; const R = 0.114, skin = this.geoColor(r0, [0.168, A.hy + 0.15, A.hz + 0.27]), line = gold || phys(0x000000, 0.45, 0.4); if (!gold) { lidCol.copy(skin).multiplyScalar(0.8); line.color.copy(skin).multiplyScalar(0.16).lerp(new T.Color(0x0c0504), 0.6); }
     [-1, 1].forEach(function (x) {
       const e = new T.Group(); e.position.fromArray(at(x * 0.168, A.hy + 0.022, A.hz + 0.196)); e.rotation.y = x * 0.24; h.add(e);
       const bm = gold || new T.MeshPhysicalMaterial({ map: irisTex(k.eye), roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.0 });
       const bl = new T.Mesh(SPH, bm); bl.scale.setScalar(R); e.add(bl);
       if (!gold) { const w = new T.MeshBasicMaterial({ color: 0xffffff }); const c1 = ball(w, 0.025, 0.029, 0.006, -x * 0.008 + 0.03, 0.043, R * 0.905); c1.rotation.x = -0.35; e.add(c1); e.add(ball(new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 }), 0.011, 0.011, 0.004, -0.03, -0.04, R * 0.91)); }
-      const lm = gold || new T.MeshStandardMaterial({ color: lidCol, roughness: 0.9, side: T.DoubleSide });
+      const lm = gold || new T.MeshStandardMaterial({ color: lidCol, roughness: 0.9, side: T.DoubleSide }); if (!gold) (self.lids = self.lids || []).push([lm, lidCol.clone()]);
       const mk = function (up) { const g = new T.Group(), d = new T.Mesh(new T.SphereGeometry(R * 1.03, 32, 12, 0, TAU, 0, Math.PI / 2), lm); if (!up) d.rotation.x = Math.PI; g.add(d); const r = new T.Mesh(new T.TorusGeometry(R * 1.024, up ? 0.0062 : 0.0036, 8, 48), line); r.rotation.x = Math.PI / 2; g.add(r); e.add(g); return g; };
       if (!gold) { const up = e.children[e.children.length - 1]; void up; }
       self.eyes.push({ g: e, ball: bl, up: mk(true), lo: mk(false), side: x });
@@ -306,7 +306,7 @@
     }
     for (const k in this.tick) this.tick[k](this.t, dt);
     if (this.wings) { const f = sin(this.t * 9) * 0.35 + 0.35; this.wings.forEach(function (w) { w.rotation.z = w.userData.side * f; }); }
-    const U = this.U; U.uTime.value = this.t; U.uWet.value += (this.wetT - U.uWet.value) * min(1, dt * 3); U.uGlow.value += (this.glow - U.uGlow.value) * min(1, dt * 7);
+    const U = this.U; U.uTime.value = this.t; U.uWet.value += (this.wetT - U.uWet.value) * min(1, dt * 3); if (this.lids) { const wk = 1 - U.uWet.value * 0.5; this.lids.forEach(function (q) { q[0].color.copy(q[1]).multiplyScalar(wk); }); } U.uGlow.value += (this.glow - U.uGlow.value) * min(1, dt * 7);
     const T4 = U.uTouch.value; if ((this.touchHold -= dt) < 0) { T4.w *= Math.exp(-dt * 2.6); U.uStroke.value.multiplyScalar(Math.exp(-dt * 2.2)); }
     v4.copy(this.prevVel).multiplyScalar(-0.13); v4.applyAxisAngle(v2.set(0, 1, 0), -this.yaw - D.spin); v4.clampLength(0, 0.7); U.uWind.value.lerp(v4, min(1, dt * 8)); this.updateContact();
   };

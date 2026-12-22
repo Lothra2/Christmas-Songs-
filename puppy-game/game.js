@@ -158,7 +158,7 @@
   /* the 3D places. The camera sits on a small rig: it follows the dog and turns a little when you drag */
   const worlds = window.Worlds(scene), fx = window.FX(scene, camera), rig = { x: 0, z: 0, yaw: 0, want: 0 };
   /* how close the camera comes, per activity: [distance, height of the look] */
-  const SHOT = { living: [0.94, 0.62], kitchen: [0.8, 0.52], bath: [0.7, 0.72], salon: [0.76, 0.7], park: [1.04, 0.62], bedroom: [0.86, 0.56] };
+  const SHOT = { living: [0.94, 0.62], kitchen: [0.8, 0.56], bath: [0.78, 0.9], salon: [0.76, 0.7], park: [1.04, 0.62], bedroom: [0.86, 0.56] };
   let near = 1, nearNow = 1, shakeT = 0, free = null;
   function placeCam(dt) {
     if (free) { free(dt || 0); return; }
@@ -337,7 +337,7 @@
     clearTimers(); seq = false; sleeping = false; free = null; if (home) home.stop(); life.closeShop(true); if (studioOn) closeStudio(true);
     ['bowl', 'tub', 'bed', 'podium', 'ball', 'frisbee', 'bone'].forEach(function (k) { props[k].visible = false; });
     while (props.foodSlot.children.length) props.foodSlot.remove(props.foodSlot.children[0]);
-    bubbles.forEach(function (b) { scene.remove(b.m); }); bubbles.length = 0; fx.clear(); if (decor) decor.visible = false;
+    bubbles.forEach(function (b) { scene.remove(b.m); }); bubbles.length = 0; parts.forEach(function (p) { scene.remove(p.s); p.s.material.dispose(); }); parts.length = 0; fx.clear(); if (decor) decor.visible = false;
     statues.forEach(function (x) { x.dog.dispose(); scene.remove(x.g); }); statues = [];
     scene.add(props.ball); scene.add(props.frisbee); scene.add(props.bone); props.ball.userData.fly = props.frisbee.userData.fly = null; ptr = null;
     tricking = false; if (dog) { dog.root.visible = true; dog.move = null; dog.floorY = 0; dog.root.position.set(0, 0, 0); dog.setHold('idle'); dog.play('idle', 0); dog.face(0.45); dog.autoIdle = true; dog.lookX = dog.lookY = 0; }
@@ -518,7 +518,7 @@
       dog.faceTo(bp.x, bp.z); near = SHOT.kitchen[0] * 0.8;
       for (let i = 0; i < N; i++) after(0.2 + i * BITE, function () {
         bowlW = 0.35; const k = 1 - (i + 1) / N; wet === 1 ? sfx.lap() : sfx.munch();
-        if (id === 'kibble') for (let j = Math.floor(bits.length * k); j < bits.length; j++) bits[bits.length - 1 - j] && (bits[j].visible = false); else if (wet === 1) { model.position.y = -0.035 * (1 - k); model.scale.setScalar(0.72 + 0.28 * k); } else model.scale.set(0.35 + 0.65 * k, 0.3 + 0.7 * k, 0.35 + 0.65 * k);
+        if (id === 'kibble') for (let j = Math.floor(bits.length * k); j < bits.length; j++) bits[j].visible = false; else if (wet === 1) { model.position.y = -0.035 * (1 - k); model.scale.setScalar(0.72 + 0.28 * k); } else model.scale.set(0.35 + 0.65 * k, 0.3 + 0.7 * k, 0.35 + 0.65 * k);
         const m = dog.point('mouth', tmpV); m.y = Math.max(0.3, m.y); if (wet) { for (let j = 0; j < 7; j++) { const a = Math.random() * TAU; f.milk || id === 'melon' ? 0 : fx.spray({ x: bp.x + Math.cos(a) * 0.15, y: 0.3, z: bp.z + Math.sin(a) * 0.15 }, Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5, 1.9, 0.016); } if (Math.random() < 0.5) fx.puddle(bp.x + (Math.random() - 0.5) * 1.1, bp.z + 0.2 + Math.random() * 0.4, 0.3); }
         if (wet !== 1 || f.milk) fx.crumbs(m, 9, { colors: f.c, v: 1.5, up: 2.3, s: 0.02, dz: 0.4 }); if (f.like === 'cream' && i === 3) spawn(TEX.star, m.x, m.y + 0.3, m.z + 0.2, { size: 0.3 });
       });
@@ -579,7 +579,7 @@
   function useTool(dt) {
     for (const k in lv) lv[k] = 0; let spraying = false;
     if (ptr && mode === 'game' && !seq && !sleeping && !studioOn && !home.active() && !life.shopOpen() && performance.now() - ptr.t > 60) {
-      setRay({ clientX: ptr.x, clientY: ptr.y }); const hit = ray.intersectObjects(dog.hits, false)[0]; dog.point('body', bodyP); const d = cur(), g = dog.growth, speed = ptr.sp = (ptr.sp || 0) * Math.exp(-dt * 9), f = clamp(speed / 420, 0, 1);
+      setRay({ clientX: ptr.x, clientY: ptr.y }); const hit = ray.intersectObjects(dog.hits, false)[0]; dog.point('body', bodyP); const d = cur(), g = dog.growth, speed = ptr.sp || 0, f = clamp(speed / 340, 0, 1); ptr.sp = speed * Math.exp(-dt * 7);
       if (hit) hp.copy(hit.point); else { const tt = bodyP.clone().sub(ray.ray.origin).dot(ray.ray.direction); ray.ray.at(tt, hp); }
       const near1 = hit || (ptr.onDog && hp.distanceTo(bodyP) < 1.1 * g); vel3.set(ptr.vx || 0, -(ptr.vy || 0), 0).multiplyScalar(0.003); nrm.copy(hp).sub(bodyP); nrm.y *= 0.7; nrm.z += 0.55; nrm.normalize(); const isHead = hp.y > bodyP.y + 0.34 * g;
       if (near1) { guide.rest(); idleT = 0; }
@@ -590,14 +590,14 @@
       }
       if (tool === 'soap' && near1 && bath.stage === 0) {
         fx.tool.show('soap', hp, nrm, vel3); lv.l_soap = 0.25 + 0.75 * f;
-        if (f > 0.05) { fx.foam.rub(hp, dt * (0.5 + 2.6 * f), 0.34 * g); fx.foam.tub = Math.min(1, fx.foam.tub + dt * 0.11 * f); dog.touch(hp, 0.7, vel3); dog.setWet(0.35); dog.react(isHead ? 'squint' : 'lean', isHead ? 1 : clamp((hp.x - bodyP.x) * 2, -1, 1), 0.3); if (hp.y < bodyP.y) dog.react('kick', 0.8, 0.2);
+        if (f > 0.05) { fx.foam.rub(hp, dt * (0.8 + 5 * f), 0.46 * g); fx.foam.tub = Math.min(1, fx.foam.tub + dt * 0.11 * f); dog.touch(hp, 0.7, vel3); dog.setWet(0.35); dog.react(isHead ? 'squint' : 'lean', isHead ? 1 : clamp((hp.x - bodyP.x) * 2, -1, 1), 0.3); if (hp.y < bodyP.y) dog.react('kick', 0.8, 0.2);
           if (Math.random() < dt * 15 * f) fx.bubble({ x: hp.x, y: hp.y, z: hp.z + 0.15 }); if (Math.random() < dt * 9 * f) fx.fleck(hp, [vel3.x * 0.9 + (Math.random() - 0.5), 0.6 + Math.random(), 0.5 + Math.random() * 0.8]); if (Math.random() < dt * 4) fx.ripple((Math.random() - 0.5) * 1.2, (Math.random() - 0.5) * 0.9, 0.5); if (Math.random() < dt * 2 * f) sfx.bub(); }
-        bath.soap = clamp(fx.foam.cover / 0.6, 0, 1); d.stats.clean = Math.max(d.stats.clean, Math.min(60, d.stats.clean + dt * 7 * f)); dog.setDirt(clamp((1 - bath.soap) * (70 - d.stats.clean) / 50, 0, 1));
+        bath.soap = clamp(fx.foam.cover / 0.5, 0, 1); d.stats.clean = Math.max(d.stats.clean, Math.min(60, d.stats.clean + dt * 7 * f)); dog.setDirt(clamp((1 - bath.soap) * (70 - d.stats.clean) / 50, 0, 1));
         if (bath.soap >= 1) { fx.foam.fill(1); bath.stage = 1; nextStep('shower', 1); if (Math.random() < 0.6) after(1.1, function () { if (state.room !== 'bath' || seq) return; sfx.sneeze(); dog.play('sneeze', 1.0); after(0.55, function () { const m = dog.point('mouth', tmpV); for (let i = 0; i < 12; i++) fx.fleck(m, [(Math.random() - 0.5) * 1.6, Math.random() * 1.2, 1.4 + Math.random() * 1.6]); for (let i = 0; i < 6; i++) fx.bubble(m); }); }); }
       } else if (tool === 'soap' && near1) { fx.tool.show('soap', hp, nrm, vel3); lv.l_soap = 0.3 * f; if (bath.stage === 1) fx.foam.rub(hp, dt * f, 0.3); }
       if (tool === 'shower' && state.room === 'bath') {
         spraying = true; const dx = hp.x - bodyP.x, dy = hp.y - bodyP.y, r = Math.hypot(dx, dy); if (r > 1.5) { hp.x = bodyP.x + dx / r * 1.5; hp.y = bodyP.y + dy / r * 1.5; } hp.y = Math.max(0.35, hp.y); fx.shower.hold(hp, hp.x > bodyP.x - 0.1 ? 0.55 : -0.55); lv.l_shower = 0.9; wetTry += dt;
-        if (Math.random() < dt * 9) fx.puff({ x: hp.x + (Math.random() - 0.5) * 0.5, y: hp.y + 0.1, z: hp.z + 0.2 }, { v: [(Math.random() - 0.5) * 0.3, 0.55, 0.1], s: 0.26, grow: 2.2, a: 0.2, life: 1.8 }); if (Math.random() < dt * 0.5) fx.lens(1);
+        if (Math.random() < dt * 9) fx.puff({ x: hp.x + (Math.random() - 0.5) * 0.5, y: hp.y + 0.1, z: hp.z + 0.2 }, { v: [(Math.random() - 0.5) * 0.3, 0.55, 0.1], s: 0.34, grow: 2.4, a: 0.5, life: 1.8, lift: 0.4 }); if (Math.random() < dt * 0.5) fx.lens(1);
         if (near1) {
           fx.foam.rinse(hp, dt * 1.75, 0.4 * g); dog.setWet(1); dog.setDirt(clamp((70 - d.stats.clean) / 60, 0, 1)); dog.touch(hp, 0.8, vel3.set(0, -1, 0)); if (isHead) { dog.react('squint', 1, 0.3); dog.react('ears', -0.5, 0.3); dog.react('nod', 0.6, 0.2); } else if (Math.random() < dt * 0.8) dog.react('shiver', 0.7, 0.4); if (Math.random() < dt * 0.35) { dog.react('snap', 1, 0.8); sfx.lap(); }
           d.stats.clean = Math.max(d.stats.clean, Math.min(bath.stage ? 90 : 45, d.stats.clean + dt * 14)); if (Math.random() < dt * 5) fx.puddle((Math.random() - 0.5) * 3.2, 0.9 + Math.random() * 0.5, 0.2);
@@ -632,17 +632,17 @@
   }
 
   /* ============ the air of every place: steam, bubbles, dust in the light, snow, petals ============ */
-  const airT = {}; function every(k, s, dt) { airT[k] = (airT[k] === undefined ? Math.random() * s : airT[k]) - dt; if (airT[k] > 0) return false; airT[k] = s * (0.6 + Math.random() * 0.8); return true; }
+  let foggy = false; const airT = {}; function every(k, s, dt) { airT[k] = (airT[k] === undefined ? Math.random() * s : airT[k]) - dt; if (airT[k] > 0) return false; airT[k] = s * (0.6 + Math.random() * 0.8); return true; }
   const WARM = new T.Color(0xfff2dc), R1 = function (a, b) { return a + Math.random() * (b - a); };
   function ambient(dt) {
-    const q = fx.q, x = rig.x, z = rig.z; if (adv.active()) return;
+    const q = fx.q || 1, x = rig.x, z = rig.z, fog = mode === 'game' && bgNow === 'bath' && !adv.active(); if (fog !== foggy) { foggy = fog; $('#lens').classList.toggle('fog', fog); } if (adv.active()) return;
     if (bgNow === 'bath') {
       const hot = bath.stage || bath.soap > 0.1 || tool === 'shower' && ptr ? 1 : 0.55;
-      if (every('steam', 0.17 / hot / q, dt)) fx.puff({ x: R1(-1.0, 1.0), y: 0.5, z: R1(-0.7, 0.5) }, { v: [R1(-0.08, 0.08), R1(0.3, 0.6), 0.03], s: R1(0.28, 0.5), grow: 2.3, a: 0.17, life: R1(2.6, 4), lift: 0.05 });
-      if (every('mist', 0.8 / q, dt)) fx.puff({ x: R1(-2.6, 2.6), y: R1(0.2, 1.3), z: R1(-1.6, -0.9) }, { v: [R1(-0.12, 0.12), 0.1, 0], s: 0.8, grow: 1.6, a: 0.13, life: 5 }); if (every('bub', 0.65, dt)) fx.bubble({ x: R1(-1, 1), y: 0.5, z: R1(-0.4, 0.6) }, R1(0.02, 0.06), [R1(-0.15, 0.15), R1(0.25, 0.5), 0]); if (every('rip', 0.5, dt)) fx.ripple(R1(-0.8, 0.8), R1(-0.5, 0.6), 0.35); if (every('drip', 5, dt) && !ptr) { sfx.drip(); fx.ripple(R1(-0.7, 0.7), 0.4, 0.9); }
+      if (every('steam', 0.13 / hot / q, dt)) fx.puff({ x: R1(-1.0, 1.0), y: 0.5, z: R1(-0.7, 0.6) }, { v: [R1(-0.1, 0.1), R1(0.4, 0.8), 0.03], s: R1(0.4, 0.75), grow: 2.1, a: 0.6 + hot * 0.2, life: R1(2.4, 3.8), lift: 0.55, drag: 1.1 });
+      if (every('mist', 0.8 / q, dt)) fx.puff({ x: R1(-2.6, 2.6), y: R1(0.2, 1.3), z: R1(-1.6, -0.9) }, { v: [R1(-0.12, 0.12), 0.1, 0], s: 1.0, grow: 1.6, a: 0.36, life: 5, lift: 0.12 }); if (every('bub', 0.65, dt)) fx.bubble({ x: R1(-1, 1), y: 0.5, z: R1(-0.4, 0.6) }, R1(0.02, 0.06), [R1(-0.15, 0.15), R1(0.25, 0.5), 0]); if (every('rip', 0.5, dt)) fx.ripple(R1(-0.8, 0.8), R1(-0.5, 0.6), 0.35); if (every('drip', 5, dt) && !ptr) { sfx.drip(); fx.ripple(R1(-0.7, 0.7), 0.4, 0.9); }
     } else if (bgNow === 'kitchen') {
-      const p = potAt(); if (p && every('pot', 0.2 / q, dt)) fx.puff(p, { v: [R1(-0.06, 0.06), R1(0.35, 0.6), 0], s: 0.16, grow: 3, a: 0.24, life: R1(1.6, 2.6), c: WARM });
-      if (falling === null && props.foodSlot.children.length && every('hot', 0.16, dt)) fx.puff({ x: props.bowl.position.x + R1(-0.1, 0.1), y: 0.45, z: props.bowl.position.z }, { v: [0, 0.4, 0], s: 0.1, grow: 2.2, a: 0.26, life: 1 });
+      const p = potAt(); if (p && every('pot', 0.2 / q, dt)) fx.puff(p, { v: [R1(-0.06, 0.06), R1(0.35, 0.6), 0], s: 0.2, grow: 3, a: 0.55, life: R1(1.6, 2.6), lift: 0.5, c: WARM });
+      if (falling === null && props.foodSlot.children.length && every('hot', 0.16, dt)) fx.puff({ x: props.bowl.position.x + R1(-0.1, 0.1), y: 0.45, z: props.bowl.position.z }, { v: [0, 0.4, 0], s: 0.13, grow: 2.4, a: 0.5, life: 1.2, lift: 0.4 });
     } else if (bgNow === 'park' || bgNow === 'beach' || bgNow === 'camp') {
       if (XMAS && bgNow === 'park') { if (every('snow', 0.075 / q, dt)) spawn(Math.random() < 0.25 ? TEX.snow : TEX.spark, x + R1(-4.5, 4.5), R1(2.6, 3.8), z + R1(-3, 2), { vx: R1(-0.2, 0.1), vy: -R1(0.45, 0.8), life: 6, size: R1(0.05, 0.13), wob: 1.4, floor: 0.03 }); }
       else if (bgNow === 'park' && every('petal', 0.7, dt)) spawn(Math.random() < 0.5 ? TEX.leaf : TEX.dot, x + 4, R1(1.2, 3), z + R1(-2, 1), { vx: -R1(0.5, 0.9), vy: -0.2, life: 6, size: R1(0.07, 0.14), wob: 2, color: Math.random() < 0.5 ? 0xffc4dc : 0xffffff, floor: 0.03 });
@@ -798,7 +798,7 @@
   let stTab = 'magic';
   function L2(a) { return store.lang === 'es' ? a[0] : a[1]; }
   function studio(look, onDone) {
-    const box = $('#studio'), body = h('div', { class: 'stbody' }); box.textContent = ''; box.hidden = false; $('#hud').classList.add('dim'); if (mode === 'adopt') $('#adopt').hidden = true; const was = [camLook, near]; let timer = 0; sideView(true); studioOn = true; guide.hide();
+    const box = $('#studio'), body = h('div', { class: 'body scroll stbody' }); box.textContent = ''; box.hidden = false; $('#hud').classList.add('dim'); if (mode === 'adopt') $('#adopt').hidden = true; const was = [camLook, near]; let timer = 0; sideView(true); studioOn = true; guide.hide();
     const apply = function (soon) { clearTimeout(timer); timer = setTimeout(function () { dog.setLook(Object.assign({}, look)); if (!dog.busy()) dog.play(pick(['tilt', 'shake', 'happy']), 0.84); burst(TEX.star, dog.point('body', tmpV), 6, { size: 0.25 }); }, soon ? 0 : 140); };
     const sw = function (key, list, label) { const r = h('div', { class: 'swatches' }); list.forEach(function (c) { r.append(h('button', { class: look[key] === c ? 'on' : '', type: 'button', 'aria-label': c, style: 'background:' + c, on: { click: function () { look[key] = c; sfx.tap(); apply(true); draw(); } } })); }); body.append(h('h3', { text: label }), r); };
     const chips = function (key, label) { const r = h('div', { class: 'chips' }); OPT[key].forEach(function (o) { r.append(h('button', { class: look[key] === o ? 'on' : '', text: L2(o === 'long' ? longN[key] : ON[o]), on: { click: function () { look[key] = o; sfx.tap(); apply(true); draw(); } } })); }); body.append(h('h3', { text: label }), r); };
