@@ -47,6 +47,13 @@ Galería de tiro para niños, aparte del juego de grandes. Botón **MODO KIDS** 
 - Al cerrar la ronda da de 1 a 3 estrellas. Siempre da al menos una.
 - Dos niveles: **FÁCIL** (4 rondas, globos grandes y lentos, de uno en uno) y **RÁPIDO** (5 rondas, más veloces y de a dos). Guarda el récord de cada nivel en el celular.
 - Si un globo queda fuera de la pantalla, una flecha del color del globo te dice hacia dónde girar.
+- **Arsenal de 4 armas**, se cambian con la barra de íconos y se recuerda la última que usaste:
+  - **Lanzaburbujas:** el clásico, burbujas de una en una.
+  - **Varita Estelar:** lanza estrellas con destello y chispas.
+  - **Lanzacorazones:** dispara corazones en ráfaga mientras dejas el dedo en la pantalla.
+  - **Cañón Arcoíris:** tiro lento y potente que revienta todos los globos cerca de la mira.
+- **Botón MIRA:** el arma sube al centro con su propia pose de apuntar, la cámara hace zoom y se oscurecen los bordes.
+- Las armas tienen peso: se quedan atrás cuando giras y te alcanzan, patean con rebote al disparar, sueltan un destello en la boca y cada una tiene su mira, su proyectil y su sonido.
 - Sin sensor de movimiento se puede jugar arrastrando el dedo para mirar.
 
 Es un juego original del género de galería de tiro. No copia personajes ni arte de ningún juego existente.
@@ -125,7 +132,7 @@ arena/
   js/orient.js      orientación del celular
   assets/zombies/   arte IA de zombis (<personaje>_0, _1 y _atk)
   js/kids.js        modo kids (Caza Globos), juego aparte
-  assets/kids/      lanzaburbujas del modo kids
+  assets/kids/      armas del modo kids (<arma>_hip y <arma>_ads)
   assets/gore/      texturas de sangre y pedazos (reventón, charco, trozos, salpicaduras de pantalla)
   assets/sfx/       grabaciones de zombis y gore en un solo archivo
   js/net.js         PeerJS (y modo local de pruebas)

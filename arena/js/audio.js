@@ -89,6 +89,9 @@ const SFX = {
   cap(t)     { [523, 659, 784, 1046, 1318].forEach((f, i) => tone(t + i * .1, f, f, .35, { type: 'triangle', vol: .35 })); },
   // modo kids
   kshot(t)   { tone(t, 420, 980, .09, { type: 'sine', vol: .35 }); tone(t + .03, 900, 1500, .06, { type: 'sine', vol: .15 }); },
+  kwand(t)   { [1318, 1760, 2349].forEach((f, i) => tone(t + i * .035, f, f * 1.02, .16, { type: 'triangle', vol: .2 })); noise(t, .08, { type: 'highpass', f0: 7000, f1: 4000, vol: .12 }); },
+  kheart(t)  { tone(t, 700, 1050, .06, { type: 'sine', vol: .28 }); tone(t + .02, 1400, 1250, .05, { type: 'triangle', vol: .1 }); },
+  krainbow(t){ noise(t, .3, { type: 'bandpass', f0: 500, f1: 4000, q: 1.2, vol: .5 }); tone(t, 110, 60, .25, { type: 'sine', vol: .7 }); [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => tone(t + i * .03, f, f, .2, { type: 'triangle', vol: .2 })); },
   kup(t)     { tone(t, 300, 620, .22, { type: 'sine', vol: .18 }); },
   kpop(t)    { noise(t, .05, { type: 'highpass', f0: 2500, f1: 900, vol: .9 }); tone(t, 950, 180, .09, { type: 'triangle', vol: .5 }); tone(t + .06, 1320, 1320, .12, { type: 'sine', vol: .22 }); },
   kding(t)   { tone(t, 1046, 1046, .14, { type: 'triangle', vol: .3 }); tone(t + .09, 1568, 1568, .22, { type: 'triangle', vol: .3 }); },

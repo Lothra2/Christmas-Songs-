@@ -25,25 +25,42 @@ const TYPES = {
   pinata:  { pts: 10, r: 7.4, v: 6,  hp: 3 },
 };
 
-const blaster = new Image(); let blasterAsked = false;
-const MUZ = [.07, .2];                       // boca del lanzaburbujas dentro de la imagen (fracción de ancho y alto)
+/* Arsenal. muz = boca del arma dentro de la imagen de cadera (fracción). am = boca en la imagen apuntando. ax = punto de esa imagen que va al centro de la pantalla. */
+export const KW = [
+  { id: 'blaster', name: 'LANZABURBUJAS',  col: '#7fd8ff', rate: .23, rec: .7,  proj: 'bubble', sfx: 'kshot',    muz: [.07, .2],  am: [.5, .06], ax: .5 },
+  { id: 'wand',    name: 'VARITA ESTELAR', col: '#ffd23b', rate: .3,  rec: .5,  proj: 'star',   sfx: 'kwand',    muz: [.2, .2],   am: [.5, .16],  ax: .5 },
+  { id: 'hearts',  name: 'LANZACORAZONES', col: '#ff5d8f', rate: .11, rec: .32, proj: 'heart',  sfx: 'kheart',   muz: [.05, .17], am: [.5, .06], ax: .5, auto: true },
+  { id: 'rainbow', name: 'CAÑÓN ARCOÍRIS', col: '#c77dff', rate: .8,  rec: 1.5, proj: 'beam',   sfx: 'krainbow', muz: [.12, .25], am: [.5, .06], ax: .5, splash: true },
+];
+const RAIN = ['#ff4d6d', '#ff9f1c', '#ffd23b', '#3ddc97', '#3a86ff', '#9b5de5'];
+const art = {}; let artAsked = false;
+const ready = i => i && i.complete && i.naturalWidth > 0;
+function loadArt() {
+  if (artAsked) return; artAsked = true;
+  const mk = n => { const i = new Image(); i.decoding = 'async'; i.src = `assets/kids/${n}.webp`; return i; };
+  for (const w of KW) art[w.id] = { hip: mk(w.id + '_hip'), ads: mk(w.id + '_ads') };
+}
 
 export class KidsGame {
   constructor(root, cb = {}) {
     this.root = root; this.cb = cb; this.cv = root.querySelector('canvas'); this.ctx = this.cv.getContext('2d'); this.video = root.querySelector('video');
-    this.card = root.querySelector('.kids-card'); this.pill = root.querySelector('.kids-pill');
+    this.card = root.querySelector('.kids-card'); this.pill = root.querySelector('.kids-pill'); this.bar = root.querySelector('.kids-bar'); this.aimBtn = root.querySelector('.kids-aim');
+    this.wi = clamp(+(localStorage.getItem('aa_kids_w') || 0), 0, KW.length - 1) || 0;
+    this.bar.innerHTML = KW.map((w, i) => `<button data-i="${i}" style="--c:${w.col}" aria-label="${w.name}"><img src="assets/kids/${w.id}_hip.webp" alt=""></button>`).join('');
+    this.bar.querySelectorAll('button').forEach(b => b.addEventListener('click', () => this.pickWeapon(+b.dataset.i)));
+    this.aimBtn.addEventListener('click', () => { this.adsT = this.adsT ? 0 : 1; this.aimBtn.classList.toggle('on', !!this.adsT); sfx('scope'); });
     this.running = false; this.parts = []; this.targets = [];
     addEventListener('resize', () => this.running && this.resize());
     const cv = this.cv;
-    cv.addEventListener('pointerdown', e => { e.preventDefault(); const live = sensorLive(); this.pd = { x: e.clientX, y: e.clientY, moved: false, live }; if (live) this.fire(); });
+    cv.addEventListener('pointerdown', e => { e.preventDefault(); const live = sensorLive(); this.pd = { x: e.clientX, y: e.clientY, moved: false, live }; if (live) { this.holding = true; this.fire(); } });
     cv.addEventListener('pointermove', e => {
       const p = this.pd; if (!p || p.live) return;
       const dx = e.clientX - p.x, dy = e.clientY - p.y; if (!p.moved && Math.hypot(dx, dy) < 9) return;
       p.moved = true; p.x = e.clientX; p.y = e.clientY; const k = 62 / Math.max(this.W, this.H); lookBy(-dx * k, dy * k);
     });
-    const up = () => { const p = this.pd; this.pd = null; if (p && !p.live && !p.moved) this.fire(); };
-    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { this.pd = null; });
-    addEventListener('keydown', e => { if (this.running && (e.code === 'Space' || e.key === 'Enter')) this.fire(); });
+    const up = () => { const p = this.pd; this.pd = null; this.holding = false; if (p && !p.live && !p.moved) this.fire(); };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { this.pd = null; this.holding = false; });
+    addEventListener('keydown', e => { if (!this.running) return; if (e.code === 'Space' || e.key === 'Enter') this.fire(); else if (e.key >= '1' && e.key <= '4') this.pickWeapon(+e.key - 1); else if (e.key === 'z') this.aimBtn.click(); });
     this.pill.addEventListener('click', () => { askOrientPermission(); });
   }
   resize() {
@@ -52,13 +69,20 @@ export class KidsGame {
   }
   /* Abre la pantalla con la tarjeta para elegir nivel */
   open() {
-    if (!blasterAsked) { blasterAsked = true; blaster.decoding = 'async'; blaster.src = 'assets/kids/blaster.webp'; }
+    loadArt();
     this.root.classList.add('active'); this.resize(); startOrient();
-    this.running = true; this.phase = 'intro'; this.targets = []; this.parts = []; this.score = 0; this.t = 0; this.kick = 0; this.lockK = 0; this.bannerT = 0; this.t0 = performance.now(); this.baseYaw = orient.yaw;
+    this.running = true; this.phase = 'intro'; this.targets = []; this.parts = []; this.score = 0; this.t = 0; this.kick = 0; this.rcp = 0; this.rcv = 0; this.adsT = 0; this.ads = 0; this.swap = 0; this.sway = { x: 0, y: 0 }; this.lastO = null; this.flash = 0; this.shake = 0; this.holding = false; this.zoom = 1; this.lockK = 0;
+    this.aimBtn.classList.remove('on'); this.paintBar(); this.bannerT = 0; this.t0 = performance.now(); this.baseYaw = orient.yaw;
     this.showCard('intro');
     this.last = performance.now(); cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(t => this.frame(t));
   }
-  close() { this.running = false; cancelAnimationFrame(this.raf); clearTimeout(this.tm); this.root.classList.remove('active'); this.card.classList.remove('show'); }
+  get w() { return KW[this.wi]; }
+  paintBar() { [...this.bar.children].forEach((b, i) => b.classList.toggle('sel', i === this.wi)); }
+  pickWeapon(i) {
+    if (i === this.wi || !KW[i]) return; this.wi = i; this.swap = 1; this.paintBar(); sfx('swap'); try { localStorage.setItem('aa_kids_w', i); } catch (e) {}
+    if (this.phase === 'play' || this.phase === 'roundend') this.text(this.W / 2, this.H * .78, KW[i].name, KW[i].col, 24);
+  }
+  close() { this.video.style.transform = ''; this.running = false; cancelAnimationFrame(this.raf); clearTimeout(this.tm); this.root.classList.remove('active'); this.card.classList.remove('show'); }
   showCard(kind) {
     const c = this.card, best = l => +(localStorage.getItem('aa_kids_best_' + l) || 0);
     if (kind === 'intro') {
@@ -105,10 +129,10 @@ export class KidsGame {
     const half = Math.atan(Math.tan(32 * D) * vw / Math.max(vw, vh)); return (vw * s / 2) / Math.tan(half);
   }
   proj(b, e) {
-    const rel = wrap(b - (orient.yaw - this.baseYaw)), er = e - orient.pitch, f = this.f, front = Math.abs(rel) < 80 && Math.abs(er) < 80;
+    const rel = wrap(b - (orient.yaw - this.baseYaw)), er = e - orient.pitch, f = this.f * this.zoom, front = Math.abs(rel) < 80 && Math.abs(er) < 80;
     return { x: this.W / 2 + Math.tan(clamp(rel, -80, 80) * D) * f, y: this.H / 2 - Math.tan(clamp(er, -80, 80) * D) * f, rel, er, front };
   }
-  scr(o) { const q = this.pos(o), p = this.proj(q.b, q.e); p.r = Math.tan(o.r * D) * this.f; p.vis = p.front && p.x > -p.r && p.x < this.W + p.r && p.y > -p.r * 1.3 && p.y < this.H + p.r * 1.3; return p; }
+  scr(o) { const q = this.pos(o), p = this.proj(q.b, q.e); p.r = Math.tan(o.r * D) * this.f * this.zoom; p.vis = p.front && p.x > -p.r && p.x < this.W + p.r && p.y > -p.r * 1.3 && p.y < this.H + p.r * 1.3; return p; }
   /* Globo bajo la mira (con ayuda para apuntar) */
   aimed() {
     let best = null, bd = 1e9; const cx = this.W / 2, cy = this.H / 2;
@@ -117,14 +141,22 @@ export class KidsGame {
   }
   fire() {
     if (!this.running || this.phase === 'intro' || this.phase === 'end') return;
-    const now = performance.now(); if (now < (this.nextShot || 0)) return; this.nextShot = now + 230;
-    this.kick = 1; sfx('kshot'); buzz(10);
-    const m = this.muz || { x: this.W * .7, y: this.H * .8 }, hit = this.phase === 'play' ? this.aimed() : null;
-    const tx = hit ? hit.p.x : this.W / 2, ty = hit ? hit.p.y : this.H / 2;
-    this.parts.push({ k: 'bubble', x0: m.x, y0: m.y, x1: tx, y1: ty, p: 0, life: 1, r: rnd(9, 13) });
-    for (let i = 0; i < 4; i++) this.parts.push({ k: 'bub', x: m.x + rnd(-8, 8), y: m.y + rnd(-8, 8), vx: rnd(-60, 20), vy: rnd(-120, -30), r: rnd(3, 7), life: rnd(.4, .8), max: .8 });
-    if (hit) this.hit(hit.o, hit.p); else if (this.phase === 'play') { this.streak = 0; this.tm2 = setTimeout(() => this.puff(tx, ty), 90); }
+    const w = this.w, now = performance.now(); if (now < (this.nextShot || 0) || this.swap > .4) return; this.nextShot = now + w.rate * 1000;
+    this.kick = 1; this.rcv += w.rec * 26; this.flash = 1; sfx(w.sfx); buzz(w.splash ? 35 : 10);
+    const m = this.muz || { x: this.W * .7, y: this.H * .8 }, play = this.phase === 'play', cx = this.W / 2, cy = this.H / 2;
+    let hits = [];
+    if (play && w.splash) {                                     // el arcoíris revienta todo lo que esté cerca de la mira
+      const R = Math.min(this.W, this.H) * .2;
+      for (const o of this.targets) { if (o.dead) continue; const p = this.scr(o); if (p.front && Math.hypot(p.x - cx, p.y - cy) < p.r + R) hits.push({ o, p }); }
+    } else if (play) { const h = this.aimed(); if (h) hits = [h]; }
+    const tx = hits.length ? hits[0].p.x : cx, ty = hits.length ? hits[0].p.y : cy;
+    if (w.proj === 'beam') { this.parts.push({ k: 'beam', x0: m.x, y0: m.y, x1: cx, y1: cy, life: .26, max: .26 }); this.parts.push({ k: 'ring', x: cx, y: cy, r: 20, vr: 900, life: .3, max: .3, col: '#ffffff' }); this.shake = .25; for (let i = 0; i < 14; i++) this.shape(cx, cy, 'star', pick(RAIN), 380); }
+    else { const sp = w.auto ? 16 : 0; this.parts.push({ k: 'proj', sh: w.proj, x0: m.x, y0: m.y, x1: tx + rnd(-sp, sp), y1: ty + rnd(-sp, sp), p: 0, life: 1, r: rnd(10, 14), rot: rnd(0, TAU), col: w.col }); }
+    for (let i = 0; i < (w.splash ? 10 : 4); i++) { if (w.proj === 'bubble') this.parts.push({ k: 'bub', x: m.x + rnd(-8, 8), y: m.y + rnd(-8, 8), vx: rnd(-60, 20), vy: rnd(-120, -30), r: rnd(3, 7), life: rnd(.4, .8), max: .8 }); else this.shape(m.x, m.y, w.proj === 'heart' ? 'heart' : 'star', w.splash ? pick(RAIN) : w.col, 190, .6); }
+    if (hits.length) { for (const h of hits) this.hit(h.o, h.p); if (hits.length > 1) this.text(cx, cy - 60, '¡' + hits.length + ' DE UN TIRO!', '#ffe08a', 28); }
+    else if (play) { this.streak = 0; if (w.proj !== 'beam') this.tm2 = setTimeout(() => this.puff(tx, ty), 90); }
   }
+  shape(x, y, sh, col, speed, life = 1) { const a = rnd(0, TAU), s = rnd(.25, 1) * speed; this.parts.push({ k: 'shape', sh, x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 90, rot: rnd(0, TAU), vr: rnd(-8, 8), w: rnd(6, 12), life: rnd(.5, 1) * life, max: life, col }); }
   puff(x, y) { for (let i = 0; i < 6; i++) { const a = rnd(0, TAU); this.parts.push({ k: 'bub', x, y, vx: Math.cos(a) * rnd(40, 110), vy: Math.sin(a) * rnd(40, 110), r: rnd(2, 5), life: .35, max: .35 }); } }
   hit(o, p) {
     o.hp--; o.hit = 1;
@@ -134,7 +166,8 @@ export class KidsGame {
     if (this.streak > 0 && this.streak % 5 === 0) { pts += 2; this.text(this.W / 2, this.H * .3, '¡' + this.streak + ' SEGUIDOS!  +2', '#ffe08a', 30); sfx('kstar', .12); }
     this.score += pts; this.scoreK = 1;
     sfx(big ? 'kpinata' : star ? 'kstar' : 'kpop'); buzz(big ? [30, 30, 60] : 22);
-    this.confetti(p.x, p.y, big ? 70 : star ? 40 : 24, p.r, big);
+    this.confetti(p.x, p.y, big ? 70 : star ? 40 : 24, p.r, big); if (big) this.shake = .35;
+    { const w = this.w, sh = w.proj === 'heart' ? 'heart' : w.proj === 'bubble' ? null : 'star'; if (sh) for (let i = 0; i < 9; i++) this.shape(p.x, p.y, sh, w.splash ? pick(RAIN) : w.col, 330); }
     this.parts.push({ k: 'ring', x: p.x, y: p.y, r: p.r * .5, vr: p.r * 5, life: .32, max: .32, col: big || star ? '#ffe08a' : o.col[1] });
     if (!big && !star) for (let i = 0; i < 6; i++) { const a = rnd(0, TAU), s = rnd(120, 300); this.parts.push({ k: 'shred', x: p.x, y: p.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, rot: rnd(0, TAU), vr: rnd(-12, 12), w: p.r * rnd(.25, .5), life: rnd(.5, .9), max: .9, col: o.col[0] }); }
     this.text(p.x, p.y - p.r * .4, '+' + pts, big || star ? '#ffe08a' : '#ffffff', big ? 46 : star ? 38 : 30);
@@ -152,6 +185,14 @@ export class KidsGame {
   }
   update(dt) {
     this.f = this.focal(); this.kick = Math.max(0, this.kick - dt * 7); this.scoreK = Math.max(0, (this.scoreK || 0) - dt * 3);
+    for (let i = 0, h = dt / 2; i < 2; i++) { this.rcv += (-300 * this.rcp - 24 * this.rcv) * h; this.rcp += this.rcv * h; }         // retroceso con rebote
+    this.ads += (this.adsT - this.ads) * Math.min(1, dt * 10); this.adsE = this.ads * this.ads * (3 - 2 * this.ads); this.zoom = 1 + .55 * this.adsE;
+    this.video.style.transform = this.zoom > 1.003 ? `scale(${this.zoom.toFixed(3)})` : '';
+    this.swap = Math.max(0, this.swap - dt * 3.6); this.flash = Math.max(0, this.flash - dt * 11); this.shake = Math.max(0, this.shake - dt);
+    // el arma se queda atrás cuando giras y luego alcanza: peso
+    { const o = this.lastO || { y: orient.yaw, p: orient.pitch }, vy = dt > 0 ? wrap(orient.yaw - o.y) / dt : 0, vp = dt > 0 ? (orient.pitch - o.p) / dt : 0; this.lastO = { y: orient.yaw, p: orient.pitch };
+      const tx = clamp(-vy * 1.1, -70, 70), ty = clamp(vp * 1.0, -50, 50), k = Math.min(1, dt * 8); this.sway.x += (tx - this.sway.x) * k; this.sway.y += (ty - this.sway.y) * k; }
+    if (this.holding && this.w.auto) this.fire();
     const need = performance.now() - this.t0 > 2500 && !sensorLive() && this.phase !== 'intro' && this.phase !== 'end'; if (need !== this._pill) { this._pill = need; this.pill.classList.toggle('show', need); }
     if (this.bn) { this.bn.t -= dt; if (this.bn.t <= 0) this.bn = null; }
     if (this.phase === 'play') {
@@ -170,8 +211,8 @@ export class KidsGame {
     const a = this.phase === 'play' ? this.aimed() : null; this.lockK += ((a ? 1 : 0) - this.lockK) * Math.min(1, dt * 14);
     for (const q of this.parts) {
       q.life -= dt;
-      if (q.k === 'bubble') { q.p += dt / .1; if (q.p >= 1) q.life = 0; }
-      else if (q.k === 'conf' || q.k === 'candy' || q.k === 'shred') { q.vy += 620 * dt; q.vx *= 1 - dt * 1.4; q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt; }
+      if (q.k === 'proj') { q.p += dt / .11; q.rot += dt * 9; if (q.p >= 1) q.life = 0; }
+      else if (q.k === 'conf' || q.k === 'candy' || q.k === 'shred' || q.k === 'shape') { q.vy += 620 * dt; q.vx *= 1 - dt * 1.4; q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt; }
       else if (q.k === 'bub') { q.vy -= 60 * dt; q.x += q.vx * dt; q.y += q.vy * dt; }
       else if (q.k === 'ring') q.r += q.vr * dt;
       else if (q.k === 'text') q.y -= 46 * dt;
@@ -195,12 +236,15 @@ export class KidsGame {
   /* ---------- Dibujo ---------- */
   draw() {
     const c = this.ctx, W = this.W, H = this.H; c.clearRect(0, 0, W, H); c.lineCap = 'round'; c.lineJoin = 'round';
+    c.save(); if (this.shake > 0) c.translate(rnd(-1, 1) * this.shake * 22, rnd(-1, 1) * this.shake * 22);
+    if (this.adsE > .02) { const g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .34, W / 2, H / 2, Math.max(W, H) * .72); g.addColorStop(0, 'rgba(30,10,60,0)'); g.addColorStop(1, `rgba(30,10,60,${(.5 * this.adsE).toFixed(3)})`); c.fillStyle = g; c.fillRect(0, 0, W, H); }
     const list = this.targets.map(o => ({ o, p: this.scr(o) })).sort((a, b) => b.o.r - a.o.r);
     for (const { o, p } of list) { if (p.vis) this.drawTarget(c, o, p); else this.arrow(c, p, o); }
     this.drawParts(c, false);
     this.drawBlaster(c);
     this.drawParts(c, true);
     this.drawCross(c);
+    c.restore();
     this.drawHud(c);
   }
   drawTarget(c, o, p) {
@@ -261,22 +305,45 @@ export class KidsGame {
     c.beginPath(); c.moveTo(s, 0); c.lineTo(-s * .6, -s * .8); c.lineTo(-s * .25, 0); c.lineTo(-s * .6, s * .8); c.closePath(); c.stroke(); c.fill(); c.restore();
   }
   drawBlaster(c) {
-    const W = this.W, H = this.H, k = this.kick, land = W > H, ok = blaster.complete && blaster.naturalWidth > 0;
-    const sway = Math.sin(this.t * 1.6) * 3, ih = land ? H * .52 : H * .32, iw = ok ? ih * blaster.naturalWidth / blaster.naturalHeight : ih * 1.2;
-    const x0 = W - iw * (land ? .97 : .88), y0 = H - ih * .97;
-    c.save(); c.translate(W + k * 14, H + k * 20 + sway); c.rotate(-k * .07); c.scale(1 + k * .04, 1 + k * .04); c.translate(-W, -H);
-    if (ok) c.drawImage(blaster, x0, y0, iw, ih);
-    else {                                     // respaldo dibujado: un lanzaburbujas sencillo
-      c.translate(x0 + iw * .15, y0 + ih * .25); c.rotate(.5); c.fillStyle = '#ff7b00'; c.beginPath(); c.roundRect(0, 0, iw * .7, ih * .22, ih * .08); c.fill();
-      c.fillStyle = '#2ec4b6'; c.beginPath(); c.roundRect(iw * .36, ih * .16, ih * .16, ih * .5, ih * .06); c.fill(); c.fillStyle = 'rgba(180,240,255,.8)'; c.beginPath(); c.arc(iw * .3, -ih * .04, ih * .13, 0, TAU); c.fill();
+    const W = this.W, H = this.H, w = this.w, a = art[w.id] || {}, hip = ready(a.hip) ? a.hip : null, ads = ready(a.ads) ? a.ads : null, land = W > H, e = this.adsE;
+    const rc = clamp(this.rcp, -.3, 2), t = this.t, calm = 1 - .75 * e;
+    const ox = (this.sway.x + Math.sin(t * 1.5) * 3) * calm + rc * 16, oy = (this.sway.y + Math.cos(t * 1.1) * 4) * calm + rc * 24 + this.swap * this.swap * H * .7;
+    const rot = -rc * .1 + this.sway.x * .0016 * calm - this.swap * .5;
+    c.save(); c.translate(W + ox, H + oy); c.rotate(rot); c.scale(1 + rc * .04, 1 + rc * .04); c.translate(-W, -H); c.imageSmoothingQuality = 'high';
+    // cadera: abajo a la derecha. Al apuntar se desliza hacia el centro y da paso a la pose de mira.
+    const ih = land ? H * .52 : H * .32, iw = hip ? ih * hip.naturalWidth / hip.naturalHeight : ih * 1.2;
+    const hx0 = W - iw * (land ? .97 : .88), hy0 = H - ih * .97;
+    const ah = land ? H * .47 : H * .31, aw = ads ? ah * ads.naturalWidth / ads.naturalHeight : 0, ax0 = W / 2 - aw * w.ax, ay0 = H - ah * .98;
+    const tgx = ads ? W / 2 - iw * .45 : W / 2 - iw * .2, tgy = ads ? H - ih * .9 : H - ih * 1.02;       // hacia dónde va la pose de cadera al apuntar
+    const hx = hx0 + (tgx - hx0) * e, hy = hy0 + (tgy - hy0) * e, aH = ads ? 1 - sm(.3, .7, e) : 1, aA = ads ? sm(.3, .7, e) : 0;
+    if (hip && aH > .01) { c.globalAlpha = aH; c.drawImage(hip, hx, hy, iw, ih); }
+    else if (!hip) { c.fillStyle = w.col; c.beginPath(); c.roundRect(hx + iw * .1, hy + ih * .3, iw * .7, ih * .25, ih * .1); c.fill(); }
+    if (ads && aA > .01) { c.globalAlpha = aA; c.drawImage(ads, ax0 + (hx0 - tgx) * (1 - e) * .5, ay0 + (1 - e) * H * .12, aw, ah); }
+    c.globalAlpha = 1;
+    const q = ads ? sm(.3, .7, e) : 0, mx = (hx + iw * w.muz[0]) * (1 - q) + (ax0 + aw * w.am[0]) * q, my = (hy + ih * w.muz[1]) * (1 - q) + (ay0 + ah * w.am[1]) * q;
+    if (this.flash > 0) {                       // destello en la boca del arma
+      const f = this.flash, r = (w.splash ? 90 : 46) * (.6 + f * .6); c.globalCompositeOperation = 'lighter';
+      const g = c.createRadialGradient(mx, my, 0, mx, my, r); g.addColorStop(0, `rgba(255,255,255,${(.9 * f).toFixed(3)})`); g.addColorStop(.35, w.col + 'cc'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      c.globalAlpha = f; c.fillStyle = g; c.beginPath(); c.arc(mx, my, r, 0, TAU); c.fill();
+      c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); for (let i = 0; i < 4; i++) { const an = i * Math.PI / 4 + t; c.moveTo(mx - Math.cos(an) * r * .9, my - Math.sin(an) * r * .9); c.lineTo(mx + Math.cos(an) * r * .9, my + Math.sin(an) * r * .9); } c.stroke();
+      c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     }
     c.restore();
-    this.muz = { x: x0 + iw * MUZ[0] + k * 10, y: y0 + ih * MUZ[1] + k * 12 + sway };
+    this.muz = { x: mx + ox, y: my + oy };
   }
+  heartPath(c, r) { c.beginPath(); c.moveTo(0, r * .9); c.bezierCurveTo(-r * 1.5, -r * .2, -r * .7, -r * 1.2, 0, -r * .4); c.bezierCurveTo(r * .7, -r * 1.2, r * 1.5, -r * .2, 0, r * .9); c.closePath(); }
+  starPath(c, r) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * TAU / 10, k = i % 2 ? r * .45 : r; c.lineTo(Math.cos(a) * k, Math.sin(a) * k); } c.closePath(); }
   drawParts(c, over) {
     for (const q of this.parts) {
       const a = clamp(q.life / (q.max || 1), 0, 1);
-      if (q.k === 'bubble') { if (over) continue; const e = q.p, x = q.x0 + (q.x1 - q.x0) * e, y = q.y0 + (q.y1 - q.y0) * e, r = q.r * (1 - e * .45); this.bub(c, x, y, r, 1); }
+      if (q.k === 'proj') { if (over) continue; const e = q.p, x = q.x0 + (q.x1 - q.x0) * e, y = q.y0 + (q.y1 - q.y0) * e, r = q.r * (1 - e * .45);
+        if (q.sh === 'bubble') this.bub(c, x, y, r, 1);
+        else { c.save(); c.translate(x, y); c.rotate(q.sh === 'star' ? q.rot : 0); c.shadowColor = q.col; c.shadowBlur = 16; c.fillStyle = q.sh === 'star' ? '#fff6c2' : q.col; if (q.sh === 'star') this.starPath(c, r * 1.3); else this.heartPath(c, r * 1.1); c.fill(); c.lineWidth = 2; c.strokeStyle = '#fff'; c.stroke(); c.restore(); } }
+      else if (q.k === 'beam') { if (over) continue; const n = RAIN.length, dx = q.x1 - q.x0, dy = q.y1 - q.y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, wd = 7 * (.4 + a);
+        c.save(); c.globalAlpha = Math.min(1, a * 2); c.lineCap = 'round';
+        for (let i = 0; i < n; i++) { const o0 = (i - (n - 1) / 2) * wd * 1.6, o1 = (i - (n - 1) / 2) * wd * .5; c.strokeStyle = RAIN[i]; c.lineWidth = wd * 1.7; c.beginPath(); c.moveTo(q.x0 + nx * o0, q.y0 + ny * o0); c.lineTo(q.x1 + nx * o1, q.y1 + ny * o1); c.stroke(); }
+        c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(255,255,255,${(.6 * a).toFixed(3)})`; c.lineWidth = wd * 2.5; c.beginPath(); c.moveTo(q.x0, q.y0); c.lineTo(q.x1, q.y1); c.stroke(); c.restore(); }
+      else if (q.k === 'shape') { if (over) continue; c.save(); c.globalAlpha = Math.min(1, a * 2.5); c.translate(q.x, q.y); c.rotate(q.rot); c.fillStyle = q.col; if (q.sh === 'heart') this.heartPath(c, q.w); else this.starPath(c, q.w); c.fill(); c.restore(); }
       else if (q.k === 'bub') { if (!over) continue; this.bub(c, q.x, q.y, q.r, a); }
       else if (over) continue;
       else if (q.k === 'conf') { c.save(); c.globalAlpha = Math.min(1, a * 2.5); c.translate(q.x, q.y); c.rotate(q.rot); c.scale(1, Math.cos(q.rot * 1.7)); c.fillStyle = q.col; c.fillRect(-q.w / 2, -q.w * .3, q.w, q.w * .6); c.restore(); }
@@ -295,10 +362,12 @@ export class KidsGame {
   }
   drawCross(c) {
     if (this.phase === 'intro' || this.phase === 'end') return;
-    const x = this.W / 2, y = this.H / 2, k = this.lockK, r = 22 + k * 8 + Math.sin(this.t * 6) * k * 2 + this.kick * 6;
-    c.save(); c.lineWidth = 7; c.strokeStyle = 'rgba(30,20,70,.55)'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke();
-    c.lineWidth = 4; c.strokeStyle = k > .5 ? '#7dff9b' : '#ffffff'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke();
-    c.fillStyle = k > .5 ? '#7dff9b' : '#ffd23b'; c.beginPath(); c.arc(x, y, 4.5, 0, TAU); c.fill(); c.restore();
+    const x = this.W / 2, y = this.H / 2, k = this.lockK, w = this.w, r = (22 + k * 8 + Math.sin(this.t * 6) * k * 2 + this.kick * 7) * (1 - .2 * this.adsE), col = k > .5 ? '#7dff9b' : '#ffffff';
+    c.save(); c.translate(x, y);
+    const ring = (lw, st) => { c.lineWidth = lw; c.strokeStyle = st; if (w.proj === 'heart') { this.heartPath(c, r * .95); c.stroke(); } else if (w.proj === 'star') { c.save(); c.rotate(this.t * .6); this.starPath(c, r * 1.2); c.stroke(); c.restore(); }
+      else if (w.proj === 'beam') { for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(0, 0, r * 1.25, this.t + i * TAU / 3, this.t + i * TAU / 3 + 1.5); c.stroke(); } } else { c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke(); } };
+    ring(7, 'rgba(30,20,70,.55)'); ring(4, k > .5 ? col : w.proj === 'bubble' ? '#ffffff' : w.col);
+    c.fillStyle = k > .5 ? '#7dff9b' : '#ffd23b'; c.beginPath(); c.arc(0, 0, 4.5, 0, TAU); c.fill(); c.restore();
   }
   pillBox(c, x, y, w, h, col) { c.fillStyle = col; c.beginPath(); c.roundRect(x, y, w, h, h / 2); c.fill(); }
   drawHud(c) {
