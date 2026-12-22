@@ -160,8 +160,11 @@ function goreBuild(z, R, v, layers, low) {
       G.pieces.push({ sx: i * cw * 1.5, sy: j * ch * 1.5, sw: cw * 1.5, sh: ch * 1.5, w: cw * 1.5 / uh, h: ch * 1.5 / uh, x: px, y: py, vx: dx * sp * .42, vy: legs ? rnd(0, .35) : dy * sp + rnd(.5, 1.7) * (.35 + py * .8), rot: 0, vr: legs ? rnd(-2.5, 2.5) : rnd(-10, 10), s: .85, vs: legs ? 0 : rnd(-.15, .3), gy: rnd(-.11, .09), b: 0, rest: false });
     }
   }
-  const nd = (low ? 26 : 80) * (big ? 1.3 : 1), nc = (low ? 7 : 14) + (big ? 4 : 0);
-  G.rot = rnd(0, TAU); G.rot2 = rnd(0, TAU); G.prot = rnd(0, TAU);
+  const nd = (low ? 12 : 30) * (big ? 1.3 : 1), nc = (low ? 7 : 14) + (big ? 4 : 0);
+  G.prot = rnd(0, TAU);
+  // salpicones cortos en varios puntos del cuerpo, uno tras otro, y chorros que salen en arco
+  G.spurts = []; for (let i = 0; i < (low ? 2 : 4); i++) G.spurts.push({ x: i ? rnd(-.14, .14) : 0, y: i ? cy0 + rnd(-.3, .14) : cy0, rot: rnd(0, TAU), d: i * .07, s: i ? rnd(.6, .9) : 1.1 });
+  G.jets = []; for (let i = 0; i < (low ? 2 : 3); i++) { const side = i % 2 ? 1 : -1; G.jets.push({ x: rnd(-.06, .06), y: cy0 + rnd(-.12, .1), ang: Math.PI / 2 - side * rnd(.35, 1.1), pow: rnd(1.5, 2.4), w: rnd(4, 8), ph: rnd(0, TAU), acc: 0, rate: low ? 34 : 70 }); }
   for (let i = 0; i < nd; i++) {                                    // chorros y gotas de sangre
     const an = rnd(0, TAU), up = head ? 1.6 : 1, sp = Math.pow(Math.random(), .7) * rnd(.6, 2.6);
     G.drops.push({ x: cx0 + rnd(-.05, .05), y: cy0 + rnd(-.12, .1), vx: Math.cos(an) * sp * .6, vy: Math.sin(an) * sp * .7 + rnd(.4, 2) * up, r: rnd(.003, .009), gy: rnd(-.07, .07), rest: false, c: i % 4 });
@@ -174,6 +177,12 @@ function goreBuild(z, R, v, layers, low) {
 }
 function goreStep(G, dt) {
   G.t += dt;
+  if (G.t < .75 && G.jets) for (const j of G.jets) {             // cada chorro pulsa y pierde fuerza
+    const k = 1 - G.t / .75, pulse = .55 + .45 * Math.abs(Math.sin(G.t * 16 + j.ph));
+    j.acc += j.rate * dt * (.4 + k);
+    while (j.acc >= 1 && G.drops.length < 260) { j.acc--; const a = j.ang + Math.sin(G.t * j.w + j.ph) * .22 + rnd(-.07, .07), sp = j.pow * pulse * (.45 + .55 * k) * rnd(.85, 1.1);
+      G.drops.push({ x: j.x, y: j.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: rnd(.004, .009), gy: rnd(-.1, .08), rest: false, c: Math.random() < .3 ? 0 : 1 }); }
+  }
   const fall = (p, bounce) => {
     if (p.rest) return;
     p.vy -= GRAV * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.vr) p.rot += p.vr * dt; if (p.vs) p.s = clamp(p.s + p.vs * dt, .6, 1.45);
@@ -192,11 +201,11 @@ function goreDraw(c, z, R, flip, low) {
   const G = z.gore; if (!G) return;
   const U = R.h, fx = R.feet.x, fy = R.feet.y, t = z.dying, A = 1 - sm(GORE_LIFE - .8, GORE_LIFE, t), flat = clamp(EYE / Math.max(1, z.dd) * .42, .14, .5);
   const X = x => fx + x * U * flip, Y = y => fy - y * U, big = z.ty === 'brute';
-  const far = clamp(c.canvas.height / (g_dpr || 1) * .5 / U, 1, 1.9);     // de lejos el zombi se ve chico: el reventón se agranda para que se note
+  const far = clamp(c.canvas.height / (g_dpr || 1) * .4 / U, 1, 1.3);     // de lejos el zombi se ve chico: el reventón se agranda para que se note
   const dark = clamp(amb.k * 1.15, .72, 1);                      // en un cuarto oscuro la sangre también se apaga
   c.save();
   // charco que crece bajo los restos
-  { const k = sm(.1, 1.2, t), rx = U * (big ? .62 : .5) * k * Math.min(far, 1.4);
+  { const k = sm(.1, 1.2, t), rx = U * (big ? .4 : .3) * k;
     if (rx > 1) { c.save(); c.translate(fx, fy + U * .012); c.scale(1, flat); c.rotate(G.prot); c.globalAlpha = A * dark;
       if (ready(gfx.pool)) c.drawImage(gfx.pool, -rx, -rx, rx * 2, rx * 2); else { c.fillStyle = 'rgb(84,4,8)'; c.beginPath(); c.arc(0, 0, rx * .8, 0, TAU); c.fill(); }
       c.restore(); } }
@@ -227,16 +236,16 @@ function goreDraw(c, z, R, flip, low) {
   }
   // el reventón: dos capas de sangre que se abren desde el centro y una nube roja
   const mx = X(G.cx), my = Y(G.cy);
-  if (t < 1.5) { const k = t / 1.5, r = U * far * (.25 + k * (big ? 1.2 : .95));
+  if (t < .9) { const k = t / .9, r = U * far * (.14 + k * (big ? .6 : .46));
     const mg = c.createRadialGradient(mx, my, 0, mx, my, r), al = (1 - k) * (1 - k);
-    mg.addColorStop(0, `rgba(150,8,16,${(.9 * al).toFixed(3)})`); mg.addColorStop(.5, `rgba(125,6,12,${(.55 * al).toFixed(3)})`); mg.addColorStop(1, 'rgba(90,0,6,0)');
+    mg.addColorStop(0, `rgba(150,8,16,${(.7 * al).toFixed(3)})`); mg.addColorStop(.5, `rgba(125,6,12,${(.35 * al).toFixed(3)})`); mg.addColorStop(1, 'rgba(90,0,6,0)');
     c.fillStyle = mg; c.beginPath(); c.arc(mx, my, r, 0, TAU); c.fill(); }
-  if (ready(gfx.burst)) for (let i = 0; i < (low ? 1 : 2); i++) {
-    const tt = t - i * .09, D1 = i ? 1.25 : .95; if (tt <= 0 || tt >= D1) continue;
-    const k = tt / D1, e = 1 - Math.pow(1 - k, 3), r = U * far * (big ? .95 : .78) * (i ? 1.25 : 1) * (.35 + e * .9) * (G.head ? .85 : 1);
-    c.save(); c.translate(mx, my + k * k * U * .22); c.rotate(i ? G.rot2 : G.rot); c.globalAlpha = dark * (1 - sm(.55, 1, k)); c.drawImage(gfx.burst, -r, -r, r * 2, r * 2); c.restore();
+  if (ready(gfx.burst)) for (const sp of G.spurts) {
+    const tt = t - sp.d, D1 = .42; if (tt <= 0 || tt >= D1) continue;
+    const k = tt / D1, e = 1 - Math.pow(1 - k, 3), r = U * far * (big ? .42 : .32) * sp.s * (.3 + e * .8);
+    c.save(); c.translate(X(sp.x), Y(sp.y) + k * k * U * .1); c.rotate(sp.rot); c.globalAlpha = dark * (1 - sm(.45, 1, k)); c.drawImage(gfx.burst, -r, -r, r * 2, r * 2); c.restore();
   }
-  if (t < .1 && !low) { c.globalCompositeOperation = 'lighter'; const fg = c.createRadialGradient(mx, my, 0, mx, my, U * .45); fg.addColorStop(0, `rgba(255,170,150,${(.7 * (1 - t / .1)).toFixed(3)})`); fg.addColorStop(1, 'rgba(255,40,30,0)'); c.fillStyle = fg; c.beginPath(); c.arc(mx, my, U * .45, 0, TAU); c.fill(); c.globalCompositeOperation = 'source-over'; }
+  if (t < .1 && !low) { c.globalCompositeOperation = 'lighter'; const fg = c.createRadialGradient(mx, my, 0, mx, my, U * .3); fg.addColorStop(0, `rgba(255,170,150,${(.6 * (1 - t / .1)).toFixed(3)})`); fg.addColorStop(1, 'rgba(255,40,30,0)'); c.fillStyle = fg; c.beginPath(); c.arc(mx, my, U * .3, 0, TAU); c.fill(); c.globalCompositeOperation = 'source-over'; }
   c.restore();
 }
 

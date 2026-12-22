@@ -32,10 +32,24 @@ Cómo se dibujan (`js/zombies.js`):
 - Toman la luz del cuarto: se oscurecen y se tiñen según lo que ve la cámara, y se velan con la distancia.
 - Salen del piso con polvo, se sacuden con cada tiro, caen al morir y salpican sangre en la pantalla cuando te alcanzan.
 - Gruñen con sonido estéreo desde el lado donde están. Con audífonos sabes de dónde vienen. El bruto se oye pisar. Las voces son grabaciones reales, no sintetizador.
-- Al morir revientan: el cuerpo se parte en pedazos que salen volando, rebotan y quedan en el piso sobre un charco, con trozos de carne y hueso, chorros de sangre y un reventón húmedo en el audio. Si estaba cerca, te salpica la pantalla y tiembla la cámara. El tiro a la cabeza le vuela la parte de arriba y las piernas se desploman.
+- Al morir revientan: el cuerpo se parte en pedazos que salen volando, rebotan y quedan en el piso sobre un charco chico, con trozos de carne y hueso, salpicones cortos y chorros de sangre que salen en arco, más un reventón húmedo en el audio. Si estaba cerca, tiembla la cámara. El tiro a la cabeza le vuela la parte de arriba y las piernas se desploman.
 - Si el celular no aguanta el dibujo completo, pasa solo a un modo liviano sin luz ni franjas. Están anclados al mundo con el giroscopio, así que tienes que girar para encontrarlos. Cada oleada trae más. Cada 3 oleadas el equipo gana una vida extra (máximo 3).
 
 **Base para revivir (opción de la sala):** al morir tienes que ir físicamente al QR de tu base para volver.
+
+## Modo Kids · Caza Globos
+
+Galería de tiro para niños, aparte del juego de grandes. Botón **MODO KIDS** en el menú. Un solo celular, sin sala ni IA.
+
+- Los globos suben flotando por el cuarto. Giras con el celular para ponerles la mira y tocas cualquier parte de la pantalla para lanzar burbujas.
+- Sin daño, sin vidas y sin cronómetro. Burbujas infinitas y ayuda para apuntar.
+- Cada ronda trae globos normales (1 punto), globos chiquitos (2), una estrella dorada que cruza volando (5) y una piñata al final que aguanta 3 burbujas (10).
+- Al cerrar la ronda da de 1 a 3 estrellas. Siempre da al menos una.
+- Dos niveles: **FÁCIL** (4 rondas, globos grandes y lentos, de uno en uno) y **RÁPIDO** (5 rondas, más veloces y de a dos). Guarda el récord de cada nivel en el celular.
+- Si un globo queda fuera de la pantalla, una flecha del color del globo te dice hacia dónde girar.
+- Sin sensor de movimiento se puede jugar arrastrando el dedo para mirar.
+
+Es un juego original del género de galería de tiro. No copia personajes ni arte de ningún juego existente.
 
 ## Granada aturdidora
 
@@ -81,6 +95,8 @@ Las armas mágicas usan mana que se recarga solo. Las de fuego usan cargador.
 
 Teclado para probar en computadora: `1-6` armas, `Espacio` disparar, `R` recargar, `Z` mira, `X` zoom, `G` granada, flechas para girar.
 
+**Retroceso:** cada disparo le da un golpe seco al arma, que vuelve con rebote, y levanta la mira. La pistola sube poco, el rifle en ráfaga se va trepando y el francotirador patea fuerte. La mira vuelve sola en medio segundo, o la bajas tú. Apuntando con la mira el retroceso es menor.
+
 ## Cómo funciona por dentro
 
 - **Detección:** MediaPipe Object Detector (EfficientDet-Lite0), corre en el celular con WebGL. Archivos propios en `vendor/`, sin CDNs.
@@ -108,6 +124,8 @@ arena/
   js/qr.js          lector QR y hoja imprimible de estaciones
   js/orient.js      orientación del celular
   assets/zombies/   arte IA de zombis (<personaje>_0, _1 y _atk)
+  js/kids.js        modo kids (Caza Globos), juego aparte
+  assets/kids/      lanzaburbujas del modo kids
   assets/gore/      texturas de sangre y pedazos (reventón, charco, trozos, salpicaduras de pantalla)
   assets/sfx/       grabaciones de zombis y gore en un solo archivo
   js/net.js         PeerJS (y modo local de pruebas)

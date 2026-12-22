@@ -39,6 +39,7 @@
         <button id="btn-join" class="btn btn-secondary">UNIRSE</button>
       </div>
       <button id="btn-zsolo" class="btn btn-zombie">ZOMBIS · SOLO</button>
+      <button id="btn-kids" class="btn btn-kids">🎈 MODO KIDS · CAZA GLOBOS</button>
       <div class="join-row">
         <button id="btn-practice" class="btn btn-ghost">PRÁCTICA</button>
         <button id="btn-qr" class="btn btn-ghost">ESTACIONES QR</button>
@@ -50,7 +51,7 @@
       <span id="ai-text">IA en espera</span>
     </div>
     <p class="menu-note">Mismo espacio físico. Cada quien con su celular, apuntando al otro. Necesitas permitir la cámara y el movimiento.</p>
-    <small class="ver">VERSIÓN 18</small>
+    <small class="ver">VERSIÓN 19</small>
   </div>
 </section>
 
@@ -149,6 +150,15 @@
   <div id="alert" class="alert"></div>
   <div id="kcam" class="kcam"><img alt=""><div><b></b><small></small></div><span>KILL CAM</span></div>
   <div id="bang" class="bang"></div>
+</section>
+
+<!-- ================= MODO KIDS ================= -->
+<section id="screen-kids" class="screen kids">
+  <video id="kids-cam" playsinline muted autoplay></video>
+  <canvas id="kids-fx"></canvas>
+  <button id="kids-quit" class="kids-x" aria-label="Salir">✕</button>
+  <button id="kids-sensor" class="kids-pill">ARRASTRA EL DEDO PARA MIRAR · TOCA PARA LANZAR</button>
+  <div id="kids-card" class="kids-card"></div>
 </section>
 
 <!-- ================= FIN ================= -->

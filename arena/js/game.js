@@ -116,7 +116,7 @@ export class Game {
     this.resize();
     this.alive = true; this.hp = 100; this.kills = 0; this.deaths = 0; this.pscore = 0; this.mana = 100;
     this.wi = 0; this.st = WEAPONS.map(w => ({ ammo: w.mag || 0, next: 0, reloadEnd: 0, reloadStart: 0, heat: 0, pending: null, mana0: 0 }));
-    this.zoom = 1; this.zoomT = 1; this.ads = 0; this.adsE = 0; this.adsT = 0; this.kick = 0; this.muzzle = 0; this.swap = 0; this.sway = { x: 0, y: 0 }; this.t = 0; this.pulse = 0;
+    this.zoom = 1; this.zoomT = 1; this.ads = 0; this.adsE = 0; this.adsT = 0; this.kick = 0; this.rcp = 0; this.rcv = 0; this.climb = { x: 0, y: 0 }; this.climbHold = 0; this.muzzle = 0; this.swap = 0; this.sway = { x: 0, y: 0 }; this.t = 0; this.pulse = 0;
     this.frozenUntil = 0; this.lockInfo = null; this.hitM = 0; this.hitHead = false; this.killM = 0; this.lastHp = null; this.maxHp = 100; this.remaining = 0; this.remAt = 0;
     this.held = false; this.phase = 'idle'; this.cache = {};
     this.el.feed.innerHTML = ''; this.el.banner.className = 'banner'; this.el.hint.textContent = '';
@@ -311,6 +311,7 @@ export class Game {
   aimScreen() {
     const C = { x: this.W / 2, y: this.H / 2 };
     if (this.w.zoomLevels && this.zoom * this.hw > 1.6) { C.x += this.ssw.x; C.y += this.ssw.y; }
+    if (this.climb) { C.x += this.climb.x; C.y -= this.climb.y; }
     return C;
   }
   frozen() { return performance.now() < this.frozenUntil; }
@@ -403,7 +404,7 @@ export class Game {
       return { kind: 'player', id: d.who.id, who: d.who, d, head, f, far: !!w.close && f < .35, pos: this.v2s(px, py, c) };
     }
     if (this.mode === 'practice') {
-      const C = { x: this.W / 2, y: this.H / 2 }; let bi = null, bdd = 1e9;
+      const C = this.aimScreen(); let bi = null, bdd = 1e9;
       for (const dr of this.drones) {
         if (dr.dead) continue;
         const p = this.dronePos(dr); const r = p.r + (w.tol || 0) * p.r + (w.splash ? w.splash * this.H * .18 : 0);
@@ -426,7 +427,12 @@ export class Game {
     sfx(w.sfx); buzz(w.id === 'sniper' ? 45 : w.kind === 'magic' ? 22 : 12);
     this.kick = clamp(this.kick + w.recoil, 0, 1.6); this.muzzle = 1; this.pulse = 1;
     const aim = this.aimVideo(w, st), tg = this.resolve(w, aim);
-    const C = { x: this.W / 2, y: this.H / 2 };
+    const C = this.aimScreen();
+    // retroceso: golpe seco en el arma (resorte) y la mira se levanta con cada tiro. Hay que bajarla o esperar a que vuelva.
+    this.rcv += w.recoil * 30;
+    { const cl = this.H * .06 * w.recoil * (1 - .35 * this.adsE) * (w.kind === 'magic' ? .45 : 1), mx = this.H * .12;
+      this.climb.y = Math.min(mx, this.climb.y + cl); this.climb.x = clamp(this.climb.x + rnd(-.5, .5) * cl, -mx * .45, mx * .45); this.climbHold = now + (w.auto ? 110 : 70); }
+    if (w.recoil >= 1) { this.screen.classList.remove('shake'); void this.screen.offsetWidth; this.screen.classList.add('shake'); }
     const m = this.muz || { x: this.W * .8, y: this.H * .85 };
     const end = tg ? tg.pos : { x: C.x + rnd(-6, 6), y: C.y + rnd(-6, 6) };
 
@@ -577,6 +583,8 @@ export class Game {
     this.mana = Math.min(100, this.mana + 14 * dt);
     for (const s of this.st) s.heat = Math.max(0, s.heat - dt * .9);
     this.kick = Math.max(0, this.kick - dt * 6.5); this.muzzle = Math.max(0, this.muzzle - dt * 14);
+    for (let i = 0, h = dt / 2; i < 2; i++) { this.rcv += (-320 * this.rcp - 26 * this.rcv) * h; this.rcp += this.rcv * h; }      // resorte del retroceso
+    if (now > this.climbHold) { const k = Math.exp(-dt * 5.5); this.climb.x *= k; this.climb.y *= k; }
     this.swap = Math.max(0, this.swap - dt * 4); this.pulse = Math.max(0, this.pulse - dt * 3);
     if ((this.adsT > 0) !== this.adsCls) { this.adsCls = this.adsT > 0; this.screen.classList.toggle('ads-on', this.adsCls); }
     this.ads += (this.adsT - this.ads) * Math.min(1, dt * 9); if (Math.abs(this.ads - this.adsT) < .004) this.ads = this.adsT; this.adsE = this.ads * this.ads * (3 - 2 * this.ads);
@@ -717,10 +725,11 @@ export class Game {
     this.drawParts(c, 'over');
     this.drawNade(c, now);
     const zt = this.zoom * this.hw;
-    if (this.w.zoom && zt > 1.4) this.drawScope(c); else this.drawCross(c, C);
+    const A = this.aimScreen();
+    if (this.w.zoom && zt > 1.4) this.drawScope(c); else this.drawCross(c, A);
     if (this.reviveP > 0) this.drawRevive(c, C);
     if (this.gmode === 'zombies' && this.mode === 'match') zRadar(this, c, this.W - 62 - (this.W > this.H ? 110 : 0), this.W > this.H ? 118 : 150, 46);
-    this.drawMarkers(c, C);
+    this.drawMarkers(c, A);
   }
 
   drawDets(c, now) {
@@ -820,10 +829,11 @@ export class Game {
     const rp = now < st.reloadEnd ? clamp((now - st.reloadStart) / (st.reloadEnd - st.reloadStart), 0, 1) : -1;
     const env = rp < 0 ? 0 : sm(0, .14, rp) - sm(.84, 1, rp), bump = rp > .55 && rp < .7 ? Math.sin(Math.PI * (rp - .55) / .15) : 0;
     // Al apuntar, el arma queda clavada: sin balanceo ni respiración, para que su mira coincida con el centro de la pantalla
-    const ke = (fp.ads ? 1 - e : 1 - .7 * e), kk = this.kick * (1 - .55 * e);
+    const ke = (fp.ads ? 1 - e : 1 - .7 * e), kk = clamp(this.kick * .45 + this.rcp, -.25, 2.2) * (1 - .45 * e);
     let ox = this.sway.x * ke + Math.sin(t * 1.5) * 3 * ke, oy = this.sway.y * ke + Math.cos(t * 1.1) * 3 * ke + this.swap * this.swap * H * .7;
-    let rot = -kk * .17 * (w.recoil > 1 ? 1.15 : 1), sc = 1 + kk * .07;   // retroceso: el cañón sube y el arma golpea hacia atrás
-    if (gun) { ox += kk * 30 * k; oy += kk * 46 * k; } else { ox -= kk * 46 * k; oy -= kk * 30 * k; sc += kk * .05; rot = kk * .1; }
+    let rot = -kk * .2 * (w.recoil > 1 ? 1.15 : 1), sc = 1 + kk * .08;   // retroceso: el cañón sube y el arma golpea hacia atrás
+    ox += this.climb.x * (.45 + .55 * e); oy -= this.climb.y * (.45 + .55 * e);                 // el arma sigue a la mira cuando se levanta
+    if (gun) { ox += kk * 34 * k; oy += kk * 56 * k; } else { ox -= kk * 46 * k; oy -= kk * 30 * k; sc += kk * .05; rot = kk * .1; }
     if (!this.alive) oy += H * .8;
     if (this.frozen()) ox += Math.sin(t * 60) * 2;
     if (!gun) oy += Math.sin(t * 2.2) * 5 * k;
@@ -990,7 +1000,7 @@ export class Game {
   }
   drawScope(c) {
     const W = this.W, H = this.H, zt = this.zoom * this.hw, a = clamp((zt - 1.4) / 1, 0, 1), dip = this.boltK || 0, kick = this.kick;
-    const C = { x: W / 2 + this.ssw.x, y: H / 2 + this.ssw.y + dip * H * .22 + kick * 26 }, R = Math.min(W, H) * .47;
+    const C = { x: W / 2 + this.ssw.x + this.climb.x, y: H / 2 + this.ssw.y + dip * H * .22 - this.climb.y }, R = Math.min(W, H) * .47;
     const li = this.lockInfo, lock = !!li;
     c.save(); c.globalAlpha = a;
     // tubo de la mira: todo negro menos el lente

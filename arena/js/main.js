@@ -8,6 +8,7 @@ import { Game } from './game.js';
 import { askOrientPermission } from './orient.js';
 import { openStationSheet, startQR } from './qr.js';
 import { shareShots } from './killcam.js';
+import { KidsGame } from './kids.js';
 
 const $ = id => document.getElementById(id);
 const screens = ['menu', 'room', 'game', 'end'];
@@ -154,7 +155,7 @@ function netHandlers() {
 }
 
 /* ---------- Menú: crear / unirse / práctica / zombis solo ---------- */
-function busy(on) { ['btn-create', 'btn-join', 'btn-practice', 'btn-zsolo'].forEach(i => $(i).disabled = on); }
+function busy(on) { ['btn-create', 'btn-join', 'btn-practice', 'btn-zsolo', 'btn-kids'].forEach(i => $(i).disabled = on); }
 
 $('btn-create').addEventListener('click', async () => {
   const perm = gesture(); const name = myName(); busy(true);
@@ -200,6 +201,18 @@ $('btn-practice').addEventListener('click', async () => {
     show('game'); game.start({ mode: 'practice', me }); startDetector(); keepAwake(); goFull();
   } finally { busy(false); }
 });
+
+/* Modo Kids: juego aparte, sin IA ni red. Usa la misma cámara. */
+const kids = new KidsGame($('screen-kids')); window.ARENA.kids = kids;
+$('btn-kids').addEventListener('click', async () => {
+  const perm = gesture(); busy(true);
+  try {
+    await perm; const cam = await ensureCamera(); if (!cam) toast('Sin cámara: igual puedes jugar', true);
+    const kv = $('kids-cam'); if (stream && kv.srcObject !== stream) kv.srcObject = stream; kv.play().catch(() => {});
+    show('kids'); kids.open(); keepAwake(); goFull();
+  } finally { busy(false); }
+});
+$('kids-quit').addEventListener('click', () => { kids.close(); show('menu'); });
 
 /* Zombis en solitario: el anfitrión corre en este mismo celular, sin red */
 $('btn-zsolo').addEventListener('click', async () => {

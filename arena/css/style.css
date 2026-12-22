@@ -251,3 +251,25 @@ input:focus,select:focus{border-color:var(--cy);box-shadow:0 0 0 3px rgba(0,229,
 .sensor-btn{position:absolute;left:50%;bottom:calc(92px + var(--sab));transform:translateX(-50%);display:none;flex-direction:column;gap:3px;align-items:center;padding:10px 16px;border-radius:12px;border:1px solid #ffb020;background:rgba(30,18,0,.82);color:#ffd27a;font:inherit;letter-spacing:.14em;z-index:6;max-width:86vw}
 .sensor-btn.show{display:flex}@media (orientation:portrait){.sensor-btn{bottom:calc(230px + var(--sab))}}.sensor-btn b{font-size:13px}.sensor-btn small{font-size:10px;color:#ffe9bd;letter-spacing:.1em}
 .ver{display:block;text-align:center;margin-top:8px;font-size:10px;letter-spacing:.2em;color:#5d7a90}
+
+/* ---------- Modo Kids ---------- */
+.btn-kids{background:linear-gradient(90deg,#ff7b00,#ffb703 45%,#2ec4b6);color:#2a1650;box-shadow:0 0 24px rgba(255,183,3,.45);letter-spacing:.08em;font-size:16px}
+.screen.kids{background:#7ec8ff}
+#kids-cam,#kids-fx{position:absolute;inset:0;width:100%;height:100%}
+#kids-cam{object-fit:cover}
+#kids-fx{touch-action:none}
+.kids-x{position:absolute;top:calc(12px + var(--sat,0px));right:14px;width:46px;height:46px;border-radius:50%;background:rgba(30,20,70,.72);border:3px solid #fff;color:#fff;font-size:20px;font-weight:800;z-index:3}
+.kids-pill{position:absolute;left:50%;bottom:calc(22px + var(--sab,0px));transform:translateX(-50%);display:none;padding:10px 18px;border-radius:999px;background:rgba(30,20,70,.8);border:2px solid #ffd23b;color:#fff;font:700 13px/1.2 "Arial Rounded MT Bold",ui-rounded,"Trebuchet MS",system-ui,sans-serif;letter-spacing:.04em;z-index:3;max-width:88vw}
+.kids-pill.show{display:block}
+.kids-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);width:min(430px,90vw);max-height:92vh;overflow:auto;padding:22px 20px;border-radius:28px;background:linear-gradient(160deg,#fffdf5,#e9f6ff);border:5px solid #ffd23b;box-shadow:0 14px 0 rgba(30,20,70,.25),0 30px 60px rgba(0,0,0,.35);color:#2a1650;text-align:center;font-family:"Arial Rounded MT Bold",ui-rounded,"Trebuchet MS",system-ui,sans-serif;opacity:0;pointer-events:none;transition:opacity .2s,transform .25s cubic-bezier(.2,1.4,.4,1);z-index:4}
+.kids-card.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+.kids-card h2{margin:0 0 6px;font-size:34px;letter-spacing:.02em;color:#ff5d8f;text-shadow:0 3px 0 #ffd23b}
+.kids-card p{margin:6px 0 14px;font-size:16px;line-height:1.35;font-weight:700}
+.kids-score{font-size:64px;font-weight:800;line-height:1;color:#3a86ff}
+.kids-score small{display:block;font-size:14px;letter-spacing:.2em;color:#2a1650}
+.kids-stars{font-size:26px;margin:8px 0;letter-spacing:2px}
+.kids-btns{display:flex;gap:12px;flex-wrap:wrap}
+.kb{flex:1 1 150px;padding:16px 10px;border-radius:20px;border:0;font-family:inherit;font-size:22px;font-weight:800;line-height:1.1;color:#fff;box-shadow:0 6px 0 rgba(30,20,70,.25);transition:transform .08s}
+.kb:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(30,20,70,.25)}
+.kb small{display:block;margin-top:6px;font-size:11px;letter-spacing:.06em;opacity:.95}
+.kb-a{background:linear-gradient(180deg,#3ddc97,#16a86c)}.kb-b{background:linear-gradient(180deg,#ff8fa3,#ff4d6d)}.kb-c{background:linear-gradient(180deg,#8ecaff,#3a86ff)}
