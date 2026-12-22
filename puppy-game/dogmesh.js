@@ -7,7 +7,7 @@
   const T = THREE;
   const LOOKS = {
     boxer:     { main: '#c47a3a', sec: '#ffffff', acc: '#2a1f1d', eye: '#4a2812', pattern: 'solid', marks: 'boxer', ears: 'button', tail: 'nub', leg: 0.38, snout: 0.2, chub: 1.0, fur: 0.12, curl: 0, earSize: 1.05, jowl: 1 },
-    golden:    { main: '#dd9238', sec: '#f7d9a2', acc: '#a4561d', eye: '#5a3216', pattern: 'solid', marks: 'soft', ears: 'floppy', tail: 'plume', leg: 0.34, snout: 0.5, chub: 1.0, fur: 0.65, curl: 0, earSize: 1, jowl: 0 },
+    golden:    { main: '#e2a04a', sec: '#fdebc8', acc: '#c27a30', eye: '#5a3216', pattern: 'solid', marks: 'soft', ears: 'floppy', tail: 'plume', leg: 0.34, snout: 0.5, chub: 1.0, fur: 0.65, curl: 0, earSize: 1, jowl: 0 },
     corgi:     { main: '#e08a35', sec: '#fffaf2', acc: '#c9742a', eye: '#4a2a14', pattern: 'solid', marks: 'full', ears: 'pointy', tail: 'nub', leg: 0.17, snout: 0.5, chub: 1.12, fur: 0.5, curl: 0, earSize: 1.15, jowl: 0 },
     dalmatian: { main: '#fbfaf8', sec: '#ffffff', acc: '#26252b', eye: '#5a3a20', pattern: 'spots', marks: 'none', ears: 'floppy', tail: 'long', leg: 0.42, snout: 0.55, chub: 0.92, fur: 0.18, curl: 0, earSize: 0.95, jowl: 0 },
     husky:     { main: '#5f6b80', sec: '#ffffff', acc: '#3b4354', eye: '#3fb4ff', pattern: 'solid', marks: 'full', ears: 'pointy', tail: 'curl', leg: 0.36, snout: 0.52, chub: 1.02, fur: 0.75, curl: 0, earSize: 0.9, jowl: 0 },
@@ -19,10 +19,11 @@
   function lookOf(breed, custom) { return Object.assign({ breed: breed }, LOOKS[breed] || LOOKS.golden, custom || {}); }
 
   /* ---------- distance shapes ---------- */
-  const len = Math.hypot;
+  const len = function (x, y, z) { return Math.sqrt(x * x + y * y + (z || 0) * (z || 0)); };
   function ell(c, r, o) { return Object.assign({ t: 0, c: c, r: r, k: 0.09, bone: 'body', tag: 'body', fur: 1 }, o, { rad: Math.max(r[0], r[1], r[2]) }); }
   function cap(a, b, ra, rb, o) { return Object.assign({ t: 1, a: a, b: b, ra: ra, rb: rb, flat: 1, k: 0.07, bone: 'body', tag: 'body', fur: 1 }, o); }
   function dist(p, x, y, z) {
+    if (p.t === 2) return p.f(x, y, z);
     if (p.t === 0) {
       let dx = x - p.c[0], dy = y - p.c[1], dz = z - p.c[2];
       if (p.rz) { const c = Math.cos(p.rz), s = Math.sin(p.rz), t = dx * c + dy * s; dy = -dx * s + dy * c; dx = t; }
@@ -121,17 +122,18 @@
   }
 
   /* ---------- surface nets ---------- */
-  function polygonise(P, N, lo, hi, cs) {
+  function polygonise(P, N, lo, hi, cs, quick) {
     const nx = Math.ceil((hi[0] - lo[0]) / cs / 8) * 8, ny = Math.ceil((hi[1] - lo[1]) / cs / 8) * 8, nz = Math.ceil((hi[2] - lo[2]) / cs / 8) * 8;
     const X = nx + 1, Y = ny + 1, Z = nz + 1, F = new Float32Array(X * Y * Z).fill(1), half = 4 * cs, hd = half * 1.733 + 0.1;
     for (let bz = 0; bz < nz; bz += 8) for (let by = 0; by < ny; by += 8) for (let bx = 0; bx < nx; bx += 8) {
       const cx = lo[0] + bx * cs + half, cy = lo[1] + by * cs + half, cz = lo[2] + bz * cs + half, A = [];
       for (const p of P) if (dist(p, cx, cy, cz) < hd + 0.06) A.push(p);
       if (!A.length) continue;
+      const solid = quick && N.every(function (p) { return dist(p, cx, cy, cz) > hd; }) && field(A, [], cx, cy, cz) < -hd * 1.5; /* deep inside: nothing to find here */
       const ex = bx + 8 >= nx ? 9 : 8, ey = by + 8 >= ny ? 9 : 8, ez = bz + 8 >= nz ? 9 : 8;
       for (let z = 0; z < ez; z++) for (let y = 0; y < ey; y++) for (let x = 0; x < ex; x++) {
         const px = lo[0] + (bx + x) * cs, py = lo[1] + (by + y) * cs, pz = lo[2] + (bz + z) * cs;
-        F[(bx + x) + X * ((by + y) + Y * (bz + z))] = field(A, N, px, py, pz);
+        F[(bx + x) + X * ((by + y) + Y * (bz + z))] = solid ? -1 : field(A, N, px, py, pz);
       }
     }
     const idx = new Int32Array(X * Y * Z).fill(-1), V = [], I = [], sx = 1, sy = X, sz = X * Y;
@@ -234,6 +236,7 @@
         let fl = fs / ft;
         /* bare skin: mouth, inner ears, around nose and eyes */
         for (const q of N) { const d = dist(q, x, y, z); if (d < 0.012) { if (q.mouth) { c3[0] = 0.36; c3[1] = 0.07; c3[2] = 0.09; fl = 0; } else if (q.ear) { const t = sm(0.012, -0.01, d); c3[0] += (1.0 - c3[0]) * t * 0.8; c3[1] += (0.62 - c3[1]) * t * 0.8; c3[2] += (0.62 - c3[2]) * t * 0.8; fl *= 0.4; } else { c3[0] *= 0.25; c3[1] *= 0.22; c3[2] *= 0.22; fl = 0; } } else if (!q.mouth && !q.ear && d < 0.05) fl *= 0.35; }
+        if (best.tag !== 'ear') { const h1 = 0.05, h2 = 0.13, o1 = field(near, N, x + n[0] * h1, y + n[1] * h1, z + n[2] * h1) / h1, o2 = field(near, N, x + n[0] * h2, y + n[1] * h2, z + n[2] * h2) / h2, oc = 0.66 + 0.34 * sm(0.1, 0.95, Math.min(o1 + 0.12, o2 + 0.05)); c3[0] *= oc; c3[1] *= oc * (0.97 + 0.03 * oc); c3[2] *= oc; }
         const nd = len(x, y - (A.hy - 0.03), z - (A.hz + A.fz + 0.1)); if (nd < 0.12) fl *= sm(0.05, 0.12, nd);
         if (k.curl) { if (best.tag === 'head') fl *= 1 + 2.2 * sm(A.hy + 0.06, A.hy + 0.2, y); if (best.tag === 'leg') fl *= 1.5; if (best.tag === 'tail' && best.tip > 0.4) fl *= 1.6; if (best.tag === 'ear') fl *= 1.3; }
         else { if (best.tag === 'head') fl *= 1 + 0.75 * sm(0.17, 0.02, Math.abs(x)) * sm(A.hy + 0.12, A.hy + 0.3, y); if (k.fur > 0.4) { if (best.tag === 'ear' && k.ears !== 'pointy') fl *= 1 + 0.7 * sm(A.hy + 0.1, A.hy - 0.2, y); if (best.tag === 'leg' && n[2] < -0.3) fl *= 1.7; if (best.tag === 'chest' && n[2] > 0.2) fl *= 1.25; if (best.tag === 'head') fl *= 1 + 0.35 * sm(A.hy, A.hy - 0.08, y); } }
@@ -251,18 +254,35 @@
     return { geo: g, A: A, names: names };
   }
 
+  /* ---------- groomed locks: thousands of curved strips, each one a small lock of tapering hairs ---------- */
+  function sculptLocks(geo, k, count) {
+    const P = geo.attributes, I = geo.index.array, nt = I.length / 3, A = P.position.array, Fu = P.aFur.array, cum = new Float32Array(nt); let sum = 0, sd = 7; const rnd = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    for (let t = 0; t < nt; t++) { const a = I[t * 3] * 3, b = I[t * 3 + 1] * 3, c = I[t * 3 + 2] * 3, ux = A[b] - A[a], uy = A[b + 1] - A[a + 1], uz = A[b + 2] - A[a + 2], vx = A[c] - A[a], vy = A[c + 1] - A[a + 1], vz = A[c + 2] - A[a + 2], f = (Fu[a / 3] + Fu[b / 3] + Fu[c / 3]) / 3; sum += f < 0.008 ? 0 : len(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) * (0.35 + Math.min(1.3, 0.03 / f)); cum[t] = sum; }
+    const R = 4, V = R * 2, N = Object.keys(P), out = {}, idx = new Uint32Array(count * (R - 1) * 6), lock = new Float32Array(count * V * 4), so = new Float32Array(count * V * 2); N.forEach(function (n) { out[n] = new P[n].array.constructor(count * V * P[n].itemSize); });
+    for (let q = 0; q < count; q++) {
+      const r = (q + rnd()) / count * sum; let lo = 0, hi = nt - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (cum[m] < r) lo = m + 1; else hi = m; }
+      const ia = I[lo * 3], ib = I[lo * 3 + 1], ic = I[lo * 3 + 2]; let u = rnd(), v = rnd(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const w = 1 - u - v, near = u > v && u > w ? ib : v > w ? ic : ia, r0 = rnd(), r1 = rnd(), roll = (rnd() - 0.5) * 1.5;
+      for (let j = 0; j < V; j++) { const o = q * V + j; N.forEach(function (n) { const S = P[n].itemSize, a = P[n].array; for (let c = 0; c < S; c++) out[n][o * S + c] = n === 'skinIndex' || n === 'skinWeight' ? a[near * S + c] : a[ia * S + c] * w + a[ib * S + c] * u + a[ic * S + c] * v; }); lock.set([(j >> 1) / (R - 1), j & 1 ? 1 : -1, r0, r1], o * 4); so[o * 2] = roll; }
+      for (let j = 0; j < R - 1; j++) { const b = q * V + j * 2; idx.set([b, b + 1, b + 3, b, b + 3, b + 2], (q * (R - 1) + j) * 6); }
+    }
+    const g = new T.BufferGeometry(); N.forEach(function (n) { g.setAttribute(n, new T.BufferAttribute(out[n], P[n].itemSize)); }); g.setAttribute('aLock', new T.BufferAttribute(lock, 4)); g.setAttribute('aRoll', new T.BufferAttribute(so, 2)); g.setIndex(new T.BufferAttribute(idx, 1)); return g;
+  }
+
   /* ---------- fur shader: shell 0 is skin, the rest are hair layers ---------- */
-  function furMaterial(shell, U) {
+  function furMaterial(shell, U, locks) {
     const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0, skinning: true, envMapIntensity: 0.35 });
     m.onBeforeCompile = function (s) {
       for (const u in U) s.uniforms[u] = U[u];
       s.uniforms.uShell = { value: shell };
-      s.vertexShader = 'attribute float aFur,aSuit; attribute vec3 aComb; uniform vec4 uSuit; varying float vSuit; uniform float uShell,uTime,uMess,uWet,uCurl; uniform vec3 uWind,uStroke; uniform vec4 uTouch; varying vec3 vRest,vHair; varying float vFur;\n' + s.vertexShader
+      s.vertexShader = 'attribute float aFur,aSuit; attribute vec3 aComb; uniform vec4 uSuit; varying float vSuit; uniform float uShell,uTime,uMess,uWet,uCurl,uUnder; uniform vec3 uWind,uStroke; uniform vec4 uTouch; varying vec3 vRest,vHair; varying float vFur; varying vec4 vLock;\n#ifdef LOCKS\nattribute vec4 aLock; attribute vec2 aRoll;\n#endif\n' + s.vertexShader
         .replace('#include <skinning_vertex>', `#include <skinning_vertex>
           vRest = position; vFur = aFur;
           /* fur under a finger, brush or towel lies down and follows the stroke */
           float press = uTouch.w * smoothstep(0.27, 0.03, distance(position, uTouch.xyz));
           float fl = aFur * (1.0 - 0.62 * uWet) * (1.0 - 0.35 * press);
+          #ifndef LOCKS
+          fl *= 1.0 - 0.42 * uUnder;
+          #endif
           vec3 cw = normalize((skinMatrix * vec4(aComb, 0.0)).xyz + 1e-4);
           cw = normalize(cw + (skinMatrix * vec4(uStroke, 0.0)).xyz * press * 2.6);
           vec3 nn = normalize(objectNormal);
@@ -271,10 +291,19 @@
           float me = sin(q.x * 1.7 + sin(q.z * 2.3) * 2.0) * sin(q.y * 2.1 + q.z);
           cw = normalize(cw + tang * me * uMess * 2.2 + tang * sin(q.x*3.0+q.y*4.0+q.z*3.5) * uCurl * 1.4);
           vSuit = aSuit * step(0.5, uSuit.x); float su = smoothstep(0.42, 0.62, vSuit); transformed += nn * su * (0.012 + 0.016 * uShell); fl *= 1.0 - su;
-          transformed += nn * fl * uShell * (1.0 - 0.3 * press) + (cw * (0.75 + 0.7 * uWet + press * 0.5) + uWind + vec3(0.0,-0.18,0.0) + nn * me * uMess * 0.8) * fl * uShell * uShell;
+          #ifdef LOCKS
+          { float t = aLock.x, L = fl * (1.0 + 0.55 * aLock.z) * (1.0 - 0.32 * uCurl), wd = (0.0095 + aFur * 0.2 * (1.0 + 0.7 * uCurl)) * (0.75 + 0.5 * aLock.w) * smoothstep(0.004, 0.014, fl);
+            vec3 cv = normalize(cw + tang * ((aLock.w - 0.5) * 0.7 + me * uMess * 1.4)), sd = normalize(cross(nn, cv)), sr = normalize(sd * cos(aRoll.x) + nn * sin(aRoll.x));
+            float sway = sin(uTime * 1.7 + q.x + q.z + aLock.w * 2.0) * 0.06;
+            transformed += nn * (L * (0.62 * t - 0.16 * t * t) * (1.0 - 0.55 * press - 0.3 * uWet) - 0.002) + (cv * (0.3 + 0.75 * t + 0.5 * uWet + press * 0.6) + uWind + vec3(0.0, -0.22 * t, 0.0) + sd * sway + (tang * sin(t * 4.5 + aLock.z * 6.0) + nn * cos(t * 4.5 + aLock.z * 6.0) * 0.6) * uCurl * 0.8) * L * t;
+            transformed += sr * aLock.y * wd * (1.0 - 0.55 * t);
+            vLock = aLock; vHair = normalize((modelViewMatrix * vec4(cv + nn * (0.5 - 0.5 * t), 0.0)).xyz); }
+          #else
+          vLock = vec4(0.0); transformed += nn * fl * uShell * (1.0 - 0.3 * press) + (cw * (0.75 + 0.7 * uWet + press * 0.5) + uWind + vec3(0.0,-0.18,0.0) + nn * me * uMess * 0.8) * fl * uShell * uShell;
           transformed += cw * sin(uTime * 1.7 + q.x + q.z) * fl * uShell * uShell * 0.05;
-          vHair = normalize((modelViewMatrix * vec4(cw + nn * 0.55, 0.0)).xyz);`);
-      s.fragmentShader = `uniform vec4 uSuit; uniform vec3 uS1,uS2,uS3; varying float vSuit; uniform float uShell,uDirt,uWet,uGlow,uGold,uCurl,uA2C,uShine; uniform vec3 uGlowC; varying vec3 vRest,vHair; varying float vFur;
+          vHair = normalize((modelViewMatrix * vec4(cw + nn * 0.55, 0.0)).xyz);
+          #endif`);
+      s.fragmentShader = `uniform vec4 uSuit; uniform vec3 uS1,uS2,uS3; varying float vSuit; uniform float uShell,uUnder,uDirt,uWet,uGlow,uGold,uCurl,uA2C,uShine; uniform vec3 uGlowC; varying vec3 vRest,vHair; varying float vFur; varying vec4 vLock;
         float h31(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
         float n3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
           return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }
@@ -290,24 +319,40 @@
           else { float n1 = n3(p * 6.0); c = mix(uS1, uS2, smoothstep(0.35, 0.75, n1)); c = mix(c, uS3, smoothstep(0.6, 0.85, n3(p * 9.0 + 5.0)) * 0.6); vec3 sg = floor(p * 34.0); c += step(0.965, h31(sg)) * smoothstep(0.5, 0.1, length(fract(p * 34.0) - 0.5)); }
           float rib = smoothstep(0.80, 0.70, vSuit); c = mix(c, uS3, rib * uSuit.w);
           float row = sin(z * 240.0), st = abs(fract(a * 22.0 + 0.25 * sin(z * 240.0)) - 0.5); return c * (0.80 + 0.12 * row + 0.34 * (0.5 - st)); }
-        ` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        ` + s.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+          #ifdef LOCKS
+          normal = normalize(vNormal); geometryNormal = normal; /* both faces of a lock take the light of the coat under it */
+          #endif`).replace('#include <color_fragment>', `#include <color_fragment>
           bool dressed = vSuit > 0.52;
           float shortF = 1.0 - smoothstep(0.009, 0.016, vFur); vec3 rq = vRest * (shortF > 0.5 ? 200.0 : mix(128.0, 82.0, uCurl)) + 40.0; vec3 id = floor(rq); vec3 fp = fract(rq) - 0.5;
           float hh = h31(id), clump = n3(vRest * 21.0), lock1 = n3(vRest * vec3(34.0, 15.0, 15.0) + 7.0);
           /* hairs in a lock share a height, so the coat breaks into tufts and not into static */
-          float hl = clamp(0.3 + 0.4 * h31(id + 17.0) + 0.42 * lock1, 0.2, 1.0), cover = 1.0;
+          float hl = clamp(0.3 + 0.25 * uUnder + 0.4 * h31(id + 17.0) + 0.42 * lock1, 0.2, 1.0), cover = 1.0;
+          #ifdef LOCKS
+          float hY = vLock.x; if (dressed || vFur < 0.006) discard;
+          { float un = (vLock.y * 0.5 + 0.5) * 3.0, si = floor(min(un, 2.99)), f = fract(un) - 0.5; vec2 key = vec2(si, vLock.z * 91.0 + vLock.w * 37.0); float a = h31(vec3(key, 1.0)), b2 = h31(vec3(key, 7.0)); hh = a;
+            float mid = 1.0 - abs(si - 1.0) * mix(0.2, 0.08, uCurl), top = mid * (0.78 + 0.22 * a), wd = 0.66 * (1.0 - pow(clamp(hY / top, 0.0, 1.0), mix(2.0, 3.2, uCurl))); float dd = abs(f + (b2 - 0.5) * 0.3 * hY), aw = max(fwidth(un) * 0.75, 0.03);
+            if (hY > top) discard; cover = clamp((wd - dd) / aw + 0.5, 0.0, 1.0) * smoothstep(0.0, 0.10, hY + 0.05); if (cover < (uA2C > 0.5 ? 0.08 : 0.45)) discard; }
+          #else
+          float hY = uShell;
           if (uShell > 0.001 && !dressed) {
             if (vFur < 0.0025) discard;
-            float th = 0.78 * (1.0 - uShell / hl * 0.84), dd = length(fp + (hh - 0.5) * 0.3), aw = max(fwidth(dd), 0.02);
+            float th = mix(0.78, 1.05, uUnder) * (1.0 - uShell / hl * 0.8), dd = length(fp + (hh - 0.5) * 0.3), aw = max(fwidth(dd), 0.02);
             if (uShell > hl) discard;
             cover = smoothstep(th + aw * 0.6, th - aw * 0.6, dd);
             if (cover < (uA2C > 0.5 ? 0.06 : 0.5)) discard;
           }
+          /* far away single hairs melt into the coat instead of turning into sand */
+          float farF = smoothstep(0.35, 1.1, fwidth(rq.x) + fwidth(rq.y) + fwidth(rq.z)); hh = mix(hh, 0.6, farF);
+          #endif
           diffuseColor.a = uA2C > 0.5 ? cover : 1.0;
-          float ao = vFur > 0.0025 ? mix(mix(0.42, 0.85, shortF), 1.1, pow(uShell, 0.75)) : 1.0;
+          float ao = vFur > 0.0025 ? mix(mix(mix(0.42, 0.66, uUnder), 0.85, shortF), 1.1, pow(hY, 0.75)) : 1.0;
+          #ifdef LOCKS
+          ao = mix(0.76, 1.13, smoothstep(0.0, 0.8, hY)) * (0.92 + 0.16 * vLock.z);
+          #endif
           diffuseColor.rgb *= ao * (1.0 + (hh - 0.6) * 0.2 * (1.0 - 0.6 * shortF)) * (0.84 + 0.3 * mix(clump, lock1, 0.5));
           /* sun-bleached tips over a warmer undercoat */
-          diffuseColor.rgb = mix(diffuseColor.rgb * mix(vec3(1.0), vec3(1.06, 0.95, 0.84), 1.0 - uShell), diffuseColor.rgb + vec3(0.05, 0.042, 0.03), uShell * uShell * (1.0 - shortF) * 0.8);
+          diffuseColor.rgb = mix(diffuseColor.rgb * mix(vec3(1.0), vec3(1.06, 0.95, 0.84), 1.0 - hY), diffuseColor.rgb + vec3(0.05, 0.042, 0.03), hY * hY * (1.0 - shortF) * 0.8);
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.55, 0.53, 0.55), uWet * 0.75);
           float mud = smoothstep(0.78 - uDirt * 0.3, 0.84 - uDirt * 0.3, n3(vRest * 8.5 + 3.0)) * step(0.01, uDirt);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.115, 0.055) * (0.75 + 0.5 * hh), mud * 0.85);
@@ -324,18 +369,18 @@
             vec3 hT = normalize(vHair), hH = normalize(directionalLights[0].direction + vv); float th1 = dot(hT, hH + 0.0), th2 = dot(normalize(hT + normal * 0.18), hH);
             float lit = clamp(dot(normal, directionalLights[0].direction) * 0.8 + 0.3, 0.0, 1.0);
             float sp = pow(max(1.0 - th1 * th1, 0.0), 22.0) * 0.35 + pow(max(1.0 - th2 * th2, 0.0), 80.0) * 0.6;
-            reflectedLight.directSpecular += directionalLights[0].color * mix(vec3(0.5), diffuseColor.rgb * 1.5 + 0.12, 0.75) * sp * lit * (0.11 + uShine * 0.32 + max(uWet, 0.0) * 0.3) * (0.35 + 0.65 * uShell) * (1.0 - uGold) * (dressed ? 0.15 : 1.0);
+            reflectedLight.directSpecular += directionalLights[0].color * mix(vec3(0.5), diffuseColor.rgb * 1.5 + 0.12, 0.75) * sp * lit * (0.11 + uShine * 0.32 + max(uWet, 0.0) * 0.3) * (0.35 + 0.65 * hY) * (1.0 - uGold) * (dressed ? 0.15 : 1.0);
           #endif`)
           .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', `
           /* soft shoulder: white coats keep their shape in full sun */
           if (uGold < 0.5) { vec3 hi = max(outgoingLight - 0.6, 0.0); outgoingLight = min(outgoingLight, vec3(0.6)) + hi / (1.0 + hi * 1.5); }
           gl_FragColor = vec4( outgoingLight, diffuseColor.a );`);
     };
-    m.alphaToCoverage = shell > 0;
-    m.customProgramCacheKey = function () { return 'fur7'; };
+    m.alphaToCoverage = shell > 0; if (locks) { m.side = T.DoubleSide; m.defines = Object.assign(m.defines || {}, { LOCKS: '' }); }
+    m.customProgramCacheKey = function () { return locks ? 'lock3' : 'fur9'; };
     return m;
   }
   /* ready-made designs for the studio */
   window.IDEAS = [['unicorn', { main: '#fbe9f6', sec: '#ffffff', acc: '#ff9ad0', eye: '#8a4df0', pattern: 'solid', marks: 'soft', tail: 'plume', fur: 1 }], ['rainbow', { pattern: 'rainbow', sec: '#ffffff', acc: '#ffffff', marks: 'belly', fur: 0.9 }], ['galaxy', { pattern: 'galaxy', main: '#3a2a86', sec: '#ff8fd8', acc: '#1a1450', eye: '#ff5cb0', marks: 'soft' }], ['tiger', { pattern: 'tiger', main: '#f08a24', sec: '#fff1dc', acc: '#2a1c18', marks: 'full', ears: 'button' }], ['ice', { main: '#a9dcff', sec: '#ffffff', acc: '#4fa6e8', eye: '#1b5fd0', pattern: 'solid', marks: 'full', fur: 0.9 }], ['berry', { main: '#ff7f9e', sec: '#ffe3ea', acc: '#e23b3b', pattern: 'spots', marks: 'none' }], ['panda', { main: '#fbfaf8', sec: '#ffffff', acc: '#26252b', pattern: 'patches', marks: 'mask', ears: 'button', chub: 1.3, fur: 0.7 }], ['clover', { main: '#7ed957', sec: '#f4ffd8', acc: '#2fb38a', eye: '#e8b81a', pattern: 'patches', marks: 'belly' }], ['mouse', { leg: 0.17, chub: 1.3, snout: 0.25, earSize: 1.4, main: '#c9ced8', sec: '#ffffff', acc: '#f2a6c4', eye: '#2a1810', pattern: 'solid', marks: 'belly', ears: 'button', tail: 'long', fur: 0.6 }]];
-  window.LOOKS = LOOKS; window.lookOf = lookOf; window.sculptDog = sculptDog; window.furMaterial = furMaterial;
+  window.LOOKS = LOOKS; window.lookOf = lookOf; window.sculptDog = sculptDog; window.furMaterial = furMaterial; window.sculptLocks = sculptLocks; window.SDF = { ell: ell, cap: cap, polygonise: polygonise, field: field, dist: dist, noise: noise, sm: sm };
 })();

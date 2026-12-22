@@ -47,7 +47,11 @@
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float sh = getShadowMask(); vec3 lit = vBake * mix(uShade, vec3(1.0), sh) * mix(uMul, vec3(1.0), clamp(uGlow, 0.0, 1.0)); float lum = clamp(dot(vBake, vec3(0.33)), 0.0, 1.0); reflectedLight.directDiffuse = vec3(0.0); reflectedLight.indirectDiffuse = material.diffuseColor * lit; reflectedLight.directSpecular = vec3(0.0); reflectedLight.indirectSpecular *= (0.25 + 0.75 * lum) * uMul; if (uGlow > 0.0) { reflectedLight.indirectDiffuse = diffuseColor.rgb * (0.8 + uGlow * 0.35); reflectedLight.indirectSpecular = vec3(0.0); } }')
         .replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze * uMul, uHazeK * smoothstep(13.0, 62.0, length(vViewPosition)));\n#include <tonemapping_fragment>');
     };
-    m.customProgramCacheKey = function () { return 'baked' + (glow ? 1 : 0); };
+    const lawn = k === 'lawn' || k === 'nightLawn' || /^hill|nightHill/.test(k); if (lawn) { const was = m.onBeforeCompile; m.onBeforeCompile = function (s) { was(s); s.uniforms.uNear = { value: /awn$/.test(k) ? 1 : 0 };
+      s.vertexShader = s.vertexShader.replace('varying vec3 vBake;', 'varying vec3 vBake; varying vec3 vW;').replace('vBake = bake', 'vW = position; vBake = bake');
+      s.fragmentShader = s.fragmentShader.replace('varying vec3 vBake;', 'varying vec3 vBake; varying vec3 vW; uniform float uNear; float lh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float ln(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(lh(i), lh(i + vec2(1, 0)), f.x), mix(lh(i + vec2(0, 1)), lh(i + vec2(1, 1)), f.x), f.y); }')
+        .replace('#include <color_fragment>', '#include <color_fragment>\n{ float d = length(vViewPosition), p = ln(vW.xz * 0.35) * 0.55 + ln(vW.xz * 1.3 + 7.0) * 0.45, tu = ln(vW.xz * 9.0) * 0.6 + ln(vW.xz * 23.0) * 0.4; diffuseColor.rgb *= mix(vec3(0.72, 0.86, 0.7), vec3(1.16, 1.06, 0.82), p) * (1.0 + (tu - 0.5) * 0.35 * smoothstep(40.0, 8.0, d)); diffuseColor.rgb *= mix(1.0, 0.5, uNear * smoothstep(13.0, 7.5, d)); }'); }; }
+    m.customProgramCacheKey = function () { return 'baked' + (glow ? 1 : 0) + (lawn ? 'L' : ''); };
     return (mats[k] = m);
   }
 
@@ -98,11 +102,11 @@
   const haloU = { uH: { value: 400 }, uT: U.uT };
   /* ================= */
   window.Worlds = function (scene) {
-    const cache = {}, imgs = {}; let now = null; const mulTo = new T.Color(1, 1, 1);
+    const cache = {}, imgs = {}; let now = null, quality = 1; const mulTo = new T.Color(1, 1, 1);
     scene.add(dome); dome.visible = false;
     function light(name) { return imgs[name] || (imgs[name] = new Promise(function (res) { const i = new Image(); i.onload = function () { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); try { res(x.getImageData(0, 0, i.width, i.height).data); } catch (e) { res(null); } }; i.onerror = function () { res(null); }; i.src = (window.LIGHT_PATH || 'light/') + name + '.png'; })); }
     function build(name) {
-      if (cache[name]) return cache[name]; const s = window.buildSet(name), g = new T.Group(), w = cache[name] = { name: name, def: s.def, group: g, dyn: {}, taps: s.taps, blocks: s.blocks, pics: [], bake: [], hop: {} };
+      if (cache[name]) return cache[name]; const s = window.buildSet(name), g = new T.Group(), w = cache[name] = { name: name, def: s.def, group: g, dyn: {}, taps: s.taps, blocks: s.blocks, pics: [], bake: [], hop: {} }; w.flora = window.Flora ? window.Flora.grow(s, U) : null; if (w.flora) { g.add(w.flora.group); w.flora.quality(quality); }
       s.parts.forEach(function (p) {
         const n = p.pos.length / 3, geo = new T.BufferGeometry(), nn = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) nn[i * 4 + k] = Math.round(p.nor[i * 3 + k] * 127);
         geo.setAttribute('position', new T.BufferAttribute(new Float32Array(p.pos), 3)); geo.setAttribute('normal', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(nn, 4), 3, 0, true)); geo.setAttribute('uv', new T.BufferAttribute(new Float32Array(p.uv), 2)); const b = new Uint8Array(n * 4).fill(180); geo.setAttribute('bake', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(b, 4), 3, 0, true)); geo.setAttribute('sway', new T.BufferAttribute(new Float32Array(p.sway), 1)); geo.setIndex(new T.BufferAttribute(n > 65535 ? new Uint32Array(p.idx) : new Uint16Array(p.idx), 1));
@@ -114,7 +118,7 @@
         const hm = new T.Points(hg, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, vertexColors: true, uniforms: haloU, vertexShader: 'attribute float sz; varying vec3 c; uniform float uH, uT; void main(){ c = color * (0.85 + 0.15 * sin(uT * 1.7 + position.x * 5.0 + position.y * 9.0)); vec4 p = modelViewMatrix * vec4(position, 1.0); p.xyz *= 0.985; gl_Position = projectionMatrix * p; gl_PointSize = sz * uH * projectionMatrix[1][1] / -p.z; }', fragmentShader: 'varying vec3 c; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; float a = max(0.0, 1.0 - d); gl_FragColor = vec4(c * a * a * 0.55, 1.0); }' })); hm.renderOrder = 4; hm.frustumCulled = false; g.add(hm); }
       if (name === 'beach') g.add(water(true)); if (name === 'park') g.add(water(false));
       const b = BEAMS[name]; if (b) g.add(beams(b[0], b[1], b[2], s.def.sun, b[3]));
-      w.count = s.count; w.ready = light(name).then(function (d) { const e = d ? d.length - 4 : 0; if (!d || (d[e] << 16 | d[e + 1] << 8 | d[e + 2]) !== w.count) return; w.bake.forEach(function (q) { const o = q.a.array; for (let i = 0; i < q.n * 4; i++) o[i] = d[q.start * 4 + i]; q.a.needsUpdate = true; }); });
+      w.count = s.count; w.ready = light(name).then(function (d) { const e = d ? d.length - 4 : 0; if (!d || (d[e] << 16 | d[e + 1] << 8 | d[e + 2]) !== w.count) return; w.bake.forEach(function (q) { const o = q.a.array; for (let i = 0; i < q.n * 4; i++) o[i] = d[q.start * 4 + i]; q.a.needsUpdate = true; }); if (w.flora) w.flora.bake(w.bake); });
       return w;
     }
     const API = {
@@ -122,6 +126,7 @@
         const w = build(name); if (now === w) return w; if (now) scene.remove(now.group); now = w; scene.add(w.group); dome.visible = true; const D = DOMES[w.def.dome]; domeU.a.value.copy(lin(D[0])); domeU.b.value.copy(lin(D[1])); domeU.c.value.copy(lin(D[2])); domeU.uK.value = D[3]; domeU.uSun.value.set(w.def.sun[0], w.def.sun[1], w.def.sun[2]).normalize();
         U.uHaze.value.copy(lin(D[2])); U.uHazeK.value = w.def.open ? (name === 'arena' ? 0.25 : 0.62) : 0.3; U.uShade.value.setRGB(0.42, 0.36, 0.52); if (w.def.dome === 'night' || w.def.dome === 'aurora') U.uShade.value.setRGB(0.4, 0.4, 0.55); return w;
       },
+      quality: function (q) { quality = q; for (const k in cache) if (cache[k].flora) cache[k].flora.quality(q); },
       height: function (px) { haloU.uH.value = px / 2; },
       hide: function () { if (now) scene.remove(now.group); now = null; dome.visible = false; },
       now: function () { return now; }, build: build,

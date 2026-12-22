@@ -34,7 +34,7 @@
     const GAMES = {
       /* ---- three cups ---- */
       cups: function () {
-        let cups = [], treat, win = 0, round = 0, open = false, anims = []; const X0 = [-0.95, 0, 0.95], Z = 1.15, COL = [0xff5c94, 0x4fbff5, 0xffc52e], sc = function () { return G.tall() ? 0.72 : 1; };
+        let cups = [], treat, win = 0, round = 0, open = false, anims = []; const X0 = [-0.95, 0, 0.95], Z = 1.15, C1 = [0xff5c94, 0x4fbff5, 0xffa62e, 0x8f6bf2][Math.floor(Math.random() * 4)], COL = [C1, C1, C1], sc = function () { return G.tall() ? 0.72 : 1; };
         const prof = [[0.3, 0], [0.34, 0.02], [0.33, 0.07], [0.29, 0.1], [0.25, 0.5], [0.22, 0.55], [0, 0.56]].map(function (p) { return new T.Vector2(p[0], p[1]); });
         const lift = function (c, up, t) { anims.push({ o: c, t: 0, d: t || 0.35, f: function (u) { const k = up ? u : 1 - u; c.position.y = k * 0.75; c.rotation.x = -k * 0.45; } }); sfx.cup(); };
         const place = function () { treat.visible = true; treat.position.set(cups[win].position.x, 0, Z); };

@@ -15,20 +15,20 @@
   function ball(m, sx, sy, sz, x, y, z) { const o = new T.Mesh(SPH, m); o.scale.set(sx, sy, sz); o.position.set(x || 0, y || 0, z || 0); return o; }
   const irisCache = {};
   /* the eye is painted in layers: warm white, dark outer ring, two rings of fibres, pupil, and the glow that light leaves at the bottom of a real iris */
-  function irisTex(hex) {
-    if (irisCache[hex]) return irisCache[hex];
-    const c = document.createElement('canvas'); c.width = 2048; c.height = 1024; const x = c.getContext('2d'), cx = 512, cy = 512, R = 372;
+  function irisTex(hex, size) {
+    const ck = hex + (size || 1); if (irisCache[ck]) return irisCache[ck];
+    const c = document.createElement('canvas'); c.width = 2048; c.height = 1024; const x = c.getContext('2d'), cx = 512, cy = 512, R = 372 * (size || 1);
     x.fillStyle = '#f6efe9'; x.fillRect(0, 0, 2048, 1024);
     let g = x.createRadialGradient(cx, cy, R * 0.9, cx, cy, R * 1.5); g.addColorStop(0, '#6b4a40'); g.addColorStop(0.18, '#b99a8c'); g.addColorStop(0.5, 'rgba(226,206,196,.7)'); g.addColorStop(1, 'rgba(246,239,233,0)'); x.fillStyle = g; x.fillRect(0, 0, 1024, 1024);
     const col = new T.Color(hex), css = function (k, a) { return 'rgba(' + [col.r, col.g, col.b].map(function (v) { return Math.min(255, Math.round((v * k + Math.max(0, k - 1) * 0.06) * 255)); }) + ',' + (a === undefined ? 1 : a) + ')'; };
     x.save(); x.beginPath(); x.arc(cx, cy, R, 0, TAU); x.clip();
-    g = x.createLinearGradient(0, cy - R, 0, cy + R); g.addColorStop(0, css(0.55)); g.addColorStop(0.45, css(1.15)); g.addColorStop(1, css(2.3)); x.fillStyle = g; x.fillRect(0, 0, 1024, 1024);
-    for (let i = 0; i < 420; i++) { const a = i / 420 * TAU + Math.sin(i * 91.7) * 0.02, r0 = R * (0.5 + 0.08 * Math.sin(i * 7.3)), r1 = R * (0.8 + 0.18 * Math.abs(Math.sin(i * 3.7))), low = 0.5 + 0.5 * Math.sin(a); x.strokeStyle = i % 3 ? css(2.2 + low, 0.16 + 0.2 * low) : 'rgba(20,6,2,.28)'; x.lineWidth = 1.5 + 2.5 * Math.abs(Math.sin(i * 1.9)); x.beginPath(); x.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); x.quadraticCurveTo(cx + Math.cos(a + 0.03) * (r0 + r1) / 2, cy + Math.sin(a + 0.03) * (r0 + r1) / 2, cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); x.stroke(); }
+    g = x.createLinearGradient(0, cy - R, 0, cy + R); g.addColorStop(0, css(0.85)); g.addColorStop(0.45, css(1.7)); g.addColorStop(1, css(3.0)); x.fillStyle = g; x.fillRect(0, 0, 1024, 1024);
+    for (let i = 0; i < 420; i++) { const a = i / 420 * TAU + Math.sin(i * 91.7) * 0.02, r0 = R * (0.42 + 0.08 * Math.sin(i * 7.3)), r1 = R * (0.8 + 0.18 * Math.abs(Math.sin(i * 3.7))), low = 0.5 + 0.5 * Math.sin(a); x.strokeStyle = i % 3 ? css(2.2 + low, 0.16 + 0.2 * low) : 'rgba(20,6,2,.28)'; x.lineWidth = 1.5 + 2.5 * Math.abs(Math.sin(i * 1.9)); x.beginPath(); x.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); x.quadraticCurveTo(cx + Math.cos(a + 0.03) * (r0 + r1) / 2, cy + Math.sin(a + 0.03) * (r0 + r1) / 2, cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); x.stroke(); }
     g = x.createRadialGradient(cx, cy + R * 0.62, 0, cx, cy + R * 0.62, R * 0.62); g.addColorStop(0, css(3.2, 0.6)); g.addColorStop(1, css(3, 0)); x.fillStyle = g; x.fillRect(0, 0, 1024, 1024);
     g = x.createRadialGradient(cx, cy, R * 0.72, cx, cy, R); g.addColorStop(0, 'rgba(24,9,5,0)'); g.addColorStop(0.7, 'rgba(24,9,5,.5)'); g.addColorStop(1, 'rgba(20,8,5,1)'); x.fillStyle = g; x.fillRect(0, 0, 1024, 1024);
-    g = x.createRadialGradient(cx, cy - 6, 0, cx, cy - 6, R * 0.66); g.addColorStop(0, '#050203'); g.addColorStop(0.86, '#070304'); g.addColorStop(1, 'rgba(8,4,4,0)'); x.fillStyle = g; x.fillRect(0, 0, 1024, 1024);
-    g = x.createLinearGradient(0, cy - R, 0, cy); g.addColorStop(0, 'rgba(10,3,6,.75)'); g.addColorStop(1, 'rgba(10,3,6,0)'); x.fillStyle = g; x.fillRect(0, 0, 1024, 1024); x.restore();
-    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return (irisCache[hex] = t);
+    g = x.createRadialGradient(cx, cy - 6, 0, cx, cy - 6, R * 0.55); g.addColorStop(0, '#050203'); g.addColorStop(0.88, '#070304'); g.addColorStop(1, 'rgba(8,4,4,0)'); x.fillStyle = g; x.fillRect(0, 0, 1024, 1024);
+    g = x.createLinearGradient(0, cy - R, 0, cy); g.addColorStop(0, 'rgba(10,3,6,.6)'); g.addColorStop(1, 'rgba(10,3,6,0)'); x.fillStyle = g; x.fillRect(0, 0, 1024, 1024); x.restore();
+    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return (irisCache[ck] = t);
   }
   /* pebbled leather for the nose */
   let noseTex = null; function noseBump() { if (noseTex) return noseTex; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#777'; x.fillRect(0, 0, 128, 128); for (let i = 0; i < 420; i++) { const a = (i * 47.3) % 128, b = (i * 83.9 + i * i * 0.37) % 128, g = x.createRadialGradient(a, b, 0, a, b, 5); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(0.7, 'rgba(120,120,120,.2)'); g.addColorStop(1, 'rgba(30,30,30,0)'); x.fillStyle = g; x.fillRect(a - 5, b - 5, 10, 10); } noseTex = new T.CanvasTexture(c); noseTex.wrapS = noseTex.wrapT = T.RepeatWrapping; noseTex.repeat.set(3, 2); return noseTex; }
@@ -38,11 +38,12 @@
   for (let i = 0; i < 4; i++) ['x', 'y', 'z', 'p', 't'].forEach(function (k) { POSE0['f' + i + k] = 0; });
   const KEYS = Object.keys(POSE0);
 
+  let slot = 0;
   function Dog(look, opts) {
-    opts = opts || {}; this.opts = opts;
+    opts = opts || {}; this.opts = opts; this.slot = opts.gold || opts.cell ? -1 : slot++ % 2;
     if (typeof look === 'string') look = lookOf(look);
     this.root = new T.Group(); this.rig = new T.Group(); this.root.add(this.rig);
-    this.U = { uTime: { value: 0 }, uMess: { value: 0 }, uWet: { value: 0 }, uDirt: { value: 0 }, uCurl: { value: 0 }, uGlow: { value: 0 }, uGold: { value: opts.gold ? 1 : 0 }, uGlowC: { value: new T.Color(0xffffff) }, uWind: { value: new V3() }, uTouch: { value: new T.Vector4(0, 0, 0, 0) }, uStroke: { value: new V3() }, uShine: { value: 0 }, uA2C: FURMODE, uSuit: { value: new T.Vector4(0, 0, 0, 1) }, uS1: { value: new T.Color() }, uS2: { value: new T.Color() }, uS3: { value: new T.Color() } };
+    this.U = { uTime: { value: 0 }, uMess: { value: 0 }, uWet: { value: 0 }, uDirt: { value: 0 }, uCurl: { value: 0 }, uGlow: { value: 0 }, uGold: { value: opts.gold ? 1 : 0 }, uGlowC: { value: new T.Color(0xffffff) }, uWind: { value: new V3() }, uTouch: { value: new T.Vector4(0, 0, 0, 0) }, uStroke: { value: new V3() }, uShine: { value: 0 }, uUnder: { value: 0 }, uA2C: FURMODE, uSuit: { value: new T.Vector4(0, 0, 0, 1) }, uS1: { value: new T.Color() }, uS2: { value: new T.Color() }, uS3: { value: new T.Color() } };
     this.S = Object.assign({}, POSE0); this.P = Object.assign({}, POSE0); this.D = { hop: 0, spin: 0, roll: 0, flip: 0 };
     this.t = Math.random() * 5; this.action = 'idle'; this.actionStart = 0; this.actionDur = 0; this.onDone = null; this.hold = 'idle';
     this.yaw = 0.45; this.targetYaw = 0.45; this.move = null; this.gait = 0; this.gaitSpeed = 0; this.wagPhase = 0; this.lookX = 0; this.lookY = 0; this.mood = 0.8; this.petting = 0; this.blink = 2; this.growth = 1; this.headScale = 1; this.idleNext = 4; this.glow = 0;
@@ -56,18 +57,19 @@
     r.names.forEach(function (n) { const d = A.bones[n], o = new T.Bone(); o.name = n; const p = d[0] ? A.bones[d[0]][1] : [0, 0, 0]; o.position.set(d[1][0] - p[0], d[1][1] - p[1], d[1][2] - p[2]); o.rest = o.position.clone(); o.abs = new V3().fromArray(d[1]); o.rm = new T.Matrix4(); if (d[0]) b[d[0]].add(o); else self.rig.add(o); b[n] = o; });
     const px = this.root.position.clone(), ry = this.root.rotation.y, par = this.root.parent; if (par) par.remove(this.root); this.root.position.set(0, 0, 0); this.root.rotation.y = 0; this.root.updateMatrixWorld(true);
     const skel = new T.Skeleton(r.names.map(function (n) { return b[n]; })); this.skel = skel; this.shellMeshes = [];
-    const shells = this.opts.gold ? 0 : (this.opts.shells === undefined ? 14 : this.opts.shells);
+    const shells = this.opts.gold ? 0 : Math.min(look.fur >= 0.2 ? 8 : 11, this.opts.shells === undefined ? 14 : this.opts.shells); /* long coats get their looks from the locks */
     for (let i = 0; i <= shells; i++) {
       const m = furMaterial(i / Math.max(1, shells), this.U); if (this.opts.gold) { m.metalness = 0.85; m.roughness = 0.28; m.envMapIntensity = 1.4; }
       const s = new T.SkinnedMesh(r.geo, m); s.frustumCulled = false; s.castShadow = i === 0; s.receiveShadow = i > 0 || !!this.opts.gold; s.renderOrder = i; s.bind(skel, new T.Matrix4()); this.rig.add(s); mats.push(m); this.shellMeshes.push(s);
     }
+    this.locks = null; this.U.uUnder.value = shells && look.fur >= 0.2 ? 1 : 0; if (this.U.uUnder.value) { const lg = r.locks || (r.locks = sculptLocks(r.geo, look, Math.round(5600 + look.fur * 3400))), lm = furMaterial(0.5, this.U, true), ls = new T.SkinnedMesh(lg, lm); ls.frustumCulled = false; ls.receiveShadow = true; ls.renderOrder = shells + 1; ls.bind(skel, new T.Matrix4()); this.rig.add(ls); mats.push(lm); this.locks = ls; }
     if (par) par.add(this.root); this.root.position.copy(px); this.root.rotation.y = ry;
     this.buildFace(r.geo); this.buildExtras(); this.buildContact(); this.setGrowth(this.growth, this.headScale);
     for (const s in this.acc) this.setAccessory(s, this.acc[s]);
     this.setQuality(this.quality || 1);
   };
   Dog.prototype.setQuality = function (q) { this.quality = q; this.shellMeshes.forEach(function (s, i) { s.visible = q === 1 || i === 0 || i % q === 0; }); };
-  Dog.prototype.dispose = function () { if (this.root.parent) this.root.parent.remove(this.root); this.mats.forEach(function (m) { m.dispose(); }); if (this.skel.boneTexture) this.skel.boneTexture.dispose(); };
+  Dog.prototype.dispose = function () { if (window.Flora && this.slot >= 0) window.Flora.press(this.slot, 0, 0, 0.4, 0); if (this.root.parent) this.root.parent.remove(this.root); this.mats.forEach(function (m) { m.dispose(); }); if (this.skel.boneTexture) this.skel.boneTexture.dispose(); };
 
   const jowl = function (k) { return k.jowl || 0; };
   Dog.prototype.geoColor = function (geo, p) { const q = geo.attributes.position.array, c = geo.attributes.color.array; let best = 0, bd = 9; for (let i = 0; i < q.length; i += 3) { const e = (Math.abs(q[i]) - p[0]) * (Math.abs(q[i]) - p[0]) + (q[i + 1] - p[1]) * (q[i + 1] - p[1]) + (q[i + 2] - p[2]) * (q[i + 2] - p[2]); if (e < bd) { bd = e; best = i; } } return new T.Color(c[best], c[best + 1], c[best + 2]); };
@@ -239,6 +241,7 @@
   /* ---------- update ---------- */
   const v1 = new V3(), v2 = new V3(), v3 = new V3(), v4 = new V3(), q1 = new Q4(), q2 = new Q4(), q3 = new Q4(), qb = new Q4(), X = new V3(1, 0, 0), S0 = new V3(), TG = new V3(), E = new V3(), m1 = new T.Matrix4();
   Dog.prototype.update = function (dt) {
+    if (window.Flora && this.slot >= 0 && this.root.parent) window.Flora.press(this.slot, this.root.position.x, this.root.position.z, 0.62 * this.growth, this.root.visible ? Math.max(0, 1 - this.root.position.y * 2) : 0);
     this.t += dt; const P = this.P, S = this.S, D = this.D, b = this.b, A = this.A; for (const k of KEYS) P[k] = POSE0[k];
     let t = this.t - this.actionStart;
     if (this.actionDur > 0 && t >= this.actionDur) { const cb = this.onDone; this.play(this.hold, 0); t = 0; if (cb) cb(); }
@@ -310,5 +313,5 @@
     const T4 = U.uTouch.value; if ((this.touchHold -= dt) < 0) { T4.w *= Math.exp(-dt * 2.6); U.uStroke.value.multiplyScalar(Math.exp(-dt * 2.2)); }
     v4.copy(this.prevVel).multiplyScalar(-0.13); v4.applyAxisAngle(v2.set(0, 1, 0), -this.yaw - D.spin); v4.clampLength(0, 0.7); U.uWind.value.lerp(v4, min(1, dt * 8)); this.updateContact();
   };
-  Dog.furMode = FURMODE; window.Dog = Dog;
+  Dog.furMode = FURMODE; Dog.iris = irisTex; window.Dog = Dog;
 })();
