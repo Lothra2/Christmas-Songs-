@@ -608,7 +608,7 @@
       if (tool === 'towel' && near1) {
         fx.tool.show('towel', hp, nrm, vel3); lv.l_towel = 0.12 + 0.6 * f; dog.touch(hp, 1, vel3); dog.react('lean', clamp((hp.x - bodyP.x) * 2.4, -1, 1), 0.3); if (isHead) dog.react('squint', 1, 0.25); dog.petting = 0.5;
         if (bath.stage < 2) { if (f > 0.2 && (wetTry += dt) > 1.4) { wetTry = 0; hint(bath.stage ? 'h_rinse' : 'h_wet', null, true); tool = bath.stage ? 'shower' : 'soap'; buildTray(); } }
-        else { bath.dry += dt * f * 0.3; dog.setWet(Math.max(0, 1 - bath.dry)); if (Math.random() < dt * 8 * f) spawn(TEX.star, hp.x, hp.y, hp.z + 0.3, { vy: 0.6, life: 0.8, size: 0.2 }); if (Math.random() < dt * 6 * f) fx.puff(hp, { s: 0.16, a: 0.35, v: [vel3.x * 0.3, 0.4, 0.3], life: 0.7 }); if (bath.dry >= 1) allClean(); }
+        else { bath.dry += dt * (0.07 + f * 0.28); dog.setWet(Math.max(0, 1 - bath.dry)); if (Math.random() < dt * 8 * f) spawn(TEX.star, hp.x, hp.y, hp.z + 0.3, { vy: 0.6, life: 0.8, size: 0.2 }); if (Math.random() < dt * 6 * f) fx.puff(hp, { s: 0.16, a: 0.35, v: [vel3.x * 0.3, 0.4, 0.3], life: 0.7 }); if (bath.dry >= 1) allClean(); }
       }
       if (tool === 'brush' && near1 && state.room === 'salon') {
         fx.tool.show('brush', hp, nrm, vel3); lv.l_brush = 0.75 * f; dog.touch(hp, 1, vel3); dog.petting = 0.6; dog.react('lean', clamp((hp.x - bodyP.x) * 1.8, -1, 1), 0.3); if (isHead) dog.react('squint', 0.7, 0.3); const was = d.brush; d.brush = Math.min(100, d.brush + dt * 24 * f); add('love', dt * 4 * f); dog.setMess(clamp((70 - d.brush) / 50, 0, 1));
@@ -621,7 +621,7 @@
   }
   function nextStep(t, i) { sfx.ok(); snd.say('r_bath' + i, null, 0.3); hint('h_bath' + i, null, true); burst(TEX.star, dog.point('body', tmpV), 12, { size: 0.3, spread: 1.4 }); tool = t; wetTry = 0; buildTray(); }
   /* the big shake: water everywhere, even on the glass */
-  function shakeDry() { seq = true; ptr = null; after(0.35, function () { sfx.shake(); dog.play('shake', 1.25, function () { seq = false; sfx.sneeze(); dog.play('sneeze', 0.9); }); [0.12, 0.34, 0.56, 0.78].forEach(function (w, i) { after(w, function () { fx.shakeOff(dog, 1, i === 0 ? 60 : 85); fx.lens(6); shakeT = 0.12; for (let k = 0; k < 4; k++) fx.puddle((Math.random() - 0.5) * 3.4, 0.7 + Math.random() * 0.9, 0.4); }); }); }); }
+  function shakeDry() { seq = true; after(0.35, function () { sfx.shake(); dog.play('shake', 1.25, function () { seq = false; sfx.sneeze(); dog.play('sneeze', 0.9); }); [0.12, 0.34, 0.56, 0.78].forEach(function (w, i) { after(w, function () { fx.shakeOff(dog, 1, i === 0 ? 60 : 85); fx.lens(6); shakeT = 0.12; for (let k = 0; k < 4; k++) fx.puddle((Math.random() - 0.5) * 3.4, 0.7 + Math.random() * 0.9, 0.4); }); }); }); }
   function allClean() {
     const d = cur(); bath = { stage: 0, soap: 0, rinse: 0, dry: 0 }; ptr = null; seq = true; d.stats.clean = 100; dog.setDirt(0); dog.setWet(0); add('love', 6); d.n.baths++; tool = 'soap'; hint('h_bathDone', null, true); snd.say('r_bath3', null, 0.4); buildTray(); sfx.star(); state.n.baths = (state.n.baths || 0) + 1;
     for (let i = 0; i < 16; i++) fx.puff(dog.point('body', tmpV), { v: [(Math.random() - 0.5) * 2, Math.random() * 1.2, Math.random()], s: 0.25, a: 0.55, life: 0.9 }); for (let i = 0; i < 22; i++) after(i * 0.05, function () { fx.bubble(dog.point('body', tmpV), 0.03 + Math.random() * 0.06); if (i % 3 === 0) burst(TEX.star, dog.point('body', tmpV), 2, { size: 0.34, spread: 1.6 }); });
