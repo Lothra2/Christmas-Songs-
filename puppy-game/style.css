@@ -319,3 +319,7 @@ h1,h2,h3{font-family:var(--fd);font-weight:800;margin:0;line-height:1.05;text-wr
 @media (min-aspect-ratio:1/1) and (min-height:561px){#hint{top:auto;bottom:calc(var(--b) + 158px)}}
 #shop .tabs2{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}#shop .tabs2 button{width:auto;min-width:0;height:auto;aspect-ratio:1;padding:3px;border-radius:30%}#shop .tabs2 .e{width:100%;height:100%}
 @media (orientation:portrait) and (max-width:620px){#dogSub{display:none}}
+.person small .e{width:24px;height:24px;border-radius:0}
+/* on a narrow screen the side buttons step back while hands or paws are busy */
+.right{transition:opacity .3s}@media (orientation:portrait) and (max-width:620px){#hud.hands .right{opacity:.12;pointer-events:none}}
+.element small .e,.rival small .e{width:24px!important;height:24px!important}

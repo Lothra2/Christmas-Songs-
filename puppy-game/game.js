@@ -353,7 +353,7 @@
     const wet = bath.stage === 2 || dog.wetT > 0.4; resetWorld(); state.room = id; tool = 'hand'; if (wet) pawsWet = 14; frameRoom(); const first = !state.seen['r_' + id];
     const d = cur(); let lights = 'def';
     if (id === 'living') { setBg('living'); hint('h_living'); showStatues(d); hangDecor(); hangPortrait(); }
-    if (id === 'kitchen') { setBg('kitchen'); props.bowl.visible = true; dog.root.position.set(-0.35, 0, 0); hint('h_kitchen'); }
+    if (id === 'kitchen') { setBg('kitchen'); props.bowl.visible = true; if (tall()) props.bowl.position.set(0.34, 0, 0.95); else props.bowl.position.set(0.95, 0, 0.75); dog.root.position.set(-0.35, 0, 0); hint('h_kitchen'); }
     if (id === 'bath') {
       setBg('bath'); props.tub.visible = true; const k = 0.42 + 0.42 * dog.growth; props.tub.scale.set(1.2 * k, k, k); fx.tub.set({ x: 0, y: 0.4 * k, z: 0, rx: 1.12 * k, rz: 0.93 * k }); fx.tub.foam(0.12);
       dog.root.position.set(0, 0.12, 0); dog.floorY = 0.12; dog.setHold('sit'); dog.face(0.3); dog.autoIdle = false; tool = 'soap'; hint('h_bath0', null, true);
@@ -886,7 +886,7 @@
   document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
 
   /* ============ loop ============ */
-  let last = performance.now(), tick = 0, zz = 0, fpsT = 0, fpsN = 0, settle = 1, frameN = 0;
+  let handsOn = false, last = performance.now(), tick = 0, zz = 0, fpsT = 0, fpsN = 0, settle = 1, frameN = 0;
   function frame(tm) {
     requestAnimationFrame(frame);
     const raw = (tm - last) / 1000, dt = Math.min(0.05, raw); last = tm; now += dt;
@@ -916,7 +916,7 @@
       }
       if (!home.active() && (frameN & 7) === 0) refreshHud(); updateThink(dt); aura(dt, dog, dog.acc.aura);
     }
-    useTool(dt); guide.update(dt); home.update(dt); life.update(dt); if (mode !== 'boot') ambient(dt);
+    { const b = mode === 'game' && (seq || !!ptr && ptr.onDog); if (b !== handsOn) { handsOn = b; $('#hud').classList.toggle('hands', b); } } useTool(dt); guide.update(dt); home.update(dt); life.update(dt); if (mode !== 'boot') ambient(dt);
     fx.update(dt); updateParts(dt);
     if (adv.active()) { adv.update(dt); if (dog && dog.root.visible) aura(dt, dog, dog.acc.aura); }
     else { if (mode === 'game' && !home.active()) wander(dt); placeCam(dt); }
