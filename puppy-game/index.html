@@ -30,9 +30,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 input{font:inherit;color:inherit;-webkit-user-select:text;user-select:text}
 [hidden]{display:none!important}
 #app{position:relative;height:100%;width:100%;overflow:hidden}
-.bg{position:absolute;inset:0;background-size:cover;background-position:center 70%;transform-origin:50% 100%;transition:opacity .6s ease;opacity:0}
-.bg.on{opacity:1}
-#night{position:absolute;inset:0;background:radial-gradient(circle at 50% 60%,rgba(20,16,60,.35),rgba(8,6,30,.82));opacity:0;transition:opacity 1s;pointer-events:none}
+#fade{position:absolute;inset:0;background:#fff3df;opacity:0;transition:opacity .5s ease;pointer-events:none}
+#fade.on{opacity:1;transition:none}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #cursor{position:absolute;font-size:54px;transform:translate(-50%,-70%) rotate(-12deg);pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.3));display:none;z-index:6}
@@ -222,6 +221,7 @@ h1,h2{font-family:var(--font-display);font-weight:800;margin:0;text-wrap:balance
 textarea.field{flex:none;height:74px}
 @media (max-width:860px){.moves{width:100%;flex-wrap:nowrap}.move{width:20%;min-width:0}}
 @media (max-width:700px){.hubhead{flex-wrap:wrap;position:relative}.closeb{position:absolute;right:0;top:0}.hubinfo{flex:1 1 180px}#modal .rank{padding-right:56px}.powers{width:100%}.hubtabs button{font-size:16px;padding:9px 13px 6px}.nav button{font-size:11px}.item{width:74px}.item .e,.item .e.pic{width:50px;height:44px}.nav .e{width:32px;height:30px}#studio{left:8px;right:8px;top:auto;bottom:8px;width:auto;height:50%}.games{grid-template-columns:1fr}.game{padding:10px}.game .e{font-size:40px}.rivals,.elements{grid-template-columns:repeat(2,1fr)}.heroimg{width:84px;height:84px;align-self:flex-start}.powers>div{grid-template-columns:24px 66px 1fr 34px;font-size:14px}.moves{flex-wrap:wrap}.move{width:30%;padding:6px 4px}.move span{font-size:28px}.move b{font-size:14px}.fpanel{order:2;padding:8px 10px}.fpanel b{font-size:17px}.rankc{display:none}}
+@media (max-aspect-ratio:1/1) and (min-width:701px){#studio{left:50%;right:auto;top:auto;bottom:14px;width:min(700px,94vw);height:46%;transform:translateX(-50%)}}
 @media (max-width:560px){
   .stat .bar{width:40px}.item{width:72px;min-height:78px}.item .e{font-size:32px}.xp{width:80px}
   .chip b{max-width:90px}.round{width:48px;height:48px;font-size:22px}
@@ -235,10 +235,8 @@ textarea.field{flex:none;height:74px}
 </head>
 <body>
 <div id="app">
-  <div id="bgA" class="bg"></div>
-  <div id="bgB" class="bg"></div>
-  <div id="night"></div>
   <canvas id="gl"></canvas>
+  <div id="fade" class="on"></div>
   <div id="fx"><div id="cursor"></div></div>
   <button id="think" hidden aria-label="need"></button>
 
@@ -309,6 +307,8 @@ textarea.field{flex:none;height:74px}
 <script src="icons.js"></script>
 <script src="dogmesh.js"></script>
 <script src="dog.js"></script>
+<script src="sets.js"></script>
+<script src="worlds.js"></script>
 <script src="adventures.js"></script>
 <script src="game.js"></script>
 </body>

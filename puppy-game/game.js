@@ -30,9 +30,9 @@
       r_living: 'Sala', r_kitchen: 'Cocina', r_bath: 'Baño', r_salon: 'Salón', r_park: 'Paseo', r_bedroom: 'Cuarto', r_adv: 'Aventura', studio: 'Diseñar', studioH: 'Diseña a {n}', custom: 'Diseñar mi perrito', ready: '¡Listo!', surprise: 'Sorpresa', original: 'Original',
       s_food: 'Comida', s_fun: 'Diversión', s_clean: 'Limpieza', s_energy: 'Energía', s_love: 'Amor',
       st_0: 'Cachorro', st_1: 'Jovencito', st_2: 'Adulto', lvl: 'Nivel',
-      h_living: 'Acaricia a {n} con tu dedo o enséñale un truco', h_kitchen: '¿Qué quiere comer {n}?', h_bath0: 'Frota a {n} con el jabón', h_bath1: '¡Cuánta espuma! Ahora enjuaga con la ducha',
+      h_living: 'Toca el piso y {n} va caminando. ¡También le encantan las caricias!', h_kitchen: '¿Qué quiere comer {n}?', h_bath0: 'Frota a {n} con el jabón', h_bath1: '¡Cuánta espuma! Ahora enjuaga con la ducha',
       h_bath2: 'Seca a {n} con la toalla', h_bathDone: '¡{n} quedó brillando!', h_salon: 'Cepilla a {n} o pruébale ropa', h_brushDone: '¡Qué elegante se ve {n}!',
-      h_park: 'Toca el suelo para lanzar la pelota', h_parkF: 'Toca el suelo para lanzar el frisbee', h_bedroom: '¿{n} tiene sueño? Apaga la luz', h_sleep: 'Shhh... {n} está durmiendo',
+      h_park: 'Toca el suelo para lanzar la pelota', h_parkF: 'Toca el suelo para lanzar el frisbee', h_walk: 'Toca dónde quieres que vaya {n}. Arrastra para mirar alrededor', tool_walk: 'Pasear', h_bedroom: '¿{n} tiene sueño? Apaga la luz', h_sleep: 'Shhh... {n} está durmiendo',
       h_full: '¡{n} tiene la pancita llena!', h_rinse: 'Primero quita la espuma con la ducha', h_soapFirst: 'Primero ponle jabón', h_locked: 'Este truco se aprende en el nivel {l}',
       h_tired: '{n} tiene sueño. Llévalo a su cuarto', h_bubbles: '¡Revienta las burbujas!',
       t_sit: 'Sentado', t_paw: 'Da la pata', t_spin: 'Vuelta', t_bow: 'Reverencia', t_roll: 'Rueda', t_dance: 'Baila', t_playdead: 'Hazte el dormido', t_flip: 'Voltereta', t_bark: 'Habla',
@@ -55,9 +55,9 @@
       r_living: 'Home', r_kitchen: 'Kitchen', r_bath: 'Bath', r_salon: 'Salon', r_park: 'Walk', r_bedroom: 'Bedroom', r_adv: 'Adventure', studio: 'Design', studioH: 'Design {n}', custom: 'Design my puppy', ready: 'Done!', surprise: 'Surprise', original: 'Original',
       s_food: 'Food', s_fun: 'Fun', s_clean: 'Clean', s_energy: 'Energy', s_love: 'Love',
       st_0: 'Puppy', st_1: 'Junior', st_2: 'Grown-up', lvl: 'Level',
-      h_living: 'Pet {n} with your finger or teach a trick', h_kitchen: 'What does {n} want to eat?', h_bath0: 'Rub {n} with the soap', h_bath1: 'So much foam! Now rinse with the shower',
+      h_living: 'Tap the floor and {n} walks there. Petting works too!', h_kitchen: 'What does {n} want to eat?', h_bath0: 'Rub {n} with the soap', h_bath1: 'So much foam! Now rinse with the shower',
       h_bath2: 'Dry {n} with the towel', h_bathDone: '{n} is sparkling clean!', h_salon: 'Brush {n} or try some clothes', h_brushDone: '{n} looks so fancy!',
-      h_park: 'Tap the ground to throw the ball', h_parkF: 'Tap the ground to throw the frisbee', h_bedroom: 'Is {n} sleepy? Turn off the light', h_sleep: 'Shhh... {n} is sleeping',
+      h_park: 'Tap the ground to throw the ball', h_parkF: 'Tap the ground to throw the frisbee', h_walk: 'Tap where you want {n} to go. Drag to look around', tool_walk: 'Walk', h_bedroom: 'Is {n} sleepy? Turn off the light', h_sleep: 'Shhh... {n} is sleeping',
       h_full: "{n}'s tummy is full!", h_rinse: 'Rinse off the foam with the shower first', h_soapFirst: 'Use the soap first', h_locked: 'This trick unlocks at level {l}',
       h_tired: '{n} is sleepy. Take them to the bedroom', h_bubbles: 'Pop the bubbles!',
       t_sit: 'Sit', t_paw: 'Shake', t_spin: 'Spin', t_bow: 'Bow', t_roll: 'Roll over', t_dance: 'Dance', t_playdead: 'Play sleepy', t_flip: 'Backflip', t_bark: 'Speak',
@@ -220,13 +220,24 @@
   const LIGHTS = { def: [0xfff8f0, 0xc89a78, 0.62, 0xffedd2, 1.0], bedroom: [0xa9a4ff, 0x5a3a6a, 0.6, 0xffc890, 0.75], sleep: [0x7f86e8, 0x2c2850, 0.42, 0x8ea0ff, 0.3], park: [0xeaf6ff, 0x8fae60, 0.66, 0xfff0cc, 1.15], salon: [0xffffff, 0xd8a8e8, 0.68, 0xfff4f4, 0.95], race: [0xdcefff, 0x6f9a48, 0.4, 0xfff0cc, 0.78], arena: [0xe8d4ff, 0xb08060, 0.66, 0xffdcb0, 1.1], magic: [0xb8d4ff, 0x3a6a80, 0.62, 0xd8ecff, 0.85] };
   /* the sun comes from the same side as the window painted in each room */
   const SUNX = { living: -3.8, kitchen: 4.2, shelter: -3.6, salon: 2.4, bath: 1.2, bedroom: 2.6, park: 2.6, beach: -2.6, arena: 2.2, camp: 3, sky: -2.4 };
-  function setLights(k) { const L = LIGHTS[k] || LIGHTS.def; hemi.color.setHex(L[0]); hemi.groundColor.setHex(L[1]); hemi.intensity = L[2]; sun.color.setHex(L[3]); sun.intensity = L[4]; const side = SUNX[bgNow] || 3.2; sun.position.set(side, k === 'race' ? 9 : 7, k === 'race' ? 3 : 5); rim.position.x = -side; }
-  let dprCap = 2, camDist = 7.4, camLook = 0.62, camLookNow = 0.62, camSide = 0, camSideNow = 0;
+  function setLights(k) { const L = LIGHTS[k] || LIGHTS.def; hemi.color.setHex(L[0]); hemi.groundColor.setHex(L[1]); hemi.intensity = L[2]; sun.color.setHex(L[3]); sun.intensity = L[4]; const side = SUNX[bgNow] || 3.2; sun.position.set(side, k === 'race' ? 9 : 7, k === 'race' ? 3 : 5); sun.userData.off = sun.position.clone(); sun.target.position.set(0, 0, 0); sun.target.updateMatrixWorld(); rim.position.x = -side; }
+  /* the 3D places. The camera sits on a small rig: it follows the dog and turns a little when you drag */
+  const worlds = window.Worlds(scene), rig = { x: 0, z: 0, yaw: 0, want: 0 };
+  function placeCam(dt) {
+    const k = dt === undefined ? 1 : Math.min(1, dt * 3.2), play = mode === 'game' && dog && !studioOn, w = worlds.now(), open = w && w.def.open;
+    const tx = play ? dog.root.position.x * 0.78 : 0, tz = play ? Math.min(0.2, dog.root.position.z * 0.62) : 0;
+    rig.x += (tx - rig.x) * k; rig.z += (tz - rig.z) * k; const e = dt === undefined ? 1 : Math.min(1, dt * 5); camLookNow += (camLook - camLookNow) * e; camSideNow += (camSide - camSideNow) * e;
+    const drift = mode === 'title' ? Math.sin(now * 0.16) * 0.2 : play && !ptr ? Math.sin(now * 0.22) * 0.025 : 0; rig.yaw += ((play || mode === 'title' ? rig.want + drift : 0) - rig.yaw) * e;
+    const fx = rig.x + camSideNow, lim = open ? 9 : 4.5; const cx = clamp(fx + Math.sin(rig.yaw) * camDist, -lim, lim);
+    camera.position.set(cx, 1.7, rig.z + Math.cos(rig.yaw) * camDist); camera.lookAt(fx, camLookNow, rig.z);
+    if (play) { const o = sun.userData.off; if (o) { sun.target.position.set(dog.root.position.x, 0, dog.root.position.z); sun.position.copy(o).add(sun.target.position); sun.target.updateMatrixWorld(); } }
+  }
+  let studioOn = false, dprCap = 2, camDist = 7.4, camLook = 0.62, camLookNow = 0.62, camSide = 0, camSideNow = 0;
   function resize() {
     const w = canvas.clientWidth, hgt = canvas.clientHeight; if (!w || !hgt) return;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap)); renderer.setSize(w, hgt, false);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap)); renderer.setSize(w, hgt, false); worlds.height(hgt * renderer.getPixelRatio());
     camera.aspect = w / hgt; camDist = 7.4 * Math.max(1, Math.pow(1.15 / camera.aspect, 0.75));
-    if (adv && adv.active()) { camera.updateProjectionMatrix(); return; } camera.position.set(camSideNow, 1.7, camDist); camera.lookAt(camSideNow, camLookNow, 0); camera.updateProjectionMatrix();
+    if (adv && adv.active()) { camera.updateProjectionMatrix(); return; } placeCam(); camera.updateProjectionMatrix();
   }
   window.addEventListener('resize', resize);
 
@@ -261,7 +272,7 @@
     const br = mk(new T.TorusGeometry(1.0, 0.18, 16, 48), M(0x8a6bf2, 0.9), 0, 0.16, 0); br.rotation.x = Math.PI / 2; br.scale.set(1.12, 0.95, 1); bed.add(br);
     props.bed = bed;
     /* salon podium */
-    const pod = new T.Group(); const pd = mk(new T.CylinderGeometry(1.15, 1.25, 0.14, 40), M(0xff9ec4, 0.5), 0, 0.07, 0); pd.receiveShadow = true; pod.add(pd);
+    const pod = new T.Group(); const pd = mk(new T.CylinderGeometry(1.15, 1.25, 0.14, 40), M(0xe0588f, 0.55), 0, 0.07, 0); pd.receiveShadow = true; pod.add(pd);
     const pr = mk(new T.TorusGeometry(1.2, 0.04, 8, 40), new T.MeshStandardMaterial({ color: 0xffc22e, roughness: 0.3, metalness: 0.6 }), 0, 0.03, 0); pr.rotation.x = Math.PI / 2; pod.add(pr);
     props.podium = pod;
     /* toys */
@@ -269,6 +280,8 @@
     const fr = new T.Group(); fr.add(mk(new T.CylinderGeometry(0.26, 0.28, 0.035, 26), M(0xff5c8d, 0.4))); const frr = mk(new T.TorusGeometry(0.26, 0.03, 8, 26), M(0xffc843, 0.4)); frr.rotation.x = Math.PI / 2; fr.add(frr); props.frisbee = fr;
     const bone = new T.Group(), bm = M(0x4fbff5, 0.5); const stick = mk(new T.CylinderGeometry(0.05, 0.05, 0.3, 10), bm); stick.rotation.z = Math.PI / 2; bone.add(stick);
     [[-0.16, 0.045], [-0.16, -0.045], [0.16, 0.045], [0.16, -0.045]].forEach(function (p) { bone.add(sp(bm, 0.065, 0.065, 0.065, p[0], p[1], 0)); }); props.bone = bone;
+    const soft = drawTex(function (x) { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(30,12,44,.85)'); g.addColorStop(0.62, 'rgba(30,12,44,.7)'); g.addColorStop(1, 'rgba(30,12,44,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); });
+    [['bowl', 1.2, 1.2], ['tub', 2.25, 2.25], ['bed', 3.1, 2.7], ['podium', 3.0, 3.0]].forEach(function (q) { const m = new T.Mesh(new T.PlaneGeometry(q[1], q[2]), new T.MeshBasicMaterial({ map: soft, transparent: true, depthWrite: false, opacity: 0.75 })); m.rotation.x = -Math.PI / 2; m.position.y = 0.011; props[q[0]].add(m); });
     for (const k in props) { props[k].visible = false; if (k !== 'foodSlot' && k !== 'duck') scene.add(props[k]); }
   })();
 
@@ -301,7 +314,7 @@
     bubble: drawTex(function (x) { x.strokeStyle = 'rgba(255,255,255,.95)'; x.lineWidth = 3; x.fillStyle = 'rgba(190,235,255,.35)'; x.beginPath(); x.arc(32, 32, 27, 0, TAU); x.fill(); x.stroke(); x.fillStyle = 'rgba(255,255,255,.9)'; x.beginPath(); x.ellipse(22, 20, 7, 4, -0.7, 0, TAU); x.fill(); }),
     drop: drawTex(function (x) { x.fillStyle = 'rgba(120,205,255,.9)'; x.beginPath(); x.moveTo(32, 6); x.bezierCurveTo(56, 40, 48, 58, 32, 58); x.bezierCurveTo(16, 58, 8, 40, 32, 6); x.fill(); }),
     dot: drawTex(function (x) { x.fillStyle = '#fff'; x.beginPath(); x.arc(32, 32, 26, 0, TAU); x.fill(); }),
-    leaf: emojiTex('🍃'), spark: drawTex(function (x) { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(0.35, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }),
+    leaf: emojiTex('🍃'), fly: emojiTex('🦋'), spark: drawTex(function (x) { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(0.35, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }),
     square: drawTex(function (x) { x.fillStyle = '#fff'; x.fillRect(12, 20, 40, 24); }),
   };
   const parts = [];
@@ -317,7 +330,7 @@
       { vx: (Math.random() - 0.5) * (o.v || 1.2), vy: (o.vy === undefined ? 1 : o.vy) + Math.random() * 0.8, vz: (Math.random() - 0.5) * 0.5, g: o.g || 0, life: (o.life || 1) + Math.random() * 0.4, size: (o.size || 0.28) * (0.7 + Math.random() * 0.6), color: o.colors ? pick(o.colors) : o.color, wob: o.wob });
   }
   function confetti() {
-    for (let i = 0; i < 70; i++) spawn(TEX.square, (Math.random() - 0.5) * 6, 3.4 + Math.random() * 1.5, (Math.random() - 0.5) * 2 + 1, { vx: (Math.random() - 0.5) * 1.5, vy: -0.5 - Math.random(), g: 1.2, life: 2.6, size: 0.14 + Math.random() * 0.1, color: pick([0xff5c8d, 0xffc843, 0x4fbff5, 0x4fcf86, 0x8a6bf2]), wob: 4 });
+    for (let i = 0; i < 70; i++) spawn(TEX.square, rig.x + (Math.random() - 0.5) * 6, 3.4 + Math.random() * 1.5, rig.z + (Math.random() - 0.5) * 2 + 1, { vx: (Math.random() - 0.5) * 1.5, vy: -0.5 - Math.random(), g: 1.2, life: 2.6, size: 0.14 + Math.random() * 0.1, color: pick([0xff5c8d, 0xffc843, 0x4fbff5, 0x4fcf86, 0x8a6bf2]), wob: 4 });
   }
   function updateParts(dt) {
     for (let i = parts.length - 1; i >= 0; i--) {
@@ -355,39 +368,78 @@
   function mood() { const s = cur().stats; return (s.food + s.fun + s.clean + s.energy + s.love) / 500; }
 
   /* ============ rooms ============ */
-  let bgFlip = false, bgNow = '';
+  let bgNow = '', fadeN = 0;
   function setBg(name) {
-    if (bgNow === name) return; bgNow = name;
-    const a = bgFlip ? $('#bgA') : $('#bgB'), b = bgFlip ? $('#bgB') : $('#bgA'); bgFlip = !bgFlip;
-    a.style.backgroundImage = 'url(bg/' + name + '.jpg)'; a.style.transform = 'scale(' + ({ living: 1.24, bedroom: 1.08, bath: 1.08 }[name] || 1) + ')'; a.classList.add('on'); b.classList.remove('on');
+    if (bgNow === name) return; bgNow = name || ''; rig.want = 0; ground.visible = !name;
+    if (!name) { worlds.hide(); return; }
+    const f = $('#fade'), n = ++fadeN; f.classList.add('on'); f.offsetWidth; const w = worlds.show(name), t0 = performance.now();
+    const open = function () { requestAnimationFrame(function () { requestAnimationFrame(function () { if (n === fadeN) f.classList.remove('on'); }); }); };
+    Promise.race([w.ready, new Promise(function (ok) { setTimeout(ok, 2500); })]).then(function () { setTimeout(open, Math.max(0, 120 - (performance.now() - t0))); });
+  }
+  /* the frames on the wall hold a portrait of the current dog */
+  function hangPortrait() {
+    const w = worlds.now(), d = cur(); if (!w || !w.pics.length) return;
+    portrait(d.look, d.acc, function (u) { const i = new Image(); i.onload = function () { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#8fdcff'); g.addColorStop(1, '#fff0c9'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); x.drawImage(i, 0, 0, 256, 256); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; w.pics.forEach(function (m) { if (m.material.map) m.material.map.dispose(); m.material.map = t; m.material.color.setScalar(w.name === 'bedroom' ? 0.5 : 0.9); m.material.needsUpdate = true; }); }; i.src = u; });
+  }
+  /* ---- walking around ---- */
+  const WALK = { living: [0, 0], kitchen: [-0.35, 0], bedroom: [0, 0], park: [0, 0.4] };
+  const ring = new T.Mesh(new T.RingGeometry(0.72, 1, 40), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, opacity: 0 })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; ring.renderOrder = 5; scene.add(ring); let ringT = 9, idleT = 0;
+  function go(x, z, speed, cb, free) {
+    const w = worlds.now(), p = dog.root.position; if (w) w.extra = free ? [] : statues.map(function (q) { return [q.g.position.x, q.g.position.z, 0.46]; }).concat(props.bowl.visible ? [[props.bowl.position.x, props.bowl.position.z, 0.42]] : []);
+    const path = free === 'straight' ? [[x, z]] : worlds.route(p.x, p.z, x, z, 0.32 + 0.16 * dog.growth), next = function () { const q = path.shift(); if (!q) { if (cb) cb(); return; } dog.moveTo(q[0], q[1], speed, next); }; next();
+  }
+  /* idle gestures and strolls give way at once to whatever the player asks for */
+  let tricking = false;
+  function ready() { if (seq || (tricking && dog.busy())) return false; tricking = false; idleT = 0; if (dog.busy()) { dog.move = null; dog.play(dog.hold, 0); } return true; }
+  function offBed() { if (state.room === 'bedroom' && dog.hold === 'lie') { dog.hold = 'idle'; dog.play('idle', 0); dog.autoIdle = true; } }
+  function walkTo(x, z, look) {
+    if (sleeping || !ready()) return;
+    if (state.room === 'bedroom' && Math.hypot(x, z) < 1.15 && !look) { ring.position.set(x, 0.03, z); ringT = 0; toBed(); return; }
+    offBed(); const w = worlds.now(), pad = 0.32 + 0.16 * dog.growth, end = worlds.route(dog.root.position.x, dog.root.position.z, x, z, pad).pop(); if (!look) { ring.position.set(end[0], 0.03, end[1]); ringT = 0; }
+    const far = Math.hypot(end[0] - dog.root.position.x, end[1] - dog.root.position.z); go(end[0], end[1], far > 2.6 ? 3.0 : 1.9, function () { if (look) { dog.faceTo(look.x, look.z); dog.play('tilt', 0.9, function () { dog.play('happy', 0.84, function () { dog.face(0.45); }); }); sfx.yip(); } else dog.face(0.45); });
+    if (w && Math.random() < 0.5) add('fun', 1);
+  }
+  function toBed(cb) { const done = function () { dog.setHold('lie'); dog.autoIdle = false; dog.face(0.45); if (cb) cb(); }; if (Math.hypot(dog.root.position.x, dog.root.position.z) < 0.1) { done(); return; } go(0, 0, 1.9, done); }
+  const FX = { heart: ['heart', 0.3], star: ['star', 0.3], spark: ['star', 0.24], drop: ['drop', 0.14], bubble: ['bubble', 0.2], leaf: ['leaf', 0.3], petal: ['dot', 0.1, 0xffb2d2], steam: ['dot', 0.16, 0xffffff], fly: ['fly', 0.3] };
+  function touchThing(q) {
+    const f = FX[q.fx], down = q.fx === 'leaf' || q.fx === 'petal'; burst(TEX[f[0]], q, down ? 12 : 7, { size: f[1], spread: q.r * 1.3, v: 1.3, vy: down ? -0.6 : 0.7, g: down ? 0.4 : 0, life: down ? 2 : 1.3, color: f[2], wob: 3 });
+    if (q.fx === 'drop') sfx.splash(); else if (q.fx === 'bubble') sfx.squeak(); else if (down) sfx.whoosh(); else sfx.sparkle(); worlds.hop(q.id); add('fun', 1.5);
+    if (WALK[state.room] && !seq) walkTo(q.x, q.z + 0.4, q); else if (!dog.busy()) dog.play('tilt', 0.8);
+  }
+  function wander(dt) {
+    ringT += dt; const u = Math.min(1, ringT / 0.7); ring.visible = u < 1; ring.scale.setScalar(0.18 + u * 0.4); ring.material.opacity = (1 - u) * 0.9;
+    if (state.room === 'bedroom') { const k = props.bed.scale.x, d = Math.hypot(dog.root.position.x, dog.root.position.z), q = clamp((1.42 * k - d) / (0.4 * k), 0, 1), e = q * q * (3 - 2 * q); dog.root.position.y = 0.16 * k * e; dog.floorY = 0.235 * k * e; }
+    if (!WALK[state.room] || seq || sleeping || ptr || dog.busy() || dog.hold === 'lie' || !$('#modal').hidden || studioOn || bubbles.length) { idleT = 0; return; }
+    if ((idleT += dt) > 9) { idleT = -Math.random() * 6; const h0 = WALK[state.room], a = Math.random() * TAU, R = state.room === 'park' ? 2.4 : 1.7; const x = h0[0] + Math.cos(a) * R, z = h0[1] - 0.3 + Math.sin(a) * R * 0.7; if (state.room === 'bedroom' && Math.hypot(x, z) < 1.5) return; go(x, z, 1.3, function () { dog.face(0.45); if (Math.random() < 0.4) dog.play('tilt', 0.9); }); }
   }
   function hint(key, vars, sticky) {
     const el = $('#hint'); el.textContent = tr(key, Object.assign({ n: cur() ? cur().name : '' }, vars || {})); el.classList.remove('off');
     clearTimeout(hint.t); if (!sticky) hint.t = setTimeout(function () { el.classList.add('off'); }, 4200);
   }
   function resetWorld() {
-    clearTimers(); seq = false; sleeping = false; $('#night').style.opacity = 0;
+    clearTimers(); seq = false; sleeping = false;
     ['bowl', 'tub', 'bed', 'podium', 'ball', 'frisbee', 'bone'].forEach(function (k) { props[k].visible = false; });
     while (props.foodSlot.children.length) props.foodSlot.remove(props.foodSlot.children[0]);
     bubbles.forEach(function (b) { scene.remove(b.m); }); bubbles.length = 0;
     statues.forEach(function (x) { x.dog.dispose(); scene.remove(x.g); }); statues = [];
     scene.add(props.ball); scene.add(props.frisbee); scene.add(props.bone);
-    if (dog) { dog.move = null; dog.floorY = 0; dog.root.position.set(0, 0, 0); dog.setHold('idle'); dog.play('idle', 0); dog.face(0.45); dog.setFoam(0); dog.autoIdle = true; }
-    bath = { stage: 0, foam: 0, dry: 0 };
+    tricking = false; if (dog) { dog.move = null; dog.floorY = 0; dog.root.position.set(0, 0, 0); dog.setHold('idle'); dog.play('idle', 0); dog.face(0.45); dog.setFoam(0); dog.autoIdle = true; }
+    bath = { stage: 0, foam: 0, dry: 0 }; worlds.dim(1, 1, 1); ringT = 9; idleT = 0; rig.want = 0;
   }
+  const PARKHINT = { ball: 'h_park', frisbee: 'h_parkF', walk: 'h_walk' };
   function enterRoom(id, quiet) {
     if (id === 'adv') { sfx.pop(); adv.hub(); return; }
     resetWorld(); state.room = id; tool = 'hand';
     const d = cur(); let lights = 'def';
-    if (id === 'living') { setBg('living'); hint('h_living'); showStatues(d); }
+    if (id === 'living') { setBg('living'); hint('h_living'); showStatues(d); hangPortrait(); }
     if (id === 'kitchen') { setBg('kitchen'); props.bowl.visible = true; dog.root.position.set(-0.35, 0, 0); hint('h_kitchen'); }
     if (id === 'bath') {
       setBg('bath'); props.tub.visible = true; const k = 0.42 + 0.42 * dog.growth; props.tub.scale.set(1.2 * k, k, k);
       dog.root.position.set(0, 0.12, 0); dog.floorY = 0.12; dog.setHold('sit'); dog.face(0.3); dog.autoIdle = false; tool = 'soap'; hint('h_bath0', null, true);
     }
     if (id === 'salon') { setBg('salon'); props.podium.visible = true; dog.root.position.set(0, 0.14, 0); dog.floorY = 0.14; dog.autoIdle = false; tool = salonTab === 'care' ? 'brush' : 'hand'; lights = 'salon'; hint('h_salon'); }
-    if (id === 'park') { setBg(state.place); lights = 'park'; dog.root.position.set(0, 0, 0.4); hint(toy === 'ball' ? 'h_park' : 'h_parkF'); }
-    if (id === 'bedroom') { setBg('bedroom'); lights = 'bedroom'; props.bed.visible = true; const k = 0.7 + 0.3 * dog.growth; props.bed.scale.setScalar(k); dog.root.position.set(0, 0.16 * k, 0); dog.floorY = 0.235 * k; dog.setHold('lie'); dog.autoIdle = false; hint('h_bedroom'); }
+    if (id === 'park') { setBg(state.place); lights = 'park'; dog.root.position.set(0, 0, 0.4); hint(PARKHINT[toy]); }
+    if (id === 'bedroom') { setBg('bedroom'); lights = 'bedroom'; props.bed.visible = true; const k = 0.7 + 0.3 * dog.growth; props.bed.scale.setScalar(k); dog.root.position.set(0, 0.16 * k, 0); dog.floorY = 0.235 * k; dog.setHold('lie'); dog.autoIdle = false; hint('h_bedroom'); hangPortrait(); }
     setLights(lights); applyLook(d); buildTray(); buildNav(); if (!quiet) sfx.pop(); save();
   }
 
@@ -486,6 +538,7 @@
     if (r === 'park') {
       tray.append(item('🎾', tr('tool_ball'), function () { toy = 'ball'; sfx.tap(); hint('h_park'); buildTray(); }, { on: toy === 'ball', k: ['x', 'ball'] }));
       tray.append(item('🥏', tr('tool_frisbee'), function () { toy = 'frisbee'; sfx.tap(); hint('h_parkF'); buildTray(); }, { on: toy === 'frisbee', k: ['x', 'frisbee'] }));
+      tray.append(item('🐾', tr('tool_walk'), function () { toy = 'walk'; sfx.tap(); hint('h_walk'); buildTray(); }, { on: toy === 'walk', k: ['x', 'paw'] }));
       tray.append(item(state.place === 'park' ? '🏖️' : '🌳', tr(state.place === 'park' ? 'go_beach' : 'go_park'), function () { state.place = state.place === 'park' ? 'beach' : 'park'; sfx.whoosh(); enterRoom('park', true); }, { k: ['x', state.place === 'park' ? 'umbrella' : 'tree'] }));
     }
     if (r === 'bedroom') tray.append(item(sleeping ? '☀️' : '🌙', tr(sleeping ? 'wake' : 'sleep'), toggleSleep, { on: sleeping, k: ['x', sleeping ? 'sun' : 'moon'] }));
@@ -493,17 +546,17 @@
 
   /* ============ care actions ============ */
   function doTrick(t) {
-    if (seq || dog.busy()) return;
+    if (!ready()) return; tricking = true;
     const d = cur(); sfx.tap(); dog.face(0.25);
     if (t[0] === 'bark') { sfx.bark(pitch()); after(0.45, function () { sfx.bark(pitch()); }); }
     if (t[0] === 'spin' || t[0] === 'flip') sfx.whoosh();
-    if (t[0] === 'dance') { [0, 0.4, 0.8, 1.2, 1.6, 2.0, 2.4].forEach(function (w, i) { after(w, function () { tone([523, 659, 784, 659][i % 4], 0.18, 'square', 0.06); spawn(TEX.note, (Math.random() - 0.5) * 1.6, 1.6, 0.3, { vy: 0.7, life: 1.2, size: 0.3, wob: 3 }); }); }); }
+    if (t[0] === 'dance') { [0, 0.4, 0.8, 1.2, 1.6, 2.0, 2.4].forEach(function (w, i) { after(w, function () { tone([523, 659, 784, 659][i % 4], 0.18, 'square', 0.06); spawn(TEX.note, dog.root.position.x + (Math.random() - 0.5) * 1.6, 1.6, dog.root.position.z + 0.3, { vy: 0.7, life: 1.2, size: 0.3, wob: 3 }); }); }); }
     dog.play(t[0], t[3], function () {
-      add('fun', 7); add('love', 3); add('energy', -1.5); d.n.tricks++; celebrate(5); dog.face(0.45);
+      add('fun', 7); add('love', 3); add('energy', -1.5); d.n.tricks++; tricking = false; celebrate(5); dog.face(0.45);
     });
   }
   function playBone() {
-    if (seq || dog.busy()) return; seq = true;
+    if (!ready()) return; seq = true;
     dog.mouthSlot.add(props.bone); props.bone.position.set(0, 0, 0.04); props.bone.rotation.set(0, 0, 0); props.bone.scale.setScalar(0.8); props.bone.visible = true;
     sfx.squeak(); dog.play('shake', 1.1, function () {
       sfx.squeak(); dog.play('happy', 0.84, function () { sfx.squeak(); dog.play('bow', 1.0, function () { props.bone.visible = false; scene.add(props.bone); seq = false; add('fun', 12); add('energy', -2); celebrate(4); }); });
@@ -514,7 +567,7 @@
     const bm = new T.MeshStandardMaterial({ color: 0xbfe9ff, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.4 });
     for (let i = 0; i < 9; i++) {
       const m = new T.Mesh(SPH, bm), k = 0.13 + Math.random() * 0.1; m.scale.setScalar(k);
-      m.position.set((Math.random() - 0.5) * 4.2, 0.3 + Math.random() * 0.6, 0.6 + Math.random() * 1.2); scene.add(m);
+      m.position.set(rig.x + (Math.random() - 0.5) * 4.2, 0.3 + Math.random() * 0.6, rig.z + 0.6 + Math.random() * 1.2); scene.add(m);
       bubbles.push({ m: m, vy: 0.25 + Math.random() * 0.3, ph: Math.random() * 6, r: k });
     }
     if (!seq && !dog.busy()) dog.play('bark', 0.7); sfx.yip();
@@ -524,13 +577,13 @@
     sfx.pop(); add('fun', 3); gainXp(1); if (!seq && !dog.busy()) dog.play('happy', 0.42);
   }
   function feed(f) {
-    if (seq || dog.busy()) return; seq = true;
+    if (!ready()) return; seq = true;
     const d = cur(), full = d.stats.food > 96, drink = f[0] === 'water' || f[0] === 'milk';
     while (props.foodSlot.children.length) props.foodSlot.remove(props.foodSlot.children[0]);
     const model = buildFood(f[0]); props.foodSlot.add(model); model.scale.setScalar(0.01); sfx.pop();
     let k = 0; const growIn = function () { k += 0.12; model.scale.setScalar(Math.min(1, k) * 1.25); if (k < 1) after(0.016, growIn); }; growIn();
     const bp = props.bowl.position, reach = 0.86 * dog.growth + 0.06, len = Math.hypot(bp.x + 0.35, bp.z);
-    dog.moveTo(bp.x - (bp.x + 0.35) / len * reach, bp.z - bp.z / len * reach, 1.8, function () {
+    go(bp.x - (bp.x + 0.35) / len * reach, bp.z - bp.z / len * reach, 1.9, function () {
       dog.faceTo(bp.x, bp.z);
       for (let i = 0; i < 9; i++) after(0.25 + i * 0.24, function () {
         drink ? sfx.splash() : sfx.munch(); model.scale.multiplyScalar(0.84);
@@ -539,10 +592,10 @@
       dog.play('eat', 2.5, function () {
         props.foodSlot.remove(model); add('food', f[2]); add('love', 2); add('clean', -1.5); add('energy', 2); d.n.meals++;
         if (full) hint('h_full');
-        dog.play('happy', 0.84, function () { dog.moveTo(-0.35, 0, 1.8, function () { dog.face(0.45); seq = false; }); });
+        dog.play('happy', 0.84, function () { go(-0.35, 0, 1.8, function () { dog.face(0.45); seq = false; }, 'straight'); });
         celebrate(6); sfx.bark(pitch());
       });
-    });
+    }, 'free');
   }
   function wear(slot, id) {
     const d = cur(); d.acc[slot] = id; dog.setAccessory(slot, id); sfx.sparkle();
@@ -551,17 +604,18 @@
     if (id) { add('fun', 3); add('love', 2); gainXp(2); } buildTray(); save();
   }
   function toggleSleep() {
+    if (seq) return; if (!sleeping && dog.hold !== 'lie') { seq = true; sfx.tap(); toBed(function () { seq = false; toggleSleep(); }); return; }
     sleeping = !sleeping; sfx.tap();
-    if (sleeping) { $('#night').style.opacity = 1; setLights('sleep'); dog.play('yawn', 1.4, null); dog.hold = 'sleep'; hint('h_sleep', null, true); }
-    else { $('#night').style.opacity = 0; setLights('bedroom'); dog.hold = 'lie'; dog.play('yawn', 1.5, function () { sfx.bark(pitch()); }); hint('h_bedroom'); gainXp(3); }
+    if (sleeping) { worlds.dim(0.3, 0.33, 0.62); setLights('sleep'); dog.play('yawn', 1.4, null); dog.hold = 'sleep'; hint('h_sleep', null, true); }
+    else { worlds.dim(1, 1, 1); setLights('bedroom'); dog.hold = 'lie'; dog.play('yawn', 1.5, function () { sfx.bark(pitch()); }); hint('h_bedroom'); gainXp(3); }
     buildTray();
   }
   function throwToy(x, z) {
-    if (seq || dog.busy()) return; seq = true;
+    if (!ready()) return; seq = true;
     const d = cur(), isBall = toy === 'ball', obj = isBall ? props.ball : props.frisbee;
-    x = clamp(x, -2.8, 2.8); z = clamp(z, -3.2, 0.6);
+    { const q = worlds.route(0, 0.5, clamp(x, -4.4, 4.4), clamp(z, -6, 0.8), 0.35).pop(); x = q[0]; z = q[1]; }
     scene.add(obj); obj.visible = true; obj.scale.setScalar(isBall ? 0.16 : 1); if (!isBall) obj.scale.setScalar(1);
-    const from = new T.Vector3(0.6, 1.0, camDist - 1.6), to = new T.Vector3(x, isBall ? 0.16 : 0.95, z), dur = isBall ? 0.85 : 1.25;
+    const from = new T.Vector3(camera.position.x + 0.5, 1.0, camera.position.z - 1.6), to = new T.Vector3(x, isBall ? 0.16 : 0.95, z), dur = isBall ? 0.85 : 1.25;
     obj.userData.fly = { t: 0, dur: dur, from: from, to: to, arc: isBall ? 1.6 : 0.7, bounce: isBall };
     sfx.whoosh(); d.n.fetches++;
     let arrived = false, landed = false;
@@ -572,7 +626,7 @@
         const inv = 1 / (dog.growth * dog.headScale); obj.scale.setScalar((isBall ? 0.15 : 0.85) * inv * 0.9); sfx.yip();
       };
       const bringBack = function () {
-        dog.moveTo(0, 0.5, 4.2, function () {
+        go(0, 0.5, 4.2, function () {
           scene.add(obj); obj.position.set(0.5, isBall ? 0.16 : 0.03, 1.3); obj.scale.setScalar(isBall ? 0.16 : 1); obj.rotation.set(0, 0, 0); dog.face(0.3);
           add('fun', 13); add('energy', -4); add('clean', -2.5); add('love', 2); celebrate(7); sfx.bark(pitch());
           dog.play('happy', 0.84, function () { seq = false; obj.visible = false; if (cur().stats.energy < 30) hint('h_tired'); });
@@ -581,8 +635,8 @@
       if (isBall) { pickUp(); bringBack(); }
       else { after(0.3, pickUp); dog.play('jumpCatch', 0.7, bringBack); }
     };
-    const off = isBall ? 0.75 * dog.growth : 0.6 * dog.growth, len = Math.hypot(x, z - 0.4) || 1;
-    dog.moveTo(x - x / len * off, z - (z - 0.4) / len * off, 4.6, function () { arrived = true; dog.faceTo(x, z); grab(); });
+    const off = isBall ? 0.75 * dog.growth : 0.6 * dog.growth, px = dog.root.position.x, pz = dog.root.position.z, len = Math.hypot(x - px, z - pz) || 1;
+    go(x - (x - px) / len * off, z - (z - pz) / len * off, 4.6, function () { arrived = true; dog.faceTo(x, z); grab(); });
     after(isBall ? dur + 0.35 : dur - 0.35, function () { landed = true; grab(); });
   }
 
@@ -618,7 +672,7 @@
     }
   }
   function tapDog() {
-    if (sleeping || seq || dog.busy()) return;
+    if (sleeping || !ready()) return;
     sfx.bark(pitch()); dog.play(pick(['happy', 'bark', 'bow']), 0.84); add('fun', 1.5); add('love', 1);
     burst(TEX.heart, dog.point('head', tmpV), 2, { size: 0.26 });
   }
@@ -641,9 +695,10 @@
     if (dog) { const r = canvas.getBoundingClientRect(); dog.lookX = clamp(((e.clientX - r.left) / r.width * 2 - 1) * 1.2, -1, 1); dog.lookY = clamp(-((e.clientY - r.top) / r.height * 2 - 1) - 0.1, -1, 1); }
     if (adv && adv.active()) { adv.moveP(e); return; }
     if (!ptr || mode !== 'game') return;
-    const dd = Math.hypot(e.clientX - ptr.x, e.clientY - ptr.y); ptr.x = e.clientX; ptr.y = e.clientY; ptr.dist += dd; moveCursor(e);
+    const ex = e.clientX - ptr.x, dd = Math.hypot(ex, e.clientY - ptr.y); ptr.x = e.clientX; ptr.y = e.clientY; ptr.dist += dd; moveCursor(e);
     const pt = hitDog(e);
     if (pt && !seq) { ptr.acc += dd; if (ptr.acc > 24) { ptr.acc = 0; rub(pt); } }
+    else if (!pt && !ptr.onDog && ptr.dist > 14) { rig.want = clamp(rig.want - ex * 0.0038, -0.5, 0.5); if (tool === 'hand') $('#cursor').style.display = 'none'; }
   });
   function endPtr(e) {
     if (adv.active()) { adv.up(e); return; }
@@ -656,7 +711,9 @@
       if (Math.hypot((tmpV.x + 1) / 2 * r.width + r.left - e.clientX, (1 - tmpV.y) / 2 * r.height + r.top - e.clientY) < 56) { popBubble(i); return; }
     }
     if (p.onDog) { if (tool === 'hand' || state.room !== 'bath') tapDog(); else { const pt = hitDog(e); if (pt) rub(pt); } return; }
-    if (state.room === 'park') { setRay(e); const g = new T.Vector3(); if (ray.ray.intersectPlane(plane, g)) throwToy(g.x, g.z); }
+    setRay(e); const thing = sleeping ? null : worlds.tap(ray.ray); if (thing) { touchThing(thing); return; }
+    const g = new T.Vector3(); if (!WALK[state.room] || !ray.ray.intersectPlane(plane, g)) return;
+    if (state.room === 'park' && toy !== 'walk') throwToy(g.x, g.z); else walkTo(g.x, g.z);
   }
   canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
 
@@ -766,7 +823,7 @@
   function L2(a) { return state.lang === 'es' ? a[0] : a[1]; }
   function studio(look, onDone) {
     const box = $('#studio'), body = h('div', { class: 'stbody' }); box.textContent = ''; box.hidden = false; $('#hud').classList.add('dim'); if (mode === 'adopt') $('#adopt').hidden = true; const camWas = camLook; let timer = 0;
-    camLook = camera.aspect < 1 ? 0.0 : 0.85; camSide = camera.aspect < 1 ? 0 : 0.95;
+    camLook = camera.aspect < 1 ? 0.0 : 0.85; camSide = camera.aspect < 1 ? 0 : 0.95; studioOn = true;
     const apply = function (soon) { clearTimeout(timer); timer = setTimeout(function () { dog.setLook(Object.assign({}, look)); if (!dog.busy()) dog.play(pick(['tilt', 'shake', 'happy']), 0.84); burst(TEX.star, dog.point('body', tmpV), 6, { size: 0.25 }); }, soon ? 0 : 140); };
     const sw = function (key, list, label) { const r = h('div', { class: 'swatches' }); list.forEach(function (c) { r.append(h('button', { class: look[key] === c ? 'on' : '', 'aria-label': c, style: 'background:' + c, on: { click: function () { look[key] = c; sfx.tap(); apply(true); draw(); } } })); }); body.append(h('h3', { text: label }), r); };
     const chips = function (key, label) { const r = h('div', { class: 'chips' }); OPT[key].forEach(function (o) { r.append(h('button', { class: look[key] === o ? 'on' : '', text: L2(o === 'long' ? longN[key] : ON[o]), on: { click: function () { look[key] = o; sfx.tap(); apply(true); draw(); } } })); }); body.append(h('h3', { text: label }), r); };
@@ -784,7 +841,7 @@
       body.scrollTop = top;
     }
     draw();
-    box.append(tabsEl, body, h('button', { class: 'btn', text: tr('ready'), on: { click: function () { box.hidden = true; $('#hud').classList.remove('dim'); camLook = camWas; camSide = 0; if (mode === 'adopt') $('#adopt').hidden = false; sfx.win(); clearTimeout(timer); dog.setLook(Object.assign({}, look)); if (!dog.busy()) dog.play('spin', 1); onDone(); } } }));
+    box.append(tabsEl, body, h('button', { class: 'btn', text: tr('ready'), on: { click: function () { box.hidden = true; $('#hud').classList.remove('dim'); camLook = camWas; camSide = 0; studioOn = false; if (mode === 'adopt') $('#adopt').hidden = false; sfx.win(); clearTimeout(timer); dog.setLook(Object.assign({}, look)); if (!dog.busy()) dog.play('spin', 1); onDone(); } } }));
   }
 
   /* ============ portraits: photos of any dog, one per frame at most ============ */
@@ -819,7 +876,7 @@
     burst: function (k, p, n, o) { burst(TEX[k], p, Math.round(n), o); }, dust: function (p) { burst(TEX.dot, { x: p.x, y: 0.06, z: p.z - 0.1 }, 2, { size: 0.13, v: 1.2, vy: 0.3, color: 0xe8d2a8, life: 0.45, spread: 0.3 }); }, wind: function (d, v) { d.U.uWind.value.z = -Math.min(0.75, v * 0.05); },
     bark: function (d) { sfx.bark(d === dog ? pitch() : 0.9); }, dirty: function () { const s = cur().stats; s.clean = Math.max(20, s.clean - 6); dog.setDirt(clamp((70 - s.clean) / 50, 0, 1)); },
     spawnDog: function (r, g) { const d = new Dog(r.look, { shells: 12 }); d.setQuality(quality); d.setGrowth(g, 1.14); for (const s in r.acc) d.setAccessory(s, r.acc[s]); d.mood = 0.9; return d; },
-    enterAdventure: function (bg, lights) { resetWorld(); $('#hud').hidden = true; $('#think').hidden = true; if (bg) setBg(bg); setLights(lights); applyLook(cur()); },
+    enterAdventure: function (bg, lights) { resetWorld(); $('#hud').hidden = true; $('#think').hidden = true; setBg(bg); rig.x = rig.z = 0; setLights(lights); applyLook(cur()); },
     home: function () { show('hud'); enterRoom(state.room, true); resize(); },
   });
 
@@ -878,10 +935,11 @@
       }
       updateThink(dt);
     }
-    if (mode !== 'boot' && !(adv.active() && !scene.background === false) && (moteT -= dt) < 0) { moteT = 0.22; const night = /bedroom|sky|arena/.test(bgNow); spawn(TEX.spark, (Math.random() - 0.5) * 7, 0.2 + Math.random() * 2.6, -1.5 + Math.random() * 3, { vx: 0.08, vy: 0.08 + Math.random() * 0.1, life: 4, size: 0.035 + Math.random() * 0.05, wob: 1, color: night ? 0xffd98a : 0xfff4d0 }); }
+    if (mode !== 'boot' && !(adv.active() && !scene.background === false) && (moteT -= dt) < 0) { moteT = 0.22; const night = /bedroom|sky|arena/.test(bgNow); spawn(TEX.spark, rig.x + (Math.random() - 0.5) * 7, 0.2 + Math.random() * 2.6, rig.z - 1.5 + Math.random() * 3, { vx: 0.08, vy: 0.08 + Math.random() * 0.1, life: 4, size: 0.035 + Math.random() * 0.05, wob: 1, color: night ? 0xffd98a : 0xfff4d0 }); }
     updateParts(dt);
     if (adv.active()) adv.update(dt);
-    else if (Math.abs(camLook - camLookNow) + Math.abs(camSide - camSideNow) > 0.001) { camLookNow += (camLook - camLookNow) * Math.min(1, dt * 5); camSideNow += (camSide - camSideNow) * Math.min(1, dt * 5); camera.position.x = camSideNow; camera.lookAt(camSideNow, camLookNow, 0); }
+    else { if (mode === 'game') wander(dt); placeCam(dt); }
+    worlds.update(dt, now);
     /* keep it smooth on older tablets: thin the fur, then the pixels */
     if (raw < 0.2) { fpsT += raw; fpsN++; if (fpsT > 3) { const f = fpsN / fpsT; fpsT = fpsN = 0; if (f < 40 && settle-- <= 0) { if (quality < 3) { quality++; dog.setQuality(quality); } else if (dprCap > 1) { dprCap = Math.max(1, dprCap - 0.5); resize(); } settle = 1; } } }
     if (photoQ.length && (frameN++ % 3) === 0) takePhoto();
@@ -892,8 +950,9 @@
   function start(hot) {
     load(hot); resize(); applyLang(); setSound(state.sound); goTitle();
     requestAnimationFrame(frame);
-    const img = new Image(); img.onload = img.onerror = function () { const l = $('#loading'); l.style.opacity = 0; setTimeout(function () { l.remove(); }, 500); }; img.src = 'bg/park.jpg';
-    ['living', 'kitchen', 'bath', 'salon', 'bedroom', 'shelter', 'beach', 'arena', 'camp', 'sky'].forEach(function (n) { const i = new Image(); i.src = 'bg/' + n + '.jpg'; });
+    const off = function () { const l = $('#loading'); if (!l) return; l.style.opacity = 0; setTimeout(function () { l.remove(); }, 500); }; worlds.now().ready.then(function () { requestAnimationFrame(function () { requestAnimationFrame(off); }); });
+    /* fetch the baked light early, then build the room the player will see first */
+    setTimeout(function () { worlds.prefetch(['living', 'shelter', 'kitchen', 'bath', 'bedroom', 'salon', 'beach', 'camp', 'sky', 'arena']); setTimeout(function () { worlds.build(state.dogs.length ? ({ park: state.place }[state.room] || state.room || 'living') : 'shelter'); }, 900); }, 600);
   }
   const hot = window.claude && window.claude.hot;
   if (hot && hot.snapshot) hot.snapshot(function () { return state; });
