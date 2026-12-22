@@ -52,6 +52,7 @@ Galería de tiro para niños, aparte del juego de grandes. Botón **MODO KIDS** 
   - **Varita Estelar:** lanza estrellas con destello y chispas.
   - **Lanzacorazones:** dispara corazones en ráfaga mientras dejas el dedo en la pantalla.
   - **Cañón Arcoíris:** tiro lento y potente que revienta todos los globos cerca de la mira.
+- **Radar:** círculo arriba a la derecha. El centro es tu mira y cada punto es un globo, del color del globo. Gira hacia el punto para encontrarlo.
 - **Botón MIRA:** el arma sube al centro con su propia pose de apuntar, la cámara hace zoom y se oscurecen los bordes.
 - Las armas tienen peso: se quedan atrás cuando giras y te alcanzan, patean con rebote al disparar, sueltan un destello en la boca y cada una tiene su mira, su proyectil y su sonido.
 - Sin sensor de movimiento se puede jugar arrastrando el dedo para mirar.

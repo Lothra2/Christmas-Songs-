@@ -27,10 +27,10 @@ const TYPES = {
 
 /* Arsenal. muz = boca del arma dentro de la imagen de cadera (fracción). am = boca en la imagen apuntando. ax = punto de esa imagen que va al centro de la pantalla. */
 export const KW = [
-  { id: 'blaster', name: 'LANZABURBUJAS',  col: '#7fd8ff', rate: .23, rec: .7,  proj: 'bubble', sfx: 'kshot',    muz: [.07, .2],  am: [.5, .06], ax: .5 },
-  { id: 'wand',    name: 'VARITA ESTELAR', col: '#ffd23b', rate: .3,  rec: .5,  proj: 'star',   sfx: 'kwand',    muz: [.2, .2],   am: [.5, .16],  ax: .5 },
-  { id: 'hearts',  name: 'LANZACORAZONES', col: '#ff5d8f', rate: .11, rec: .32, proj: 'heart',  sfx: 'kheart',   muz: [.05, .17], am: [.5, .06], ax: .5, auto: true },
-  { id: 'rainbow', name: 'CAÑÓN ARCOÍRIS', col: '#c77dff', rate: .8,  rec: 1.5, proj: 'beam',   sfx: 'krainbow', muz: [.12, .25], am: [.5, .06], ax: .5, splash: true },
+  { id: 'blaster', name: 'LANZABURBUJAS',  col: '#7fd8ff', rate: .23, rec: .7,  proj: 'bubble', sfx: 'kshot',    muz: [.1, .2],  am: [.5, .06], ax: .5 },
+  { id: 'wand',    name: 'VARITA ESTELAR', col: '#ffd23b', rate: .3,  rec: .5,  proj: 'star',   sfx: 'kwand',    muz: [.25, .07],   am: [.5, .16],  ax: .5 },
+  { id: 'hearts',  name: 'LANZACORAZONES', col: '#ff5d8f', rate: .11, rec: .32, proj: 'heart',  sfx: 'kheart',   muz: [.06, .13], am: [.5, .06], ax: .5, auto: true },
+  { id: 'rainbow', name: 'CAÑÓN ARCOÍRIS', col: '#c77dff', rate: .8,  rec: 1.5, proj: 'beam',   sfx: 'krainbow', muz: [.1, .2], am: [.5, .06], ax: .5, splash: true },
 ];
 const RAIN = ['#ff4d6d', '#ff9f1c', '#ffd23b', '#3ddc97', '#3a86ff', '#9b5de5'];
 const art = {}; let artAsked = false;
@@ -311,7 +311,7 @@ export class KidsGame {
     const rot = -rc * .1 + this.sway.x * .0016 * calm - this.swap * .5;
     c.save(); c.translate(W + ox, H + oy); c.rotate(rot); c.scale(1 + rc * .04, 1 + rc * .04); c.translate(-W, -H); c.imageSmoothingQuality = 'high';
     // cadera: abajo a la derecha. Al apuntar se desliza hacia el centro y da paso a la pose de mira.
-    const ih = land ? H * .52 : H * .32, iw = hip ? ih * hip.naturalWidth / hip.naturalHeight : ih * 1.2;
+    const ih = land ? H * .62 : H * .36, iw = hip ? ih * hip.naturalWidth / hip.naturalHeight : ih * 1.2;
     const hx0 = W - iw * (land ? .97 : .88), hy0 = H - ih * .97;
     const ah = land ? H * .47 : H * .31, aw = ads ? ah * ads.naturalWidth / ads.naturalHeight : 0, ax0 = W / 2 - aw * w.ax, ay0 = H - ah * .98;
     const tgx = ads ? W / 2 - iw * .45 : W / 2 - iw * .2, tgy = ads ? H - ih * .9 : H - ih * 1.02;       // hacia dónde va la pose de cadera al apuntar
@@ -370,8 +370,30 @@ export class KidsGame {
     c.fillStyle = k > .5 ? '#7dff9b' : '#ffd23b'; c.beginPath(); c.arc(0, 0, 4.5, 0, TAU); c.fill(); c.restore();
   }
   pillBox(c, x, y, w, h, col) { c.fillStyle = col; c.beginPath(); c.roundRect(x, y, w, h, h / 2); c.fill(); }
+  /* Radar: el centro es tu mira. Cada punto es un globo y te dice hacia dónde girar. El aro del medio es lo que ves en pantalla. */
+  radar(c) {
+    const W = this.W, H = this.H, land = W > H, r = land ? 44 : 46, x = land ? W - 86 - r : W - 14 - r, y = land ? 12 + r : 196 + r, t = this.t;
+    c.save(); c.translate(x, y);
+    c.fillStyle = 'rgba(30,20,70,.72)'; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); c.lineWidth = 3; c.strokeStyle = '#ffffff'; c.stroke();
+    const view = clamp(Math.atan(Math.min(W, H) / 2 / (this.f * this.zoom)) / D / 50, .15, .85) * r;
+    c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,.45)'; c.setLineDash([4, 4]); c.beginPath(); c.arc(0, 0, view, 0, TAU); c.stroke(); c.setLineDash([]);
+    c.save(); c.beginPath(); c.arc(0, 0, r - 2, 0, TAU); c.clip();
+    const sw = (t * 2.2) % TAU, g = c.createConicGradient ? c.createConicGradient(sw, 0, 0) : null;          // barrido
+    if (g) { g.addColorStop(0, 'rgba(255,210,59,0)'); g.addColorStop(.8, 'rgba(255,210,59,0)'); g.addColorStop(1, 'rgba(255,210,59,.4)'); c.fillStyle = g; c.fillRect(-r, -r, r * 2, r * 2); }
+    for (const o of this.targets) {
+      if (o.dead) continue; const q = this.pos(o), rel = wrap(q.b - (orient.yaw - this.baseYaw)), er = q.e - orient.pitch;
+      const d = Math.min(1, Math.hypot(rel, er) / 50) * (r - 7), an = Math.atan2(-er, rel), px = Math.cos(an) * d, py = Math.sin(an) * d, pul = 1 + Math.sin(t * 7 + o.ph) * .15;
+      c.fillStyle = o.ty === 'star' ? '#ffd23b' : o.ty === 'pinata' ? RAIN[Math.floor(t * 6) % RAIN.length] : o.col[0]; c.strokeStyle = '#fff'; c.lineWidth = 2;
+      if (o.ty === 'star') { c.save(); c.translate(px, py); this.starPath(c, 7 * pul); c.fill(); c.stroke(); c.restore(); }
+      else { c.beginPath(); c.arc(px, py, (o.ty === 'pinata' ? 7 : o.ty === 'mini' ? 3.5 : 5) * pul, 0, TAU); c.fill(); c.stroke(); }
+    }
+    c.restore();
+    c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(-5, 0); c.lineTo(5, 0); c.moveTo(0, -5); c.lineTo(0, 5); c.stroke();
+    c.restore();
+  }
   drawHud(c) {
     if (this.phase === 'intro' || this.phase === 'end') return;
+    this.radar(c);
     const W = this.W, H = this.H, land = W > H, top = land ? 14 : 22;
     // puntos
     const sk = 1 + (this.scoreK || 0) * .25; c.save(); c.translate(16, top); c.scale(sk, sk);
