@@ -14,18 +14,25 @@
   function phys(c, rough, coat) { return new T.MeshPhysicalMaterial({ color: lin(c), roughness: rough, clearcoat: coat || 0, clearcoatRoughness: 0.06 }); }
   function ball(m, sx, sy, sz, x, y, z) { const o = new T.Mesh(SPH, m); o.scale.set(sx, sy, sz); o.position.set(x || 0, y || 0, z || 0); return o; }
   const irisCache = {};
+  /* the eye is painted in layers: warm white, dark outer ring, two rings of fibres, pupil, and the glow that light leaves at the bottom of a real iris */
   function irisTex(hex) {
     if (irisCache[hex]) return irisCache[hex];
-    const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d'), cx = 256, cy = 256, R = 186;
-    x.fillStyle = '#efe6e0'; x.fillRect(0, 0, 1024, 512);
-    let g = x.createRadialGradient(cx, cy, R * 0.8, cx, cy, R * 1.25); g.addColorStop(0, '#20100a'); g.addColorStop(0.45, '#20100a'); g.addColorStop(1, 'rgba(120,80,70,0)'); x.fillStyle = g; x.fillRect(0, 0, 512, 512);
-    const col = new T.Color(hex), css = function (k) { return 'rgb(' + [col.r, col.g, col.b].map(function (v) { return Math.min(255, Math.round(v * k * 255)); }) + ')'; };
-    g = x.createRadialGradient(cx, cy + 40, 10, cx, cy, R); g.addColorStop(0, css(2.3)); g.addColorStop(0.55, css(1.5)); g.addColorStop(0.85, css(0.8)); g.addColorStop(1, '#120806');
-    x.fillStyle = g; x.beginPath(); x.arc(cx, cy, R, 0, TAU); x.fill();
-    x.globalAlpha = 0.28; for (let i = 0; i < 90; i++) { const a = i / 90 * TAU + Math.random() * 0.05; x.strokeStyle = i % 2 ? '#fff' : '#000'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(cx + Math.cos(a) * R * 0.55, cy + Math.sin(a) * R * 0.55); x.lineTo(cx + Math.cos(a) * R * 0.92, cy + Math.sin(a) * R * 0.92); x.stroke(); } x.globalAlpha = 1;
-    g = x.createRadialGradient(cx, cy, 0, cx, cy, R * 0.7); g.addColorStop(0, '#050303'); g.addColorStop(0.86, '#080404'); g.addColorStop(1, 'rgba(8,4,4,0)'); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, R * 0.7, 0, TAU); x.fill();
+    const c = document.createElement('canvas'); c.width = 2048; c.height = 1024; const x = c.getContext('2d'), cx = 512, cy = 512, R = 372;
+    x.fillStyle = '#f6efe9'; x.fillRect(0, 0, 2048, 1024);
+    let g = x.createRadialGradient(cx, cy, R * 0.9, cx, cy, R * 1.5); g.addColorStop(0, '#6b4a40'); g.addColorStop(0.18, '#b99a8c'); g.addColorStop(0.5, 'rgba(226,206,196,.7)'); g.addColorStop(1, 'rgba(246,239,233,0)'); x.fillStyle = g; x.fillRect(0, 0, 1024, 1024);
+    const col = new T.Color(hex), css = function (k, a) { return 'rgba(' + [col.r, col.g, col.b].map(function (v) { return Math.min(255, Math.round((v * k + Math.max(0, k - 1) * 0.06) * 255)); }) + ',' + (a === undefined ? 1 : a) + ')'; };
+    x.save(); x.beginPath(); x.arc(cx, cy, R, 0, TAU); x.clip();
+    g = x.createLinearGradient(0, cy - R, 0, cy + R); g.addColorStop(0, css(0.55)); g.addColorStop(0.45, css(1.15)); g.addColorStop(1, css(2.3)); x.fillStyle = g; x.fillRect(0, 0, 1024, 1024);
+    for (let i = 0; i < 420; i++) { const a = i / 420 * TAU + Math.sin(i * 91.7) * 0.02, r0 = R * (0.5 + 0.08 * Math.sin(i * 7.3)), r1 = R * (0.8 + 0.18 * Math.abs(Math.sin(i * 3.7))), low = 0.5 + 0.5 * Math.sin(a); x.strokeStyle = i % 3 ? css(2.2 + low, 0.16 + 0.2 * low) : 'rgba(20,6,2,.28)'; x.lineWidth = 1.5 + 2.5 * Math.abs(Math.sin(i * 1.9)); x.beginPath(); x.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); x.quadraticCurveTo(cx + Math.cos(a + 0.03) * (r0 + r1) / 2, cy + Math.sin(a + 0.03) * (r0 + r1) / 2, cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); x.stroke(); }
+    g = x.createRadialGradient(cx, cy + R * 0.62, 0, cx, cy + R * 0.62, R * 0.62); g.addColorStop(0, css(3.2, 0.6)); g.addColorStop(1, css(3, 0)); x.fillStyle = g; x.fillRect(0, 0, 1024, 1024);
+    g = x.createRadialGradient(cx, cy, R * 0.72, cx, cy, R); g.addColorStop(0, 'rgba(24,9,5,0)'); g.addColorStop(0.7, 'rgba(24,9,5,.5)'); g.addColorStop(1, 'rgba(20,8,5,1)'); x.fillStyle = g; x.fillRect(0, 0, 1024, 1024);
+    g = x.createRadialGradient(cx, cy - 6, 0, cx, cy - 6, R * 0.66); g.addColorStop(0, '#050203'); g.addColorStop(0.86, '#070304'); g.addColorStop(1, 'rgba(8,4,4,0)'); x.fillStyle = g; x.fillRect(0, 0, 1024, 1024);
+    g = x.createLinearGradient(0, cy - R, 0, cy); g.addColorStop(0, 'rgba(10,3,6,.75)'); g.addColorStop(1, 'rgba(10,3,6,0)'); x.fillStyle = g; x.fillRect(0, 0, 1024, 1024); x.restore();
     const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return (irisCache[hex] = t);
   }
+  /* pebbled leather for the nose */
+  let noseTex = null; function noseBump() { if (noseTex) return noseTex; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#777'; x.fillRect(0, 0, 128, 128); for (let i = 0; i < 420; i++) { const a = (i * 47.3) % 128, b = (i * 83.9 + i * i * 0.37) % 128, g = x.createRadialGradient(a, b, 0, a, b, 5); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(0.7, 'rgba(120,120,120,.2)'); g.addColorStop(1, 'rgba(30,30,30,0)'); x.fillStyle = g; x.fillRect(a - 5, b - 5, 10, 10); } noseTex = new T.CanvasTexture(c); noseTex.wrapS = noseTex.wrapT = T.RepeatWrapping; noseTex.repeat.set(3, 2); return noseTex; }
+  const FURMODE = { value: 1 };
 
   const POSE0 = { by: 0, bx: 0, bz: 0, pitch: 0, roll: 0, yaw: 0, hipP: 0, chP: 0, chY: 0, neckP: 0, hp: 0, hy: 0, hr: 0, squash: 0, tailLift: 0, wagAmp: 0.3, wagSpeed: 8, ear: 0, mouth: 0, tongue: 1, eye: 1, mad: 0, air: 0 };
   for (let i = 0; i < 4; i++) ['x', 'y', 'z', 'p', 't'].forEach(function (k) { POSE0['f' + i + k] = 0; });
@@ -35,15 +42,15 @@
     opts = opts || {}; this.opts = opts;
     if (typeof look === 'string') look = lookOf(look);
     this.root = new T.Group(); this.rig = new T.Group(); this.root.add(this.rig);
-    this.U = { uTime: { value: 0 }, uMess: { value: 0 }, uWet: { value: 0 }, uDirt: { value: 0 }, uCurl: { value: 0 }, uGlow: { value: 0 }, uGold: { value: opts.gold ? 1 : 0 }, uGlowC: { value: new T.Color(0xffffff) }, uWind: { value: new V3() } };
+    this.U = { uTime: { value: 0 }, uMess: { value: 0 }, uWet: { value: 0 }, uDirt: { value: 0 }, uCurl: { value: 0 }, uGlow: { value: 0 }, uGold: { value: opts.gold ? 1 : 0 }, uGlowC: { value: new T.Color(0xffffff) }, uWind: { value: new V3() }, uTouch: { value: new T.Vector4(0, 0, 0, 0) }, uStroke: { value: new V3() }, uShine: { value: 0 }, uA2C: FURMODE, uSuit: { value: new T.Vector4(0, 0, 0, 1) }, uS1: { value: new T.Color() }, uS2: { value: new T.Color() }, uS3: { value: new T.Color() } };
     this.S = Object.assign({}, POSE0); this.P = Object.assign({}, POSE0); this.D = { hop: 0, spin: 0, roll: 0, flip: 0 };
     this.t = Math.random() * 5; this.action = 'idle'; this.actionStart = 0; this.actionDur = 0; this.onDone = null; this.hold = 'idle';
     this.yaw = 0.45; this.targetYaw = 0.45; this.move = null; this.gait = 0; this.gaitSpeed = 0; this.wagPhase = 0; this.lookX = 0; this.lookY = 0; this.mood = 0.8; this.petting = 0; this.blink = 2; this.growth = 1; this.headScale = 1; this.idleNext = 4; this.glow = 0;
-    this.earV = [0, 0, 0, 0]; this.earA = [0, 0, 0, 0]; this.prevHead = new V3(); this.prevVel = new V3(); this.wetT = 0; this.acc = {};
+    this.earV = [0, 0, 0, 0]; this.earA = [0, 0, 0, 0]; this.prevHead = new V3(); this.prevVel = new V3(); this.wetT = 0; this.acc = {}; this.R = {}; this.RA = { squint: 0, shiver: 0, lick: 0, snap: 0, kick: 0, ears: 0, lean: 0, nod: 0, joy: 0 }; this.touchHold = 0;
     this.root.rotation.y = this.yaw; this.setLook(look);
   }
   Dog.prototype.setLook = function (look) {
-    this.look = look; const cs = this.opts.cell || 0.0235, r = sculpt(look, cs), A = this.A = r.A, self = this, b = this.b = {}, mats = this.mats = [];
+    this.look = look; const cs = this.opts.cell || 0.0235, r = this.sculpt = sculpt(look, cs), A = this.A = r.A, self = this, b = this.b = {}, mats = this.mats = [];
     while (this.rig.children.length) this.rig.remove(this.rig.children[0]);
     this.rig.scale.setScalar(1); this.U.uCurl.value = look.curl;
     r.names.forEach(function (n) { const d = A.bones[n], o = new T.Bone(); o.name = n; const p = d[0] ? A.bones[d[0]][1] : [0, 0, 0]; o.position.set(d[1][0] - p[0], d[1][1] - p[1], d[1][2] - p[2]); o.rest = o.position.clone(); o.abs = new V3().fromArray(d[1]); o.rm = new T.Matrix4(); if (d[0]) b[d[0]].add(o); else self.rig.add(o); b[n] = o; });
@@ -55,14 +62,16 @@
       const s = new T.SkinnedMesh(r.geo, m); s.frustumCulled = false; s.castShadow = i === 0; s.receiveShadow = i > 0 || !!this.opts.gold; s.renderOrder = i; s.bind(skel, new T.Matrix4()); this.rig.add(s); mats.push(m); this.shellMeshes.push(s);
     }
     if (par) par.add(this.root); this.root.position.copy(px); this.root.rotation.y = ry;
-    this.buildFace(); this.buildExtras(); this.buildContact(); this.setGrowth(this.growth, this.headScale);
+    this.buildFace(r.geo); this.buildExtras(); this.buildContact(); this.setGrowth(this.growth, this.headScale);
     for (const s in this.acc) this.setAccessory(s, this.acc[s]);
     this.setQuality(this.quality || 1);
   };
   Dog.prototype.setQuality = function (q) { this.quality = q; this.shellMeshes.forEach(function (s, i) { s.visible = q === 1 || i === 0 || i % q === 0; }); };
   Dog.prototype.dispose = function () { if (this.root.parent) this.root.parent.remove(this.root); this.mats.forEach(function (m) { m.dispose(); }); if (this.skel.boneTexture) this.skel.boneTexture.dispose(); };
 
-  Dog.prototype.buildFace = function () {
+  const jowl = function (k) { return k.jowl || 0; };
+  Dog.prototype.geoColor = function (geo, p) { const q = geo.attributes.position.array, c = geo.attributes.color.array; let best = 0, bd = 9; for (let i = 0; i < q.length; i += 3) { const e = (Math.abs(q[i]) - p[0]) * (Math.abs(q[i]) - p[0]) + (q[i + 1] - p[1]) * (q[i + 1] - p[1]) + (q[i + 2] - p[2]) * (q[i + 2] - p[2]); if (e < bd) { bd = e; best = i; } } return new T.Color(c[best], c[best + 1], c[best + 2]); };
+  Dog.prototype.buildFace = function (r0) {
     const A = this.A, k = this.look, h = this.b.head, o = h.abs, gold = this.opts.gold ? new T.MeshStandardMaterial({ color: lin(0xffb52e), metalness: 0.9, roughness: 0.25 }) : null, self = this;
     const at = function (x, y, z) { return [x - o.x, y - o.y, z - o.z]; };
     const dark = gold || phys(0x17100f, 0.32, 0.9), lidCol = lin(k.marks === 'mask' || k.marks === 'boxer' ? k.acc : k.main).multiplyScalar(0.82);
@@ -70,17 +79,18 @@
     const ng = new T.SphereGeometry(1, 28, 20), p = ng.attributes.position;
     for (let i = 0; i < p.count; i++) { const y = p.getY(i), x = p.getX(i), z = p.getZ(i); p.setX(i, x * (0.86 + 0.26 * y)); p.setZ(i, z * (0.9 + 0.12 * y) - (Math.abs(x) < 0.12 ? (0.12 - Math.abs(x)) * 0.8 * (z > 0 ? 1 : 0) : 0)); if (y > 0.6) p.setY(i, 0.6 + (y - 0.6) * 0.6); }
     ng.computeVertexNormals();
-    const nz = A.hz + A.fz + 0.09, nose = new T.Mesh(ng, dark); nose.scale.set(0.07, 0.052, 0.046); nose.position.fromArray(at(0, A.hy - 0.05, nz)); nose.castShadow = true; h.add(nose); this.nose = nose;
+    const nz = A.hz + A.fz + 0.09, nose = new T.Mesh(ng, dark); nose.scale.set(0.07, 0.052, 0.046); nose.position.fromArray(at(0, A.hy - 0.05, nz)); nose.castShadow = true; h.add(nose); this.nose = nose; if (!gold) { nose.material = phys(0x1b1213, 0.36, 0.7); nose.material.bumpMap = noseBump(); nose.material.bumpScale = 0.0035; }
     if (!gold) [-1, 1].forEach(function (x) { const n = ball(new T.MeshBasicMaterial({ color: 0x050303 }), 0.017, 0.013, 0.012, x * 0.034, 0, 0); n.position.fromArray(at(x * 0.034, A.hy - 0.06, nz + 0.037)); n.rotation.z = x * 0.5; h.add(n); });
     /* eyes */
-    this.eyes = []; const R = 0.122;
+    this.eyes = []; const R = 0.114, skin = this.geoColor(r0, [0.168, A.hy + 0.15, A.hz + 0.27]), line = gold || phys(0x000000, 0.45, 0.4); if (!gold) { lidCol.copy(skin).multiplyScalar(0.8); line.color.copy(skin).multiplyScalar(0.16).lerp(new T.Color(0x0c0504), 0.6); }
     [-1, 1].forEach(function (x) {
-      const e = new T.Group(); e.position.fromArray(at(x * 0.168, A.hy + 0.022, A.hz + 0.2)); e.rotation.y = x * 0.24; h.add(e);
-      const bm = gold || new T.MeshPhysicalMaterial({ map: irisTex(k.eye), roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.2 });
+      const e = new T.Group(); e.position.fromArray(at(x * 0.168, A.hy + 0.022, A.hz + 0.196)); e.rotation.y = x * 0.24; h.add(e);
+      const bm = gold || new T.MeshPhysicalMaterial({ map: irisTex(k.eye), roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.0 });
       const bl = new T.Mesh(SPH, bm); bl.scale.setScalar(R); e.add(bl);
-      if (!gold) { const w = new T.MeshBasicMaterial({ color: 0xffffff }); const c1 = ball(w, 0.03, 0.033, 0.008, -x * 0.012 + 0.03, 0.044, R * 0.905); c1.rotation.x = -0.35; e.add(c1); e.add(ball(new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 }), 0.015, 0.015, 0.005, -0.034, -0.042, R * 0.895)); }
+      if (!gold) { const w = new T.MeshBasicMaterial({ color: 0xffffff }); const c1 = ball(w, 0.025, 0.029, 0.006, -x * 0.008 + 0.03, 0.043, R * 0.905); c1.rotation.x = -0.35; e.add(c1); e.add(ball(new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 }), 0.011, 0.011, 0.004, -0.03, -0.04, R * 0.91)); }
       const lm = gold || new T.MeshStandardMaterial({ color: lidCol, roughness: 0.9, side: T.DoubleSide });
-      const mk = function (up) { const g = new T.Group(), d = new T.Mesh(new T.SphereGeometry(R * 1.035, 24, 10, 0, TAU, 0, Math.PI / 2), lm); if (!up) d.rotation.x = Math.PI; g.add(d); const r = new T.Mesh(new T.TorusGeometry(R * 1.035, 0.0055, 8, 32), dark); r.rotation.x = Math.PI / 2; g.add(r); e.add(g); return g; };
+      const mk = function (up) { const g = new T.Group(), d = new T.Mesh(new T.SphereGeometry(R * 1.03, 32, 12, 0, TAU, 0, Math.PI / 2), lm); if (!up) d.rotation.x = Math.PI; g.add(d); const r = new T.Mesh(new T.TorusGeometry(R * 1.024, up ? 0.0062 : 0.0036, 8, 48), line); r.rotation.x = Math.PI / 2; g.add(r); e.add(g); return g; };
+      if (!gold) { const up = e.children[e.children.length - 1]; void up; }
       self.eyes.push({ g: e, ball: bl, up: mk(true), lo: mk(false), side: x });
     });
     /* tongue and teeth live on the jaw */
@@ -88,6 +98,10 @@
     const tg = new T.SphereGeometry(1, 20, 14), tp = tg.attributes.position; for (let i = 0; i < tp.count; i++) { const z = tp.getZ(i), x = tp.getX(i); tp.setY(i, tp.getY(i) * 0.35 - Math.max(0, z) * Math.max(0, z) * 0.55 + (Math.abs(x) < 0.15 ? -0.08 : 0)); } tg.computeVertexNormals();
     this.tongue = new T.Mesh(tg, gold || phys(0xf0637f, 0.38, 0.5)); this.tongue.position.set(0, A.hy - 0.168 - jo.y, A.hz + 0.2 + s * 0.12 - jo.z); this.tongueZ = 0.1 + s * 0.09; this.tongue.scale.set(0.062, 0.05, this.tongueZ); j.add(this.tongue);
     const tm = gold || phys(0xfffaf0, 0.25, 0.5); [-1, 1].forEach(function (x) { const u = new T.Mesh(new T.ConeGeometry(0.011, 0.03, 8), tm); u.rotation.x = Math.PI; u.position.fromArray(at(x * 0.066, A.hy - 0.178, A.hz + 0.26 + s * 0.17)); h.add(u); });
+    /* whiskers and brow hairs */
+    if (!gold) { const wm = new T.MeshBasicMaterial({ color: lin(k.marks === 'mask' || k.marks === 'boxer' ? 0x3a2c2a : 0xffffff), transparent: true, opacity: 0.5 }), hair = function (a, b, c1) { const q = new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(a, b, c1), 8, 0.0016, 4), wm); h.add(q); };
+      [-1, 1].forEach(function (x) { for (let i = 0; i < 4; i++) { const p = new V3().fromArray(at(x * (0.1 + jowl(k) * 0.018), A.hy - 0.1 - i * 0.02, A.hz + A.fz + 0.03 - i * 0.012)); hair(p, p.clone().add(new V3(x * 0.1, 0.02 - i * 0.012, 0.02)), p.clone().add(new V3(x * 0.2, -0.004 - i * 0.032, -0.01))); } });
+    }
     /* slots */
     const sl = this.slots = { head: new T.Group(), eyes: new T.Group(), neck: new T.Group(), back: new T.Group() };
     sl.head.position.fromArray(at(0, A.hy + 0.32, A.hz + 0.01)); sl.head.scale.setScalar(0.86); h.add(sl.head);
@@ -101,13 +115,13 @@
     const h1 = new T.Mesh(SPH, hm); h1.scale.set(0.42, 0.42, 0.62); this.b.body.add(h1); const h2 = new T.Mesh(SPH, hm); h2.scale.set(0.46, 0.46, 0.5); h2.position.set(0, 0.14, 0.12); h.add(h2); this.hits.push(h1, h2);
   };
   Dog.prototype.buildExtras = function () {
-    /* foam puffs */
-    const A = this.A, self = this, m = new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.35, clearcoat: 0.6 }); this.foam = [];
-    for (let i = 0; i < 44; i++) {
-      const hd = i % 3 === 0, th = i * 2.4, ph = 0.15 + (i * 0.618 % 1) * 1.35, c = hd ? [0, A.hy + 0.02, A.hz - 0.04] : [0, A.H + 0.1, -0.05], R = hd ? [0.33, 0.32, 0.28] : [0.28, 0.29, 0.5], bn = hd ? this.b.head : (Math.sin(ph) * Math.sin(th) > 0 ? this.b.chest : this.b.hips);
-      const p = [c[0] + R[0] * Math.sin(ph) * Math.cos(th), c[1] + R[1] * Math.cos(ph), c[2] + R[2] * Math.sin(ph) * Math.sin(th)];
-      if (hd && p[2] > A.hz + 0.12) p[2] = A.hz - 0.1;
-      const k = 0.05 + (i * 0.37 % 1) * 0.06, f = ball(m, k, k, k, p[0] - bn.abs.x, p[1] - bn.abs.y, p[2] - bn.abs.z); f.userData.k = k; f.visible = false; f.castShadow = true; bn.add(f); self.foam.push(f);
+    /* points spread evenly over the coat: foam grows on them, fingers find the fur through them */
+    const g = this.sculpt.geo, q = g.attributes.position.array, nr = g.attributes.normal.array, si = g.attributes.skinIndex.array, A = this.A, names = this.sculpt.names, S = this.points = [], n = q.length / 3, cell = {}, D = 0.066;
+    for (let k = 0, i = 0; k < n; k++) {
+      i = (i + 7919) % n; const x = q[i * 3], y = q[i * 3 + 1], z = q[i * 3 + 2], cx = Math.floor(x / D), cy = Math.floor(y / D), cz = Math.floor(z / D); let ok = true;
+      for (let a = -1; a < 2 && ok; a++) for (let b = -1; b < 2 && ok; b++) for (let c = -1; c < 2 && ok; c++) { const l = cell[(cx + a) + ',' + (cy + b) + ',' + (cz + c)]; if (l) for (const o of l) if (Math.hypot(o.p.x - x, o.p.y - y, o.p.z - z) < D) { ok = false; break; } }
+      if (!ok) continue; const bn = names[si[i * 4]], bo = this.b[bn], face = z > A.hz + 0.16 && y > A.hy - 0.27, low = y < A.H * 0.7, ear = bn.slice(0, 3) === 'ear', o = { p: new V3(x, y, z), n: new V3(nr[i * 3], nr[i * 3 + 1], nr[i * 3 + 2]), b: bo, l: new V3(x, y, z).sub(bo.abs), w: new V3(), foam: !face && !low && bn !== 'jaw', head: y > A.hy - 0.05, ear: ear, g: 0, r: 0.6 + (S.length * 0.618 % 1) * 0.8 };
+      if (!Number.isFinite(o.n.x)) continue; S.push(o); (cell[cx + ',' + cy + ',' + cz] = cell[cx + ',' + cy + ',' + cz] || []).push(o);
     }
   };
   /* soft contact shadows: one under the body, one under every paw */
@@ -124,14 +138,35 @@
   };
   Dog.prototype.setGrowth = function (s, hs) { this.growth = s; this.headScale = hs; this.rig.scale.setScalar(s); this.b.head.scale.setScalar(hs); };
   Dog.prototype.setAccessory = function (slot, id) {
-    this.acc[slot] = id; const g = this.slots[slot]; while (g.children.length) g.remove(g.children[0]); if (slot !== 'neck') g.rotation.set(0, 0, 0);
-    if (slot === 'back') this.wings = null; const def = id && ACCESSORIES[slot][id]; if (def) { const inner = new T.Group(); g.add(inner); def.build(inner, this); }
+    this.acc[slot] = id; if (slot === 'body') { const q = id && ACCESSORIES.body[id], U = this.U; U.uSuit.value.set(q ? q.suit[0] : 0, this.A.H + 0.1, 0, q && q.suit[4] === 0 ? 0 : 1); if (q) [1, 2, 3].forEach(function (i) { U['uS' + i].value.set(q.suit[i]).convertSRGBToLinear(); }); return; }
+    if (slot === 'aura') return;
+    if (slot === 'paws') { (this.shoes || []).forEach(function (o) { if (o.parent) o.parent.remove(o); }); this.shoes = []; if (id && !this.opts.gold) for (let i = 0; i < 4; i++) { const bn = this.b['leg' + i + 'd'], o = new T.Group(); ACCESSORIES.paws[id].build(o, i % 2 ? 1 : -1, this); o.position.set(0, -bn.abs.y, 0.01); bn.add(o); this.shoes.push(o); } return; }
+    const g = this.slots[slot]; while (g.children.length) g.remove(g.children[0]); if (slot !== 'neck') g.rotation.set(0, 0, 0);
+    if (slot === 'back') this.wings = null; this.tick = this.tick || {}; delete this.tick[slot]; const def = id && ACCESSORIES[slot][id]; if (def) { const inner = new T.Group(); g.add(inner); def.build(inner, this); }
   };
   Dog.prototype.setDirt = function (v) { this.U.uDirt.value = v; };
   Dog.prototype.setMess = function (v) { this.U.uMess.value = v; };
   Dog.prototype.setWet = function (v) { this.wetT = v; };
   Dog.prototype.setGlow = function (hex, v) { if (hex !== null) this.U.uGlowC.value.set(hex); this.glow = v; };
-  Dog.prototype.setFoam = function (v) { const n = v * this.foam.length; this.foam.forEach(function (f, i) { f.visible = i < n; if (f.visible) f.scale.setScalar(f.userData.k * Math.min(1, n - i + 0.3)); }); };
+  /* a finger, brush or towel on the coat: finds the nearest point and lays the hair along the stroke */
+  Dog.prototype.touch = function (pt, k, vel) {
+    let best = null, bd = 9; for (const o of this.points) { o.w.copy(o.l); o.b.localToWorld(o.w); const e = o.w.distanceToSquared(pt); if (e < bd) { bd = e; best = o; } } if (!best) return null;
+    const T4 = this.U.uTouch.value; T4.w > 0.05 ? T4.lerp(tv4.set(best.p.x, best.p.y, best.p.z, k), 0.45) : T4.set(best.p.x, best.p.y, best.p.z, k * 0.6); this.touchHold = 0.12;
+    if (vel) { v1.copy(vel).applyQuaternion(best.b.getWorldQuaternion(q1).invert()).clampLength(0, 1); this.U.uStroke.value.lerp(v1, 0.35); } return best;
+  };
+  const tv4 = new T.Vector4();
+  /* small reflexes laid over any pose: squint, shiver, lick, snap, kick, ears, lean (value is -1 to 1), joy */
+  Dog.prototype.react = function (name, v, dur) { this.R[name] = { v: v, t: dur }; };
+  Dog.prototype.reflex = function (P, dt) {
+    const R = this.R, A = this.RA; for (const k in A) { const r = R[k]; let v = 0; if (r) { r.t -= dt; if (r.t <= 0) delete R[k]; else v = r.v; } A[k] += (v - A[k]) * min(1, dt * (k === 'lick' ? 14 : 9)); }
+    const t = this.t; if (A.squint > 0.01) P.eye = min(P.eye, 1 - A.squint);
+    if (A.shiver > 0.01) { P.roll += sin(t * 47) * 0.035 * A.shiver; P.hr += sin(t * 41 + 1) * 0.07 * A.shiver; P.squash -= 0.02 * A.shiver; }
+    P.ear += A.ears; P.hr -= A.lean * 0.3; P.hy += A.lean * 0.3; P.roll -= A.lean * 0.05; P.bx += A.lean * 0.025; P.hp += A.nod * 0.4;
+    if (A.snap > 0.01) { const s = max(0, sin(t * 13)); P.hp -= (0.3 + s * 0.12) * A.snap; P.mouth = max(P.mouth, s * 0.95 * A.snap); P.neckP -= 0.12 * A.snap; }
+    if (A.lick > 0.01) P.mouth = max(P.mouth, (0.3 + 0.12 * sin(t * 9)) * A.lick);
+    if (A.kick > 0.05 && this.S.air < 0.1) { const w = sin(t * 31); P.f3y += (0.09 + w * 0.04) * A.kick; P.f3z += (0.06 + w * 0.05) * A.kick; P.f3p -= 0.5 * A.kick; P.roll -= 0.08 * A.kick; P.mouth = max(P.mouth, 0.5 * A.kick); }
+    if (A.joy > 0.01) { P.wagAmp = max(P.wagAmp, 0.85 * A.joy); P.wagSpeed = max(P.wagSpeed, 22 * A.joy); P.mouth = max(P.mouth, 0.55 * A.joy); }
+  };
   Dog.prototype.play = function (name, dur, cb) { this.action = name; this.actionStart = this.t; this.actionDur = dur || 0; this.onDone = cb || null; this.D.hop = this.D.spin = this.D.roll = this.D.flip = 0; };
   Dog.prototype.setHold = function (n) { this.hold = n; if (!this.busy()) this.play(n, 0); };
   Dog.prototype.busy = function () { return !!this.move || this.actionDur > 0; };
@@ -157,7 +192,7 @@
   const AC = {
     idle: function (d, t, P) {
       const m = d.mood, T0 = d.t; breathe(d, P, 0.014); look(d, P, 1); P.bx = sin(T0 * 0.7) * 0.014; P.roll = sin(T0 * 0.7) * 0.015; P.chY = d.lookX * 0.12;
-      P.wagAmp = m < 0.35 ? 0.05 : 0.2 + 0.45 * m; P.wagSpeed = 5 + 11 * m; P.mouth = m > 0.6 ? 0.42 + sin(T0 * 8) * 0.1 : 0; if (m < 0.35) { P.hp += 0.25; P.ear = 0.3; P.tailLift = -0.6; } P.hr += sin(T0 * 0.41) > 0.88 ? 0.3 : 0;
+      P.wagAmp = m < 0.35 ? 0.05 : 0.2 + 0.45 * m; P.wagSpeed = 5 + 11 * m; P.mouth = m > 0.6 ? 0.3 + sin(T0 * 8) * 0.07 : 0; if (m < 0.35) { P.hp += 0.25; P.ear = 0.3; P.tailLift = -0.6; } P.hr += sin(T0 * 0.41) > 0.88 ? 0.3 : 0;
       P.f0y = sin(T0 * 0.31) > 0.97 ? 0.08 : 0; P.f0p = P.f0y * 8;
     },
     walk: function (d, t, P) { gait(d, P, 0.15, 0.09, d.gait, TROT); P.by = -0.012 + abs(sin(d.gait)) * 0.022; P.roll = sin(d.gait) * 0.03; P.hipP = 0; P.chY = sin(d.gait) * 0.06; P.hp = -0.05 + sin(d.gait * 2) * 0.04; P.mouth = 0.5; P.wagAmp = 0.45; P.wagSpeed = 12; },
@@ -165,6 +200,10 @@
     sit: function (d, t, P) { sit(d, P); breathe(d, P); look(d, P, 0.8); P.wagAmp = 0.15 + 0.35 * d.mood; P.wagSpeed = 6 + 7 * d.mood; P.mouth = d.mood > 0.6 ? 0.4 : 0; },
     lie: function (d, t, P) { lie(d, P); breathe(d, P, 0.02); look(d, P, 0.7); P.wagAmp = 0.25; P.wagSpeed = 5; },
     sleep: function (d, t, P) { lie(d, P); breathe(d, P, 0.045); P.neckP = 0.62; P.hp = 0.12; P.hr = 0.22; P.hy = 0.25; P.eye = 0; P.wagAmp = 0; P.ear = 0.15; if (sin(d.t * 0.5) > 0.94) P.f1y = abs(sin(d.t * 18)) * 0.03; },
+    sneeze: function (d, t, P) { if (d.hold === 'sit') sit(d, P); const u = t / d.actionDur, a = ease(u / 0.5) * (u < 0.55 ? 1 : 0), b = u > 0.55 ? 1 - ease((u - 0.6) / 0.3) : 0; P.neckP += -0.3 * a + 0.35 * b; P.hp += -0.35 * a + 0.4 * b; P.hr = sin(t * 30) * 0.03 * a; P.eye = min(1 - a, 1 - b); P.mouth = 0.35 * a + 0.9 * b; P.tongue = 0.2; P.ear = -0.3 * a + 0.7 * b; P.bz = -0.04 * a + 0.06 * b; P.squash = 0.03 * a - 0.05 * b; },
+    chew: function (d, t, P) { const k = sin(t * 15); P.neckP = -0.05; P.hp = 0.02 + k * 0.03; P.hy = sin(t * 2.2) * 0.12; P.hr = 0.1 * sin(t * 3); P.mouth = 0.14 + max(0, k) * 0.34; P.tongue = 0.1; P.eye = 0.55 + 0.45 * sin(t * 2) ; P.wagAmp = 0.7; P.wagSpeed = 17; P.squash = k * 0.008; },
+    gulp: function (d, t, P) { AC.eat(d, t, P); P.mouth = 0.25; P.hp += sin(t * 14) * 0.03; d.react('lick', 1, 0.2); },
+    peek: function (d, t, P) { const u = t / d.actionDur, k = ease(u * 4) - ease((u - 0.75) * 4); P.by = -0.16 * k; P.pitch = 0.12 * k; P.neckP = 0.2 * k; P.hp = -0.1 * k; P.hr = sin(t * 5) * 0.18 * k; P.ear = 0.5 * k; P.eye = 1; P.wagAmp = 0.7; P.wagSpeed = 18; },
     eat: function (d, t, P) { P.pitch = 0.16; P.neckP = 0.75; P.hp = 0.3 + sin(t * 14) * 0.09; P.by = -0.06; feet(P, 0, -0.03, 0, 0.05); feet(P, 1, 0.03, 0, 0.05); P.mouth = 0.4 + sin(t * 14 + 1) * 0.4; P.tongue = 0.6; P.wagAmp = 0.6; P.wagSpeed = 15; },
     happy: function (d, t, P) { const u = (t % 0.42) / 0.42, h = sin(u * Math.PI); d.D.hop = h * 0.34; P.pitch = -0.18 * cos(u * Math.PI); P.by = u < 0.12 || u > 0.9 ? -0.08 : 0; for (let i = 0; i < 4; i++) feet(P, i, 0, h * 0.05, (i < 2 ? 0.08 : -0.08) * h, h * 0.7, h * 0.6); P.air = h > 0.25 ? 0.8 : 0; P.mouth = 0.9; P.wagAmp = 0.7; P.wagSpeed = 20; P.hp = -0.2; P.squash = -0.06 + h * 0.1; P.hr = sin(t * 7) * 0.15; },
     bark: function (d, t, P) { const k = max(0, sin(t * 15)); P.neckP = -0.15; P.hp = -0.22 - k * 0.16; P.mouth = 0.1 + k * 0.9; P.tongue = 0.35; P.by = -0.02 - k * 0.02; P.pitch = -0.05; d.D.hop = k * 0.035; P.chP = -k * 0.08; P.wagAmp = 0.55; P.wagSpeed = 15; P.ear = -0.15; },
@@ -211,10 +250,11 @@
     if (this.move) {
       const mv = this.move, p = this.root.position, dx = mv.x - p.x, dz = mv.z - p.z, dist = Math.hypot(dx, dz);
       if (dist < 0.05) { this.move = null; D.hop = 0; if (mv.cb) mv.cb(); }
-      else { const step = min(dist, mv.speed * dt); p.x += dx / dist * step; p.z += dz / dist * step; if (dist > 0.12) this.targetYaw = Math.atan2(dx, dz); this.gaitSpeed = mv.speed; moving = true; const run = mv.speed > 3; this.gait += dt * mv.speed * 1.57 / (run ? 0.36 : 0.15) / this.growth; AC[run ? 'run' : 'walk'](this, t, P); rate = 30; }
+      else { const step = min(dist, mv.speed * dt); p.x += dx / dist * step; p.z += dz / dist * step; if (dist > 0.12) this.targetYaw = Math.atan2(dx, dz); this.gaitSpeed = mv.speed; moving = true; const run = mv.speed > 3; this.gait += dt * mv.speed * 1.57 / (run ? 0.36 : 0.15) / this.growth; AC[run ? 'run' : 'walk'](this, t, P); rate = 30; const st = Math.floor(this.gait / Math.PI); if (st !== this.stepN) { this.stepN = st; if (this.onStep) this.onStep(st & 1, run); } }
     }
     if (!moving && !this.move) { if (this.action === 'run' || this.action === 'walk') { this.gait += dt * (this.runRate || 15); rate = 30; } (AC[this.action] || AC.idle)(this, t, P); if (/shake|scratch|dash|spin|chase|stumble|bark|happy/.test(this.action)) rate = 30; }
     if (this.petting > 0) { this.petting -= dt; P.eye = 0; P.hr += sin(this.t * 4.5) * 0.16; P.hp -= 0.1; P.wagAmp = 0.8; P.wagSpeed = 21; P.mouth = max(P.mouth, 0.45); P.ear += 0.2; P.roll += 0.04; }
+    this.reflex(P, dt);
     this.blink -= dt; if (this.blink < 0) this.blink = 1.8 + Math.random() * 3.2; if (this.blink < 0.13) P.eye = 0;
     const kk = 1 - Math.exp(-dt * rate), ke = 1 - Math.exp(-dt * 26); for (const k of KEYS) S[k] += (P[k] - S[k]) * (k === 'eye' ? ke : kk);
 
@@ -226,6 +266,7 @@
     b.hips.rotation.set(S.hipP, -S.chY * 0.6, 0); b.chest.rotation.set(S.chP, S.chY, 0); b.neck.rotation.set(S.neckP, S.hy * 0.4, S.hr * 0.25); b.head.rotation.set(S.hp, S.hy * 0.6, S.hr * 0.75);
     const sq = S.squash; b.body.scale.set(1 - sq * 0.4, 1 + sq, 1 - sq * 0.3);
     b.jaw.rotation.x = 0.03 + S.mouth * 0.52; this.tongue.scale.z = this.tongueZ * (0.72 + 0.5 * S.mouth * S.tongue); this.tongue.rotation.x = S.mouth * S.tongue * 0.22;
+    const lk = this.RA.lick, lp = sin(this.t * 9); this.tongue.rotation.z = lk * lp * 0.5; if (lk > 0.02) { const u = 0.5 + 0.5 * sin(this.t * 9 * 0.5); this.tongue.rotation.x -= lk * (0.35 + u * 0.75); this.tongue.scale.z *= 1 + lk * (0.25 + u * 0.35); } this.tongue.position.x = lk * lp * 0.02;
     [b.body, b.hips, b.chest].forEach(function (o) { o.updateMatrix(); if (o.parent.rm) o.rm.multiplyMatrices(o.parent.rm, o.matrix); else o.rm.copy(o.matrix); });
     b.body.getWorldQuaternion(qb); qb.setFromEuler(b.body.rotation);
 
@@ -260,12 +301,14 @@
     }
     /* face */
     for (const e of this.eyes) {
-      const o = S.eye; (e.gl || (e.gl = e.g.children.filter(function (c) { return c.material && c.material.isMeshBasicMaterial; }))).forEach(function (c) { c.visible = o > 0.45; }); e.up.rotation.x = -0.98 + (1 - o) * 1.34 + S.mad * 0.42; e.lo.rotation.x = 0.92 - (1 - o) * 0.56 - S.mouth * 0.12; e.up.rotation.z = e.side * (-0.16 + S.mad * 0.6);
+      const o = S.eye; (e.gl || (e.gl = e.g.children.filter(function (c) { return c.material && c.material.isMeshBasicMaterial; }))).forEach(function (c) { c.visible = o > 0.45; }); e.up.rotation.x = -0.9 + (1 - o) * 1.26 + S.mad * 0.42; e.lo.rotation.x = 0.96 - (1 - o) * 0.6 - S.mouth * 0.14; e.up.rotation.z = e.side * (-0.16 + S.mad * 0.6);
       e.ball.rotation.set(-this.lookY * 0.16, this.lookX * 0.22 - e.side * 0.14, 0);
     }
+    for (const k in this.tick) this.tick[k](this.t, dt);
     if (this.wings) { const f = sin(this.t * 9) * 0.35 + 0.35; this.wings.forEach(function (w) { w.rotation.z = w.userData.side * f; }); }
     const U = this.U; U.uTime.value = this.t; U.uWet.value += (this.wetT - U.uWet.value) * min(1, dt * 3); U.uGlow.value += (this.glow - U.uGlow.value) * min(1, dt * 7);
+    const T4 = U.uTouch.value; if ((this.touchHold -= dt) < 0) { T4.w *= Math.exp(-dt * 2.6); U.uStroke.value.multiplyScalar(Math.exp(-dt * 2.2)); }
     v4.copy(this.prevVel).multiplyScalar(-0.13); v4.applyAxisAngle(v2.set(0, 1, 0), -this.yaw - D.spin); v4.clampLength(0, 0.7); U.uWind.value.lerp(v4, min(1, dt * 8)); this.updateContact();
   };
-  window.Dog = Dog;
+  Dog.furMode = FURMODE; window.Dog = Dog;
 })();

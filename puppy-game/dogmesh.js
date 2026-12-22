@@ -50,6 +50,7 @@
     P.push(ell([0, H + 0.1, 0.2], [0.265 * c, 0.27, 0.29], { bone: 'chest', tag: 'chest', fur: 1.25, k: 0.14 }));
     P.push(ell([0, H + 0.08, -0.06], [0.25 * c, 0.24 * (0.6 + 0.4 * c), 0.32], { bone: 'body', k: 0.14 }));
     P.push(ell([0, H + 0.1, -0.29], [0.25 * c, 0.25, 0.23], { bone: 'hips', k: 0.14 }));
+    P.push(ell([0, H + 0.17, 0.33], [0.19 * c, 0.2, 0.17], { bone: 'chest', tag: 'chest', fur: 1.7, k: 0.12 }));
     P.push(cap([0, H + 0.2, 0.3], [0, hy - 0.16, hz - 0.1], 0.2 * (0.7 + 0.3 * c), 0.19, { bone: 'neck', tag: 'neck', fur: 1.2, k: 0.12 }));
     /* head */
     const hd = function (o) { return Object.assign({ bone: 'head', tag: 'head', fur: 0.55 }, o); };
@@ -60,17 +61,17 @@
       P.push(ell([x * (0.06 + jw * 0.02), hy - 0.115 - jw * 0.03, hz + fz + 0.025], [0.083 + jw * 0.018, 0.068 + jw * 0.04, 0.082], hd({ tag: 'snout', fur: 0.13, k: 0.045 })));
     });
     P.push(ell([0, hy - 0.09, hz + 0.2 + s * 0.095], [0.132 + jw * 0.02, 0.095, 0.13 + s * 0.1], hd({ tag: 'snout', fur: 0.2, k: 0.07 })));
-    [-1, 1].forEach(function (x) { N.push(ell([x * 0.172, hy + 0.02, hz + 0.31], [0.104, 0.11, 0.085], { k: 0.035 })); });
-    N.push(ell([0, hy - 0.215, hz + 0.19 + s * 0.095], [0.108, 0.055, 0.135 + s * 0.095], { k: 0.02, mouth: true }));
-    J.push(ell([0, hy - 0.205, hz + 0.18 + s * 0.09], [0.1, 0.042, 0.125 + s * 0.09], { bone: 'jaw', tag: 'snout', fur: 0.16, k: 0.04 }));
-    J.push(ell([0, hy - 0.2, hz + 0.08], [0.12, 0.05, 0.1], { bone: 'jaw', tag: 'snout', fur: 0.3, k: 0.06 }));
+    [-1, 1].forEach(function (x) { N.push(ell([x * 0.172, hy + 0.02, hz + 0.31], [0.1, 0.106, 0.085], { k: 0.045 })); });
+    N.push(ell([0, hy - 0.212, hz + 0.18 + s * 0.085], [0.092, 0.05, 0.124 + s * 0.088], { k: 0.02, mouth: true }));
+    J.push(ell([0, hy - 0.2, hz + 0.165 + s * 0.075], [0.082, 0.036, 0.112 + s * 0.082], { bone: 'jaw', tag: 'snout', fur: 0.16, k: 0.04 }));
+    J.push(ell([0, hy - 0.2, hz + 0.08], [0.105, 0.048, 0.1], { bone: 'jaw', tag: 'snout', fur: 0.3, k: 0.06 }));
     /* ears: two bones each so they flop */
     [-1, 1].forEach(function (x) {
       const n = x < 0 ? 'L' : 'R', E = function (i, o) { return Object.assign({ bone: 'ear' + n + i, tag: 'ear', fur: 0.75, k: 0.05 }, o); };
       if (k.ears === 'pointy') {
         bones['ear' + n + '1'] = ['head', [x * 0.17, hy + 0.2, hz - 0.02]]; bones['ear' + n + '2'] = ['ear' + n + '1', [x * 0.215, hy + 0.36, hz - 0.03]];
-        P.push(cap([x * 0.17, hy + 0.2, hz - 0.02], [x * 0.235, hy + 0.2 + 0.31 * es, hz - 0.04], 0.125 * es, 0.022, E(1, { flat: 0.5, fur: 0.35, split: true })));
-        N.push(ell([x * 0.195, hy + 0.2 + 0.12 * es, hz + 0.055], [0.058 * es, 0.13 * es, 0.05], { k: 0.03, ear: true, rz: -x * 0.2 }));
+        P.push(cap([x * 0.185, hy + 0.17, hz - 0.02], [x * 0.262, hy + 0.2 + 0.265 * es, hz - 0.02], 0.158 * es, 0.034, E(1, { k: 0.07, flat: 0.46, fur: 0.3, split: true })));
+        N.push(ell([x * 0.222, hy + 0.2 + 0.1 * es, hz + 0.062], [0.075 * es, 0.15 * es, 0.05], { k: 0.035, ear: true, rz: -x * 0.27 }));
       } else if (k.ears === 'button') {
         /* folded ears: stand up from the corner of the skull, then tip forward */
         bones['ear' + n + '1'] = ['head', [x * 0.21, hy + 0.25, hz]]; bones['ear' + n + '2'] = ['ear' + n + '1', [x * 0.3, hy + 0.37, hz + 0.04]];
@@ -210,7 +211,7 @@
     const parts = [[A.P, A.N, polygonise(A.P, A.N, [-0.56, -0.03, -0.9], [0.56, top, A.hz + 0.75], cs)], [A.J, [], polygonise(A.J, [], [-0.2, A.hy - 0.32, A.hz - 0.08], [0.2, A.hy - 0.1, A.hz + 0.6], cs * 0.8)]];
     const C = { main: new T.Color(k.main).convertSRGBToLinear(), sec: new T.Color(k.sec).convertSRGBToLinear(), acc: new T.Color(k.acc).convertSRGBToLinear() };
     let nv = 0; const I = []; parts.forEach(function (p) { p[2].I.forEach(function (i) { I.push(i + nv); }); nv += p[2].V.length / 3; });
-    const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), fur = new Float32Array(nv), comb = new Float32Array(nv * 3), si = new Uint16Array(nv * 4), sw = new Float32Array(nv * 4);
+    const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), fur = new Float32Array(nv), suit = new Float32Array(nv), comb = new Float32Array(nv * 3), si = new Uint16Array(nv * 4), sw = new Float32Array(nv * 4);
     let v = 0; const n = [0, 0, 0], c3 = [0, 0, 0], bd = new Float32Array(names.length);
     parts.forEach(function (part) {
       const P = part[0], N = part[1], V = part[2].V;
@@ -219,10 +220,10 @@
         const near = P.filter(function (p) { return p.t ? true : len(x - p.c[0], y - p.c[1], z - p.c[2]) < p.rad + 0.3; });
         n[0] = field(near, N, x + e, y, z) - field(near, N, x - e, y, z); n[1] = field(near, N, x, y + e, z) - field(near, N, x, y - e, z); n[2] = field(near, N, x, y, z + e) - field(near, N, x, y, z - e);
         const nl = len(n[0], n[1], n[2]) || 1; n[0] /= nl; n[1] /= nl; n[2] /= nl;
-        bd.fill(9); let best = null, dm = 9, fs = 0, ft = 0; const ds = [];
+        bd.fill(9); let best = null, dm = 9, fs = 0, ft = 0, fb = 0; const ds = [];
         for (const p of near) { const d = dist(p, x, y, z); ds.push(d); if (d < dm) { dm = d; best = p; } }
         near.forEach(function (p, q) {
-          const d = ds[q], w = Math.exp(-(d - dm) / 0.03); fs += w * p.fur; ft += w; let b = bi[p.bone];
+          const d = ds[q], w = Math.exp(-(d - dm) / 0.03); fs += w * p.fur; ft += w; if (p.tag === 'body' || p.tag === 'chest' || (p.tag === 'neck' && y < A.hy - 0.3) || (p.tag === 'leg' && y > A.H * 0.6)) fb += w; let b = bi[p.bone];
           if (p.split) { const h = sm(A.hy + 0.3, A.hy + 0.42, y); if (h > 0) bd[bi[p.bone.replace('1', '2')]] = Math.min(9, d - Math.log(Math.max(h, 1e-3)) * 0.03); bd[b] = Math.min(bd[b], d - Math.log(Math.max(1 - h, 1e-3)) * 0.03); }
           else if (d < bd[b]) bd[b] = d;
         });
@@ -234,18 +235,18 @@
         /* bare skin: mouth, inner ears, around nose and eyes */
         for (const q of N) { const d = dist(q, x, y, z); if (d < 0.012) { if (q.mouth) { c3[0] = 0.36; c3[1] = 0.07; c3[2] = 0.09; fl = 0; } else if (q.ear) { const t = sm(0.012, -0.01, d); c3[0] += (1.0 - c3[0]) * t * 0.8; c3[1] += (0.62 - c3[1]) * t * 0.8; c3[2] += (0.62 - c3[2]) * t * 0.8; fl *= 0.4; } else { c3[0] *= 0.25; c3[1] *= 0.22; c3[2] *= 0.22; fl = 0; } } else if (!q.mouth && !q.ear && d < 0.05) fl *= 0.35; }
         const nd = len(x, y - (A.hy - 0.03), z - (A.hz + A.fz + 0.1)); if (nd < 0.12) fl *= sm(0.05, 0.12, nd);
-        if (k.curl) { if (best.tag === 'head' && y > A.hy + 0.1) fl *= 3.2; if (best.tag === 'leg') fl *= 1.5; if (best.tag === 'tail' && best.tip > 0.4) fl *= 1.6; if (best.tag === 'ear') fl *= 1.3; }
-        else if (best.tag === 'head' && y > A.hy + 0.22 && Math.abs(x) < 0.13) fl *= 1.3;
+        if (k.curl) { if (best.tag === 'head') fl *= 1 + 2.2 * sm(A.hy + 0.06, A.hy + 0.2, y); if (best.tag === 'leg') fl *= 1.5; if (best.tag === 'tail' && best.tip > 0.4) fl *= 1.6; if (best.tag === 'ear') fl *= 1.3; }
+        else { if (best.tag === 'head') fl *= 1 + 0.75 * sm(0.17, 0.02, Math.abs(x)) * sm(A.hy + 0.12, A.hy + 0.3, y); if (k.fur > 0.4) { if (best.tag === 'ear' && k.ears !== 'pointy') fl *= 1 + 0.7 * sm(A.hy + 0.1, A.hy - 0.2, y); if (best.tag === 'leg' && n[2] < -0.3) fl *= 1.7; if (best.tag === 'chest' && n[2] > 0.2) fl *= 1.25; if (best.tag === 'head') fl *= 1 + 0.35 * sm(A.hy, A.hy - 0.08, y); } }
         /* comb direction, projected on the surface */
         let cx = 0, cy = -0.55, cz = -1; const t = best.tag;
         if (t === 'head' || t === 'snout') { cx = x * 2.4; cy = (y - A.hy + 0.02) * 1.6 - 0.1; cz = -0.7; } else if (t === 'leg' || t === 'paw') { cy = -1; cz = t === 'paw' ? 0.6 : -0.25; } else if (t === 'ear') { cy = k.ears === 'pointy' ? 1 : -1; cz = -0.2; } else if (t === 'tail') { cx = best.b[0] - best.a[0]; cy = best.b[1] - best.a[1] - 0.05; cz = best.b[2] - best.a[2]; } else if (t === 'chest' || t === 'neck') { cy = -1; cz = -0.45; }
         const dt = cx * n[0] + cy * n[1] + cz * n[2]; cx -= dt * n[0]; cy -= dt * n[1]; cz -= dt * n[2]; const cl = len(cx, cy, cz) || 1;
-        pos.set([x, y, z], v * 3); nor.set(n, v * 3); col.set(c3, v * 3); comb.set([cx / cl, cy / cl, cz / cl], v * 3); fur[v] = fl * (0.012 + k.fur * 0.07);
+        pos.set([x, y, z], v * 3); nor.set(n, v * 3); col.set(c3, v * 3); comb.set([cx / cl, cy / cl, cz / cl], v * 3); fur[v] = fl * (0.012 + k.fur * 0.07); suit[v] = fb / ft;
       }
     });
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3));
-    g.setAttribute('aFur', new T.BufferAttribute(fur, 1)); g.setAttribute('aComb', new T.BufferAttribute(comb, 3));
+    g.setAttribute('aFur', new T.BufferAttribute(fur, 1)); g.setAttribute('aSuit', new T.BufferAttribute(suit, 1)); g.setAttribute('aComb', new T.BufferAttribute(comb, 3));
     g.setAttribute('skinIndex', new T.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(sw, 4)); g.setIndex(I);
     return { geo: g, A: A, names: names };
   }
@@ -256,43 +257,85 @@
     m.onBeforeCompile = function (s) {
       for (const u in U) s.uniforms[u] = U[u];
       s.uniforms.uShell = { value: shell };
-      s.vertexShader = 'attribute float aFur; attribute vec3 aComb; uniform float uShell,uTime,uMess,uWet,uCurl; uniform vec3 uWind; varying vec3 vRest; varying float vFur;\n' + s.vertexShader
+      s.vertexShader = 'attribute float aFur,aSuit; attribute vec3 aComb; uniform vec4 uSuit; varying float vSuit; uniform float uShell,uTime,uMess,uWet,uCurl; uniform vec3 uWind,uStroke; uniform vec4 uTouch; varying vec3 vRest,vHair; varying float vFur;\n' + s.vertexShader
         .replace('#include <skinning_vertex>', `#include <skinning_vertex>
           vRest = position; vFur = aFur;
-          float fl = aFur * (1.0 - 0.62 * uWet);
+          /* fur under a finger, brush or towel lies down and follows the stroke */
+          float press = uTouch.w * smoothstep(0.27, 0.03, distance(position, uTouch.xyz));
+          float fl = aFur * (1.0 - 0.62 * uWet) * (1.0 - 0.35 * press);
           vec3 cw = normalize((skinMatrix * vec4(aComb, 0.0)).xyz + 1e-4);
+          cw = normalize(cw + (skinMatrix * vec4(uStroke, 0.0)).xyz * press * 2.6);
           vec3 nn = normalize(objectNormal);
           vec3 q = position * 9.0;
           vec3 tang = cross(nn, cw);
           float me = sin(q.x * 1.7 + sin(q.z * 2.3) * 2.0) * sin(q.y * 2.1 + q.z);
           cw = normalize(cw + tang * me * uMess * 2.2 + tang * sin(q.x*3.0+q.y*4.0+q.z*3.5) * uCurl * 1.4);
-          transformed += nn * fl * uShell + (cw * (0.75 + 0.7 * uWet) + uWind + vec3(0.0,-0.18,0.0) + nn * me * uMess * 0.8) * fl * uShell * uShell;
-          transformed += cw * sin(uTime * 1.7 + q.x + q.z) * fl * uShell * uShell * 0.05;`);
-      s.fragmentShader = `uniform float uShell,uDirt,uWet,uGlow,uGold,uCurl; uniform vec3 uGlowC; varying vec3 vRest; varying float vFur;
+          vSuit = aSuit * step(0.5, uSuit.x); float su = smoothstep(0.42, 0.62, vSuit); transformed += nn * su * (0.012 + 0.016 * uShell); fl *= 1.0 - su;
+          transformed += nn * fl * uShell * (1.0 - 0.3 * press) + (cw * (0.75 + 0.7 * uWet + press * 0.5) + uWind + vec3(0.0,-0.18,0.0) + nn * me * uMess * 0.8) * fl * uShell * uShell;
+          transformed += cw * sin(uTime * 1.7 + q.x + q.z) * fl * uShell * uShell * 0.05;
+          vHair = normalize((modelViewMatrix * vec4(cw + nn * 0.55, 0.0)).xyz);`);
+      s.fragmentShader = `uniform vec4 uSuit; uniform vec3 uS1,uS2,uS3; varying float vSuit; uniform float uShell,uDirt,uWet,uGlow,uGold,uCurl,uA2C,uShine; uniform vec3 uGlowC; varying vec3 vRest,vHair; varying float vFur;
         float h31(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
         float n3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
           return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }
+        /* knitted and sewn clothes, drawn on the coat itself so they bend with the dog */
+        vec3 cloth(vec3 p){ float a = atan(p.x, p.y - uSuit.y), z = p.z, k = uSuit.x; vec3 c = uS1; float e = 0.012;
+          if (k < 1.5) c = mix(uS1, uS2, smoothstep(-e, e, sin(z * 34.0)));
+          else if (k < 2.5) { float zz = abs(fract(a * 3.2) - 0.5) * 0.11; float b = mod(z + 0.5, 0.30); c = mix(c, uS2, smoothstep(0.012, 0.006, abs(b - 0.05 - zz))); c = mix(c, uS3, smoothstep(0.012, 0.006, abs(b - 0.20 + zz))); vec2 g = vec2(fract(a * 3.2) - 0.5, (b - 0.125) * 10.0); c = mix(c, uS2, smoothstep(0.17, 0.12, length(g))); }
+          else if (k < 3.5) { c = mix(c, uS2, smoothstep(0.035, 0.028, length(p.x)) * step(uSuit.y, p.y + 0.4) * step(0.0, z)); c = mix(c, vec3(0.02,0.015,0.02), smoothstep(0.045, 0.04, abs(z + 0.04))); float bk = max(abs(a - 3.14159) , 0.0); c = mix(c, uS3, smoothstep(0.05, 0.045, abs(z + 0.04)) * smoothstep(0.16, 0.14, min(bk, abs(a)))); }
+          else if (k < 4.5) { vec2 g = vec2(a * 2.6, z * 11.0); g.x += 0.5 * mod(floor(g.y), 2.0); c = mix(c, uS2, smoothstep(0.30, 0.25, length((fract(g) - 0.5) * vec2(1.0, 1.0)))); }
+          else if (k < 5.5) { c = mix(uS1, uS2, smoothstep(-0.1, 0.1, sin(z * 26.0 + a * 4.0))); }
+          else if (k < 6.5) { float w1 = smoothstep(0.35, 0.45, abs(fract(a * 1.9) - 0.5)), w2 = smoothstep(0.35, 0.45, abs(fract(z * 7.0) - 0.5)); c = mix(uS1, uS2, (w1 + w2) * 0.42); c = mix(c, uS3, max(smoothstep(0.035, 0.02, abs(fract(a * 1.9) - 0.5)), smoothstep(0.035, 0.02, abs(fract(z * 7.0) - 0.5))) * 0.8); }
+          else if (k < 7.5) { c = 0.5 + 0.5 * cos(6.283 * (vec3(0.0, 0.33, 0.67) + z * 1.1)); c = c * c * 0.95 + 0.03; }
+          else { float n1 = n3(p * 6.0); c = mix(uS1, uS2, smoothstep(0.35, 0.75, n1)); c = mix(c, uS3, smoothstep(0.6, 0.85, n3(p * 9.0 + 5.0)) * 0.6); vec3 sg = floor(p * 34.0); c += step(0.965, h31(sg)) * smoothstep(0.5, 0.1, length(fract(p * 34.0) - 0.5)); }
+          float rib = smoothstep(0.80, 0.70, vSuit); c = mix(c, uS3, rib * uSuit.w);
+          float row = sin(z * 240.0), st = abs(fract(a * 22.0 + 0.25 * sin(z * 240.0)) - 0.5); return c * (0.80 + 0.12 * row + 0.34 * (0.5 - st)); }
         ` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-          float shortF = 1.0 - smoothstep(0.009, 0.016, vFur); vec3 rq = vRest * (shortF > 0.5 ? 190.0 : mix(112.0, 82.0, uCurl)) + 40.0; vec3 id = floor(rq); vec3 fp = fract(rq) - 0.5;
-          float hh = h31(id), hl = 0.45 + 0.55 * h31(id + 17.0);
-          if (uShell > 0.001) {
+          bool dressed = vSuit > 0.52;
+          float shortF = 1.0 - smoothstep(0.009, 0.016, vFur); vec3 rq = vRest * (shortF > 0.5 ? 200.0 : mix(128.0, 82.0, uCurl)) + 40.0; vec3 id = floor(rq); vec3 fp = fract(rq) - 0.5;
+          float hh = h31(id), clump = n3(vRest * 21.0), lock1 = n3(vRest * vec3(34.0, 15.0, 15.0) + 7.0);
+          /* hairs in a lock share a height, so the coat breaks into tufts and not into static */
+          float hl = clamp(0.3 + 0.4 * h31(id + 17.0) + 0.42 * lock1, 0.2, 1.0), cover = 1.0;
+          if (uShell > 0.001 && !dressed) {
             if (vFur < 0.0025) discard;
-            float th = 0.74 * (1.0 - uShell / hl * 0.86);
-            if (uShell > hl || length(fp + (hh - 0.5) * 0.3) > th) discard;
+            float th = 0.78 * (1.0 - uShell / hl * 0.84), dd = length(fp + (hh - 0.5) * 0.3), aw = max(fwidth(dd), 0.02);
+            if (uShell > hl) discard;
+            cover = smoothstep(th + aw * 0.6, th - aw * 0.6, dd);
+            if (cover < (uA2C > 0.5 ? 0.06 : 0.5)) discard;
           }
-          float clump = n3(vRest * 21.0);
-          float ao = vFur > 0.0025 ? mix(mix(0.52, 0.85, shortF), 1.12, pow(uShell, 0.7)) : 1.0;
-          diffuseColor.rgb *= ao * (1.0 + (hh - 0.65) * 0.22 * (1.0 - 0.6 * shortF)) * (0.88 + 0.22 * clump);
+          diffuseColor.a = uA2C > 0.5 ? cover : 1.0;
+          float ao = vFur > 0.0025 ? mix(mix(0.42, 0.85, shortF), 1.1, pow(uShell, 0.75)) : 1.0;
+          diffuseColor.rgb *= ao * (1.0 + (hh - 0.6) * 0.2 * (1.0 - 0.6 * shortF)) * (0.84 + 0.3 * mix(clump, lock1, 0.5));
+          /* sun-bleached tips over a warmer undercoat */
+          diffuseColor.rgb = mix(diffuseColor.rgb * mix(vec3(1.0), vec3(1.06, 0.95, 0.84), 1.0 - uShell), diffuseColor.rgb + vec3(0.05, 0.042, 0.03), uShell * uShell * (1.0 - shortF) * 0.8);
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.55, 0.53, 0.55), uWet * 0.75);
           float mud = smoothstep(0.78 - uDirt * 0.3, 0.84 - uDirt * 0.3, n3(vRest * 8.5 + 3.0)) * step(0.01, uDirt);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.115, 0.055) * (0.75 + 0.5 * hh), mud * 0.85);
+          if (dressed) diffuseColor.rgb = cloth(vRest) * (1.0 - 0.35 * max(uWet, 0.0));
           diffuseColor.rgb = mix(diffuseColor.rgb, uGlowC, uGold);`)
+          .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+          roughnessFactor = mix(roughnessFactor, 0.34, max(uWet, 0.0) * 0.8 * (1.0 - uGold));`)
           .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-          float rim = pow(1.0 - max(dot(normalize(vNormal), normalize(vViewPosition)), 0.0), 2.6);
-          totalEmissiveRadiance += diffuseColor.rgb * rim * 0.5 * (1.0 - uGold) + uGlowC * uGlow * (rim * 1.3 + 0.08);`);
+          vec3 vv = normalize(vViewPosition); float rim = pow(1.0 - max(dot(normalize(vNormal), vv), 0.0), 2.6);
+          totalEmissiveRadiance += diffuseColor.rgb * rim * 0.5 * (1.0 - uGold) + uGlowC * uGlow * (rim * 1.3 + 0.08);`)
+          .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+          #if NUM_DIR_LIGHTS > 0
+            /* silky highlight that runs across the hairs, as real coats do */
+            vec3 hT = normalize(vHair), hH = normalize(directionalLights[0].direction + vv); float th1 = dot(hT, hH + 0.0), th2 = dot(normalize(hT + normal * 0.18), hH);
+            float lit = clamp(dot(normal, directionalLights[0].direction) * 0.8 + 0.3, 0.0, 1.0);
+            float sp = pow(max(1.0 - th1 * th1, 0.0), 22.0) * 0.35 + pow(max(1.0 - th2 * th2, 0.0), 80.0) * 0.6;
+            reflectedLight.directSpecular += directionalLights[0].color * mix(vec3(0.5), diffuseColor.rgb * 1.5 + 0.12, 0.75) * sp * lit * (0.11 + uShine * 0.32 + max(uWet, 0.0) * 0.3) * (0.35 + 0.65 * uShell) * (1.0 - uGold) * (dressed ? 0.15 : 1.0);
+          #endif`)
+          .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', `
+          /* soft shoulder: white coats keep their shape in full sun */
+          if (uGold < 0.5) { vec3 hi = max(outgoingLight - 0.6, 0.0); outgoingLight = min(outgoingLight, vec3(0.6)) + hi / (1.0 + hi * 1.5); }
+          gl_FragColor = vec4( outgoingLight, diffuseColor.a );`);
     };
-    m.customProgramCacheKey = function () { return 'fur3'; };
+    m.alphaToCoverage = shell > 0;
+    m.customProgramCacheKey = function () { return 'fur7'; };
     return m;
   }
+  /* ready-made designs for the studio */
+  window.IDEAS = [['unicorn', { main: '#fbe9f6', sec: '#ffffff', acc: '#ff9ad0', eye: '#8a4df0', pattern: 'solid', marks: 'soft', tail: 'plume', fur: 1 }], ['rainbow', { pattern: 'rainbow', sec: '#ffffff', acc: '#ffffff', marks: 'belly', fur: 0.9 }], ['galaxy', { pattern: 'galaxy', main: '#3a2a86', sec: '#ff8fd8', acc: '#1a1450', eye: '#ff5cb0', marks: 'soft' }], ['tiger', { pattern: 'tiger', main: '#f08a24', sec: '#fff1dc', acc: '#2a1c18', marks: 'full', ears: 'button' }], ['ice', { main: '#a9dcff', sec: '#ffffff', acc: '#4fa6e8', eye: '#1b5fd0', pattern: 'solid', marks: 'full', fur: 0.9 }], ['berry', { main: '#ff7f9e', sec: '#ffe3ea', acc: '#e23b3b', pattern: 'spots', marks: 'none' }], ['panda', { main: '#fbfaf8', sec: '#ffffff', acc: '#26252b', pattern: 'patches', marks: 'mask', ears: 'button', chub: 1.3, fur: 0.7 }], ['clover', { main: '#7ed957', sec: '#f4ffd8', acc: '#2fb38a', eye: '#e8b81a', pattern: 'patches', marks: 'belly' }], ['mouse', { leg: 0.17, chub: 1.3, snout: 0.25, earSize: 1.4, main: '#c9ced8', sec: '#ffffff', acc: '#f2a6c4', eye: '#2a1810', pattern: 'solid', marks: 'belly', ears: 'button', tail: 'long', fur: 0.6 }]];
   window.LOOKS = LOOKS; window.lookOf = lookOf; window.sculptDog = sculptDog; window.furMaterial = furMaterial;
 })();

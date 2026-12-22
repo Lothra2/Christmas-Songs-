@@ -1,169 +1,110 @@
-/* accessories.js: wearable items. Each build(group, dog) adds meshes to a slot. Exposes window.ACCESSORIES. */
+/* accessories.js: the wardrobe. Every item has a price in coins, the level that opens it and, for some, a collection.
+   Slots: head, eyes, neck, back (3D pieces), body (knitted onto the coat by the fur shader), paws (four shoes), aura (particles, drawn by game.js). */
 (function () {
   'use strict';
-  const T = THREE, SPH = new T.SphereGeometry(1, 28, 20), TAU = Math.PI * 2;
-  function mat(color, rough) {
-    return new T.MeshStandardMaterial({ color: new T.Color(color).convertSRGBToLinear(), roughness: rough === undefined ? 0.82 : rough, metalness: 0 });
-  }
-  function ball(m, sx, sy, sz, x, y, z) {
-    const o = new T.Mesh(SPH, m);
-    o.scale.set(sx, sy, sz);
-    o.position.set(x || 0, y || 0, z || 0);
-    o.castShadow = true;
-    return o;
-  }
-  function mesh(geo, m, x, y, z) {
-    const o = new T.Mesh(geo, m);
-    o.position.set(x || 0, y || 0, z || 0);
-    o.castShadow = true;
-    return o;
-  }
-  function shapeGeo(kind, size) {
-    const s = new T.Shape();
-    if (kind === 'heart') {
-      s.moveTo(0, -0.9);
-      s.bezierCurveTo(-1.5, 0.1, -0.8, 1.2, 0, 0.45);
-      s.bezierCurveTo(0.8, 1.2, 1.5, 0.1, 0, -0.9);
-    } else {
-      for (let i = 0; i < 10; i++) {
-        const r = i % 2 ? 0.45 : 1, a = Math.PI / 2 + i * Math.PI / 5;
-        if (i) s.lineTo(Math.cos(a) * r, Math.sin(a) * r); else s.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-      }
-    }
-    const g = new T.ExtrudeGeometry(s, { depth: 0.25, bevelEnabled: false });
-    g.scale(size, size, size);
-    return g;
-  }
+  const T = THREE, TAU = Math.PI * 2, K = window.Icons.kit, a = K.a, b = K.b, cyl = K.cyl, tor = K.tor, box = K.box, ext = K.ext, star = K.star, gold = K.gold;
+  const m = function (c, r, o) { return K.m(c, r === undefined ? 0.6 : r, Object.assign({ clearcoat: 0.15 }, o || {})); }, metal = function (c) { return m(c, 0.22, { metalness: 0.7, clearcoat: 0.6 }); }, glow = function (c, k) { return m(c, 0.3, { emissive: new T.Color(c).convertSRGBToLinear().multiplyScalar(k || 0.7) }); }, two = { side: T.DoubleSide };
+  const V = function (x, y, z) { return new T.Vector3(x, y, z); }, tube = function (g, pts, r, mt) { return a(g, new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(function (p) { return V(p[0], p[1], p[2]); })), 30, r, 10), mt); };
+  const lathe = function (g, pts, mt, x, y, z) { return a(g, new T.LatheGeometry(new T.SplineCurve(pts.map(function (p) { return new T.Vector2(p[0], p[1]); })).getPoints(26), 40), mt, x, y, z); };
+  const fluff = function (g, R, r, y, c, n) { n = n || 18; for (let i = 0; i < n; i++) { const k = i / n * TAU; b(g, m(c || 0xffffff, 0.95), r, r * (0.9 + 0.2 * Math.sin(i * 7)), r, Math.cos(k) * R, y, Math.sin(k) * R); } };
+  const heart = function (r, d) { return ext(function (s) { s.moveTo(0, -0.8 * r); s.bezierCurveTo(-1.5 * r, 0.15 * r, -0.8 * r, 1.2 * r, 0, 0.5 * r); s.bezierCurveTo(0.8 * r, 1.2 * r, 1.5 * r, 0.15 * r, 0, -0.8 * r); }, d || 0.01); };
+  const flower = function (g, x, y, z, r, c, c2) { const f = new T.Group(); for (let i = 0; i < 6; i++) { const k = i / 6 * TAU; b(f, m(c, 0.5), r * 0.55, r * 0.55, r * 0.22, Math.cos(k) * r * 0.62, Math.sin(k) * r * 0.62, 0); } b(f, m(c2 || 0xffd23c, 0.5), r * 0.42, r * 0.42, r * 0.28, 0, 0, r * 0.1); f.position.set(x, y, z); g.add(f); return f; };
+  const gift = function (g, x, y, z, s, c, r) { const p = new T.Group(); a(p, box(1, 1, 1, 0.1), m(c, 0.35), 0, 0, 0); a(p, new T.BoxGeometry(0.22, 1.03, 1.03), m(r, 0.3)); a(p, new T.BoxGeometry(1.03, 1.03, 0.22), m(r, 0.3)); [-1, 1].forEach(function (q) { b(p, m(r, 0.3), 0.26, 0.17, 0.12, q * 0.24, 0.62, 0).rotation.z = q * 0.4; }); p.position.set(x, y, z); p.scale.setScalar(s); g.add(p); return p; };
+  const cane = function (g, x, y, z, s, rz) { const p = new T.Group(), c = new T.CatmullRomCurve3([V(0, -0.5, 0), V(0, 0.15, 0), V(0.05, 0.42, 0), V(0.22, 0.52, 0), V(0.38, 0.4, 0), V(0.4, 0.22, 0)]); for (let i = 0; i < 22; i++) { const q = c.getPoint(i / 21); b(p, m(Math.floor(i / 2) % 2 ? 0xff3348 : 0xffffff, 0.2), 0.085, 0.085, 0.085, q.x, q.y, q.z); } p.position.set(x, y, z); p.rotation.z = rz || 0; p.scale.setScalar(s); g.add(p); return p; };
+  const bell = function (g, x, y, z, s) { const p = new T.Group(); b(p, metal(0xffc22e), 0.05, 0.05, 0.05); a(p, tor(0.05, 0.007), metal(0xffdf80), 0, 0, 0, Math.PI / 2); b(p, m(0x3a2010), 0.012, 0.012, 0.012, 0, -0.03, 0.035); p.position.set(x, y, z); p.scale.setScalar(s || 1); g.add(p); };
+  const lens = function (g, make, bar) { [-1, 1].forEach(function (s) { const o = new T.Group(); make(o, s); o.position.set(s * 0.19, 0, -0.02); o.rotation.y = s * 0.28; g.add(o); }); tube(g, [[-0.08, 0.03, 0.03], [0, 0.055, 0.045], [0.08, 0.03, 0.03]], 0.014, m(bar, 0.25)); [-1, 1].forEach(function (s) { tube(g, [[s * 0.3, 0.03, -0.04], [s * 0.36, 0.05, -0.2], [s * 0.36, 0.05, -0.36]], 0.012, m(bar, 0.25)); }); };
+  const collar = function (g, c, t, rough) { a(g, tor(0.3, t), m(c, rough || 0.55)); }, tag = function (g, y) { a(g, cyl(0.058, 0.058, 0.02), metal(0xffc22e), 0, y || -0.37, 0.03, Math.PI / 2); star(g, 0.05, 0, y || -0.37, 0.05, 0xffffff).scale.setScalar(0.4); };
+  const wing = function (g, dog, make, x, y) { dog.wings = []; [-1, 1].forEach(function (s) { const w = new T.Group(), f = new T.Group(); make(f); f.scale.x = s; w.add(f); w.position.set(s * (x || 0.12), y || 0.17, -0.02); w.userData.side = s; g.add(w); dog.wings.push(w); }); };
+  /* flat wing shape lying in x/z, tilted up a little so it reads from the front */
+  const flat = function (f, draw, mt, d) { const s = new T.Shape(); draw(s); const q = a(f, new T.ExtrudeGeometry(s, { depth: d || 0.012, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 3, curveSegments: 18 }), mt); return q; };
+  const rn = function (g, dog, c) { if (!dog || !dog.nose) return; const n = b(g, m(c, 0.12, { clearcoat: 1, emissive: new T.Color(0x7a0008) }), 0.105, 0.095, 0.085), h = dog.slots.head.position, p = dog.nose.position; n.position.set((p.x - h.x) / 0.86, (p.y - h.y) / 0.86, (p.z - h.z) / 0.86 + 0.02); };
 
-  /* ---------- accessories ---------- */
-  const ACCESSORIES = {
+  const A = {
     head: {
-      party: { icon: '🎉', build: function (g) {
-        const c = mesh(new T.ConeGeometry(0.17, 0.42, 20), mat(0xff5c8d), 0, 0.2, 0); g.add(c);
-        g.add(mesh(new T.TorusGeometry(0.17, 0.03, 8, 20), mat(0xffc843), 0, 0, 0)).rotation.x = Math.PI / 2;
-        g.add(ball(mat(0xffc843), 0.06, 0.06, 0.06, 0, 0.42, 0));
-        [0.1, 0.2, 0.3].forEach(function (y, i) { g.add(ball(mat([0x4fbff5, 0xffffff, 0x4fcf86][i]), 0.03, 0.03, 0.03, (0.17 - y * 0.4) * 0.95, y, 0.02)); });
-        g.rotation.z = -0.15;
-      } },
-      crown: { icon: '👑', build: function (g) {
-        const gold = new T.MeshStandardMaterial({ color: 0xffc22e, roughness: 0.3, metalness: 0.6 });
-        g.add(mesh(new T.CylinderGeometry(0.2, 0.18, 0.12, 20), gold, 0, 0.04, 0));
-        for (let i = 0; i < 6; i++) {
-          const a = i / 6 * TAU;
-          g.add(mesh(new T.ConeGeometry(0.05, 0.14, 8), gold, Math.cos(a) * 0.17, 0.16, Math.sin(a) * 0.17));
-          g.add(ball(mat([0xff3b6b, 0x4fbff5][i % 2], 0.2), 0.028, 0.028, 0.028, Math.cos(a + 0.52) * 0.2, 0.05, Math.sin(a + 0.52) * 0.2));
-        }
-      } },
-      bow: { icon: '🎀', build: function (g) {
-        const m = mat(0xff5c8d);
-        const b = new T.Group(); b.position.set(0.2, -0.03, 0.14); b.rotation.set(-0.3, 0, -0.5);
-        b.add(ball(m, 0.14, 0.1, 0.06, -0.13, 0, 0)); b.add(ball(m, 0.14, 0.1, 0.06, 0.13, 0, 0)); b.add(ball(mat(0xffa3bf), 0.06, 0.07, 0.07));
-        g.add(b);
-      } },
-      cap: { icon: '🧢', build: function (g) {
-        const m = mat(0x3d7df0);
-        const dome = mesh(new T.SphereGeometry(0.34, 24, 12, 0, TAU, 0, Math.PI / 2), m, 0, -0.16, 0.0); dome.scale.set(1, 0.85, 1); g.add(dome);
-        const visor = mesh(new T.CylinderGeometry(0.22, 0.22, 0.03, 20), mat(0xff5c8d), 0, -0.13, 0.3); visor.scale.set(1, 1, 0.8); g.add(visor);
-        g.add(ball(mat(0xffffff), 0.04, 0.03, 0.04, 0, 0.13, 0));
-        g.rotation.x = 0.12;
-      } },
-      flower: { icon: '🌸', build: function (g) {
-        const f = new T.Group(); f.position.set(-0.22, -0.04, 0.16); f.rotation.set(-0.4, -0.5, 0.4);
-        for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; f.add(ball(mat(0xff9ec4), 0.07, 0.03, 0.07, Math.cos(a) * 0.09, 0, Math.sin(a) * 0.09)); }
-        f.add(ball(mat(0xffd84a), 0.055, 0.045, 0.055, 0, 0.02, 0));
-        g.add(f);
-      } },
-      santa: { icon: '🎅', build: function (g) {
-        const tilt = new T.Group(); tilt.rotation.z = -0.4;
-        tilt.add(mesh(new T.ConeGeometry(0.25, 0.5, 20), mat(0xe8323e), 0, 0.2, 0));
-        tilt.add(ball(mat(0xffffff, 1), 0.08, 0.08, 0.08, 0, 0.46, 0));
-        g.add(tilt);
-        const rim = mesh(new T.TorusGeometry(0.25, 0.07, 10, 24), mat(0xffffff, 1), 0, -0.03, 0); rim.rotation.x = Math.PI / 2; g.add(rim);
-      } },
-      tophat: { icon: '🎩', build: function (g) {
-        g.add(mesh(new T.CylinderGeometry(0.18, 0.17, 0.28, 24), mat(0x2b2333, 0.5), 0, 0.14, 0));
-        g.add(mesh(new T.CylinderGeometry(0.29, 0.29, 0.03, 24), mat(0x2b2333, 0.5), 0, 0, 0));
-        g.add(mesh(new T.CylinderGeometry(0.185, 0.185, 0.06, 24), mat(0xff5c8d), 0, 0.05, 0));
-        g.rotation.z = 0.12;
-      } },
-      unicorn: { icon: '🦄', build: function (g) {
-        const gold = new T.MeshStandardMaterial({ color: 0xffd45e, roughness: 0.3, metalness: 0.4 });
-        const h = new T.Group(); h.position.set(0, -0.04, 0.16); h.rotation.x = 0.45;
-        h.add(mesh(new T.ConeGeometry(0.065, 0.42, 12), gold, 0, 0.21, 0));
-        for (let i = 0; i < 4; i++) { const r = mesh(new T.TorusGeometry(0.055 - i * 0.011, 0.012, 6, 14), mat(0xff9ec4), 0, 0.05 + i * 0.09, 0); r.rotation.x = Math.PI / 2 + 0.3; h.add(r); }
-        g.add(h);
-      } },
+      bow: { p: 0, build: function (g) { const q = new T.Group(), c = m(0xff4f86, 0.4); q.position.set(0.2, -0.02, 0.14); q.rotation.set(-0.3, 0, -0.45); [-1, 1].forEach(function (s) { b(q, c, 0.14, 0.1, 0.06, s * 0.13, 0.01, 0).rotation.z = s * 0.25; b(q, m(0xd92d66, 0.4), 0.07, 0.05, 0.05, s * 0.14, 0.01, 0.025); b(q, c, 0.045, 0.1, 0.03, s * 0.06, -0.11, 0).rotation.z = s * 0.4; }); b(q, m(0xff9fc0, 0.4), 0.05, 0.06, 0.06); g.add(q); } },
+      party: { p: 20, build: function (g) { const q = new T.Group(); for (let i = 0; i < 5; i++) { const r0 = 0.18 * (1 - i / 5), r1 = 0.18 * (1 - (i + 1) / 5); a(q, cyl(Math.max(0.002, r1), r0, 0.085), m([0xff5c8d, 0x4fbff5, 0xffc843, 0x4fcf86, 0x8a6bf2][i], 0.4), 0, 0.04 + i * 0.085, 0); } a(q, tor(0.18, 0.022), m(0xffffff, 0.6), 0, 0.0, 0, Math.PI / 2); for (let i = 0; i < 9; i++) { const k = i / 9 * TAU; b(q, m(0xffe27a, 0.4), 0.018, 0.05, 0.018, Math.cos(k) * 0.03, 0.45, Math.sin(k) * 0.03).rotation.set(Math.sin(k) * 0.8, 0, -Math.cos(k) * 0.8); } q.rotation.z = -0.15; g.add(q); } },
+      cap: { p: 25, build: function (g) { const c = a(g, new T.SphereGeometry(0.27, 32, 18, 0, TAU, 0, Math.PI / 2), m(0x3d8df0, 0.55, two), 0, -0.07, 0); c.scale.y = 0.85; const v = a(g, new T.CylinderGeometry(0.24, 0.24, 0.022, 32, 1, false, -Math.PI / 2, Math.PI), m(0xff5c8d, 0.5), 0, -0.05, 0.16); v.rotation.x = 0.16; v.scale.z = 1.15; b(g, m(0xffffff), 0.028, 0.02, 0.028, 0, 0.16, 0); star(g, 0.08, 0, 0.05, 0.265, 0xffd23c).scale.setScalar(0.6); } },
+      flower: { p: 30, build: function (g) { flower(g, 0.17, 0.03, 0.17, 0.13, 0xff7fb0).rotation.set(-0.5, 0.35, 0); [-1, 1].forEach(function (s) { b(g, m(0x4fcf6a, 0.5), 0.09, 0.02, 0.04, 0.17 + s * 0.13, -0.02, 0.13).rotation.z = s * 0.4; }); } },
+      chef: { p: 45, build: function (g) { a(g, cyl(0.2, 0.18, 0.2), m(0xffffff, 0.8), 0, 0.05, 0); [[0, 0.24, 0, 0.17], [-0.13, 0.2, 0.05, 0.13], [0.13, 0.2, 0.05, 0.13], [0, 0.2, 0.12, 0.12], [0, 0.2, -0.12, 0.13]].forEach(function (q) { b(g, m(0xffffff, 0.8), q[3], q[3] * 0.85, q[3], q[0], q[1], q[2]); }); } },
+      propeller: { p: 55, l: 2, build: function (g, dog) { for (let i = 0; i < 6; i++) { const c = a(g, new T.SphereGeometry(0.25, 8, 14, i / 6 * TAU, TAU / 6, 0, Math.PI / 2), m([0xff5c7a, 0xffc843, 0x4fcf86, 0x4fbff5, 0x8a6bf2, 0xff8a3c][i], 0.5, two), 0, -0.05, 0); c.scale.y = 0.8; } a(g, cyl(0.014, 0.014, 0.1), metal(0xd6dfea), 0, 0.19, 0); const p = new T.Group(); [-1, 1].forEach(function (s) { b(p, m(0xff5c7a, 0.3), 0.12, 0.012, 0.035, s * 0.11, 0, 0).rotation.x = s * 0.4; }); b(p, metal(0xffc22e), 0.025, 0.025, 0.025); p.position.y = 0.245; g.add(p); if (dog && dog.tick) dog.tick.head = function (t, dt) { p.rotation.y += dt * (dog.move ? 26 : 5); }; } },
+      bunnyears: { p: 60, l: 2, build: function (g) { a(g, tor(0.27, 0.02, Math.PI), m(0xffffff, 0.5), 0, -0.14, 0); [-1, 1].forEach(function (s) { const e = new T.Group(); b(e, m(0xffffff, 0.8), 0.065, 0.2, 0.04, 0, 0.18, 0); b(e, m(0xff9fc0, 0.7), 0.035, 0.14, 0.03, 0, 0.17, 0.022); e.position.set(s * 0.12, 0.08, 0); e.rotation.z = -s * 0.2; g.add(e); }); } },
+      tophat: { p: 70, l: 3, build: function (g) { const c = m(0x2b2436, 0.35); a(g, cyl(0.29, 0.29, 0.025), c, 0, -0.03, 0); lathe(g, [[0.17, -0.02], [0.17, 0.1], [0.19, 0.29], [0.18, 0.31], [0, 0.31]], c); a(g, cyl(0.176, 0.174, 0.06), m(0xff4f86, 0.4), 0, 0.03, 0); gift(g, 0.16, 0.03, 0.1, 0.05, 0xffc843, 0xffffff); } },
+      flowercrown: { p: 80, l: 3, build: function (g) { a(g, tor(0.27, 0.022), m(0x3fae55, 0.6), 0, -0.05, 0, Math.PI / 2); const cs = [0xff7fb0, 0xffffff, 0xb39cff, 0xffc843, 0xff9a7a, 0x8fd6ff]; for (let i = 0; i < 9; i++) { const k = i / 9 * TAU; const f = flower(g, Math.sin(k) * 0.28, -0.03, Math.cos(k) * 0.28, 0.07, cs[i % 6], i % 6 === 3 ? 0xff8a3c : 0xffd23c); f.rotation.y = k; } } },
+      headphones: { p: 85, l: 4, build: function (g) { a(g, tor(0.33, 0.028, Math.PI), m(0x2b2436, 0.3), 0, -0.2, -0.03); a(g, tor(0.33, 0.014, Math.PI * 0.8), m(0x7fe0ff, 0.3), 0, -0.19, -0.0, 0, 0, Math.PI * 0.1); [-1, 1].forEach(function (s) { a(g, cyl(0.1, 0.1, 0.07), m(0xff4f86, 0.25), s * 0.35, -0.24, -0.02, 0, 0, Math.PI / 2); a(g, tor(0.08, 0.032), m(0x2b2436, 0.7), s * 0.31, -0.24, -0.02, 0, Math.PI / 2, 0); }); } },
+      pirate: { p: 90, l: 4, build: function (g) { const c = m(0x2b2436, 0.6, two); b(g, c, 0.24, 0.17, 0.22, 0, 0, 0); const s = new T.Shape(); s.moveTo(-0.36, -0.06); s.quadraticCurveTo(-0.24, 0.26, 0, 0.27); s.quadraticCurveTo(0.24, 0.26, 0.36, -0.06); s.quadraticCurveTo(0, 0.03, -0.36, -0.06); const q = a(g, new T.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 3 }), c, 0, -0.03, 0.15); q.rotation.x = -0.15; const p = new T.Group(); b(p, m(0xffffff, 0.4), 0.06, 0.05, 0.02); [[-0.05, 0.06], [0, 0.08], [0.05, 0.06]].forEach(function (o) { b(p, m(0xffffff, 0.4), 0.022, 0.026, 0.016, o[0], o[1], 0); }); p.position.set(0, 0.07, 0.2); p.rotation.x = -0.15; g.add(p); } },
+      viking: { p: 95, l: 4, build: function (g) { const c = a(g, new T.SphereGeometry(0.27, 32, 18, 0, TAU, 0, Math.PI / 2), metal(0xb9c6d6), 0, -0.07, 0); c.material.side = T.DoubleSide; a(g, tor(0.27, 0.028), metal(0xffb52e), 0, -0.06, 0, Math.PI / 2); [-1, 1].forEach(function (s) { for (let i = 0; i < 9; i++) { const u = i / 8; b(g, m(0xfff3dd, 0.35), 0.055 * (1 - u * 0.8), 0.045, 0.055 * (1 - u * 0.8), s * (0.27 + Math.sin(u * 1.5) * 0.14), 0.0 + u * u * 0.24, 0); } a(g, tor(0.056, 0.016), metal(0xffb52e), s * 0.265, 0.0, 0, 0, Math.PI / 2, 0); }); } },
+      wizard: { p: 100, l: 5, build: function (g) { const c = m(0x4a35b8, 0.7); a(g, cyl(0.34, 0.34, 0.02), c, 0, -0.04, 0); lathe(g, [[0.21, -0.03], [0.15, 0.15], [0.07, 0.35], [0.0, 0.5]], c); a(g, tor(0.2, 0.024), metal(0xffc22e), 0, -0.01, 0, Math.PI / 2); [[0, 0.1, 0.17, 0.4], [-0.1, 0.22, 0.08, 0.26], [0.1, 0.24, 0.05, 0.22]].forEach(function (q) { star(g, 0.12, q[0], q[1], q[2], 0xffe27a).scale.setScalar(q[3]); }); } },
+      unicorn: { p: 120, l: 5, build: function (g) { const h = new T.Group(); h.position.set(0, -0.05, 0.15); h.rotation.x = 0.42; for (let i = 0; i < 12; i++) { const u = i / 12; a(h, tor(0.055 * (1 - u) + 0.008, 0.022 * (1 - u * 0.7)), m(i % 2 ? 0xffc22e : 0xffe9a0, 0.2, { metalness: 0.5 }), 0, u * 0.42, 0, Math.PI / 2 + 0.15); } a(h, new T.ConeGeometry(0.062, 0.46, 20), metal(0xffd45e), 0, 0.22, 0); g.add(h); flower(g, -0.13, -0.05, 0.19, 0.06, 0xff9fd0).rotation.x = -0.4; flower(g, 0.13, -0.05, 0.19, 0.06, 0xb39cff).rotation.x = -0.4; } },
+      halo: { p: 130, l: 7, build: function (g, dog) { const h = a(g, tor(0.2, 0.026), glow(0xffd84a, 0.9), 0, 0.26, 0, Math.PI / 2); if (dog && dog.tick) dog.tick.head = function (t) { h.position.y = 0.26 + Math.sin(t * 2.2) * 0.02; h.rotation.y = Math.sin(t) * 0.1; }; } },
+      crown: { p: 150, l: 6, build: function (g) { const o = metal(0xffbe26); a(g, new T.CylinderGeometry(0.2, 0.18, 0.12, 40, 1, true), o, 0, 0.04, 0).material.side = T.DoubleSide; a(g, tor(0.182, 0.018), o, 0, -0.02, 0, Math.PI / 2); for (let i = 0; i < 7; i++) { const k = i / 7 * TAU; a(g, new T.ConeGeometry(0.055, 0.15, 16), o, Math.sin(k) * 0.185, 0.15, Math.cos(k) * 0.185); b(g, m([0xff3b6b, 0x4fbff5, 0x8a6bf2][i % 3], 0.1, { clearcoat: 1 }), 0.028, 0.028, 0.028, Math.sin(k) * 0.19, 0.235, Math.cos(k) * 0.19); b(g, m([0xff3b6b, 0x4fbff5][i % 2], 0.1, { clearcoat: 1 }), 0.026, 0.026, 0.018, Math.sin(k) * 0.198, 0.04, Math.cos(k) * 0.198); } } },
+      astro: { p: 220, l: 8, build: function (g) { const o = a(g, new T.SphereGeometry(0.62, 40, 26), m(0xbfe6ff, 0.03, { transparent: true, opacity: 0.16, clearcoat: 1, depthWrite: false }), 0, -0.36, 0.06); o.renderOrder = 30; a(g, tor(0.4, 0.05), m(0xffffff, 0.3), 0, -0.83, 0.02, Math.PI / 2); const s = a(g, tor(0.52, 0.016, 0.9), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 }), 0, -0.36, 0.38, 0, 0, 1.9); s.renderOrder = 31; } },
+      /* Christmas */
+      santa: { p: 60, s: 'xmas', build: function (g) { const c = m(0xe0222e, 0.75); tube(g, [[0, 0.0, 0], [0.0, 0.14, -0.02], [0.08, 0.25, -0.04], [0.21, 0.24, -0.02], [0.29, 0.13, 0.02]], 0.1, c); const cn = a(g, new T.ConeGeometry(0.235, 0.36, 32), c, 0.015, 0.12, 0); cn.rotation.z = -0.12; fluff(g, 0.225, 0.062, -0.04); b(g, m(0xffffff, 0.95), 0.075, 0.075, 0.075, 0.31, 0.08, 0.03); } },
+      giftbow: { p: 35, s: 'xmas', build: function (g) { for (let i = 0; i < 9; i++) { const k = i / 9 * TAU; b(g, m(i % 2 ? 0xe0222e : 0xffc22e, 0.25, { metalness: 0.3 }), 0.12, 0.05, 0.045, Math.cos(k) * 0.12, 0.05 + (i % 2) * 0.03, Math.sin(k) * 0.12).rotation.set(0, -k, 0.5); } b(g, m(0xe0222e, 0.25), 0.05, 0.04, 0.05, 0, 0.11, 0); } },
+      earmuffs: { p: 50, s: 'xmas', build: function (g) { a(g, tor(0.33, 0.02, Math.PI), m(0xffffff, 0.3), 0, -0.2, -0.02); [-1, 1].forEach(function (s) { for (let i = 0; i < 12; i++) { const y = 1 - (i + 0.5) / 12 * 2, r = Math.sqrt(1 - y * y), k = i * 2.4; b(g, m(0x8fd6ff, 0.95), 0.05, 0.05, 0.05, s * 0.35 + r * Math.cos(k) * 0.045, -0.23 + y * 0.075, r * Math.sin(k) * 0.075); } }); } },
+      elf: { p: 65, s: 'xmas', build: function (g) { const c = m(0x2fae55, 0.7); a(g, new T.ConeGeometry(0.24, 0.42, 32), c, 0, 0.14, 0); tube(g, [[0, 0.28, 0], [0.04, 0.4, 0], [0.14, 0.42, 0]], 0.035, c); for (let i = 0; i < 10; i++) { const k = i / 10 * TAU; const q = a(g, new T.ConeGeometry(0.062, 0.13, 4), m(i % 2 ? 0xe0222e : 0xffd23c, 0.6), Math.sin(k) * 0.235, -0.09, Math.cos(k) * 0.235); q.rotation.x = Math.PI; q.scale.z = 0.4; q.rotation.y = -k; } bell(g, 0.17, 0.4, 0, 1); [-1, 1].forEach(function (s) { const e = a(g, new T.ConeGeometry(0.05, 0.2, 16), m(0xffd9bd, 0.6), s * 0.31, -0.16, 0.02); e.rotation.z = -s * 1.2; }); } },
+      antlers: { p: 75, l: 2, s: 'xmas', build: function (g, dog) { a(g, tor(0.26, 0.018, Math.PI), m(0xe0222e, 0.5), 0, -0.14, 0); [-1, 1].forEach(function (s) { const c = m(0x8a5a34, 0.7); tube(g, [[s * 0.13, 0.06, 0], [s * 0.17, 0.2, 0], [s * 0.27, 0.32, 0.01], [s * 0.26, 0.44, 0.02]], 0.026, c); tube(g, [[s * 0.18, 0.21, 0], [s * 0.1, 0.3, 0.02], [s * 0.09, 0.36, 0.03]], 0.02, c); tube(g, [[s * 0.25, 0.3, 0], [s * 0.35, 0.33, 0], [s * 0.38, 0.4, 0]], 0.019, c); }); b(g, m(0x2fae55, 0.6), 0.07, 0.03, 0.03, -0.09, 0.1, 0.05).rotation.z = 0.5; b(g, m(0xe0222e, 0.3), 0.025, 0.025, 0.025, -0.05, 0.1, 0.07); rn(g, dog, 0xff2434); } },
+      snowman: { p: 85, l: 3, s: 'xmas', build: function (g) { b(g, m(0xffffff, 0.9), 0.19, 0.17, 0.19, 0, 0.08, 0); b(g, m(0xffffff, 0.9), 0.13, 0.12, 0.13, 0, 0.3, 0); [-1, 1].forEach(function (s) { b(g, m(0x1c1420, 0.2), 0.017, 0.02, 0.012, s * 0.045, 0.33, 0.118); tube(g, [[s * 0.16, 0.12, 0], [s * 0.27, 0.2, 0], [s * 0.32, 0.18, 0]], 0.012, m(0x6b4423, 0.8)); }); const n = a(g, new T.ConeGeometry(0.022, 0.11, 14), m(0xff8a2c, 0.5), 0, 0.3, 0.17, Math.PI / 2); void n; a(g, tor(0.12, 0.028), m(0xe0222e, 0.7), 0, 0.205, 0, Math.PI / 2); a(g, cyl(0.13, 0.13, 0.014), m(0x2b2436, 0.4), 0, 0.4, 0); a(g, cyl(0.08, 0.085, 0.12), m(0x2b2436, 0.4), 0, 0.46, 0); a(g, cyl(0.087, 0.087, 0.03), m(0xe0222e, 0.4), 0, 0.42, 0); } },
+      xtree: { p: 110, l: 4, s: 'xmas', build: function (g, dog) { [[0.24, 0.24, 0.06], [0.19, 0.22, 0.2], [0.13, 0.2, 0.33]].forEach(function (q) { a(g, new T.ConeGeometry(q[0], q[1], 28), m(0x1f9a4e, 0.75), 0, q[2], 0); }); const L = []; for (let i = 0; i < 20; i++) { const u = i / 20, k = i * 2.1, r = 0.225 * (1 - u * 0.86); const o = b(g, glow([0xff3b4a, 0xffd23c, 0x4fbff5, 0xff7fd0][i % 4], 0.8), 0.022, 0.022, 0.022, Math.sin(k) * r, 0.0 + u * 0.38, Math.cos(k) * r); L.push(o); } const s = star(g, 0.2, 0, 0.49, 0, 0xffd23c); s.scale.setScalar(0.45); if (dog && dog.tick) dog.tick.head = function (t) { L.forEach(function (o, i) { o.scale.setScalar(0.017 + 0.011 * Math.max(0, Math.sin(t * 4 + i * 1.6))); }); s.rotation.y = t; }; } },
     },
     eyes: {
-      sun: { icon: '🕶️', build: function (g) { lenses(g, function () { const l = mesh(new T.CylinderGeometry(0.125, 0.125, 0.025, 22), mat(0x1d1a26, 0.15)); l.rotation.x = Math.PI / 2; return l; }, 0x1d1a26); } },
-      round: { icon: '👓', build: function (g) { lenses(g, function () { return mesh(new T.TorusGeometry(0.115, 0.018, 8, 24), mat(0xe2a01f, 0.3)); }, 0xe2a01f); } },
-      heart: { icon: '💗', build: function (g) { lenses(g, function () { const l = mesh(shapeGeo('heart', 0.115), mat(0xff4f86, 0.25)); l.position.y = 0.0; return l; }, 0xff4f86); } },
-      star: { icon: '⭐', build: function (g) { lenses(g, function () { return mesh(shapeGeo('star', 0.14), mat(0xffc843, 0.25)); }, 0xffc843); } },
+      sun: { p: 25, build: function (g) { lens(g, function (o, s) { a(o, ext(function (q) { q.moveTo(-0.1, 0.06); q.lineTo(0.1, 0.06); q.quadraticCurveTo(0.12, -0.09, 0, -0.1); q.quadraticCurveTo(-0.12, -0.09, -0.1, 0.06); }, 0.012), m(0x14111c, 0.06, { clearcoat: 1 })).scale.set(0.95, 0.95, 0.3); void s; }, 0x1d1a26); } },
+      round: { p: 30, build: function (g) { lens(g, function (o) { a(o, tor(0.118, 0.016), metal(0xe2a01f)); a(o, new T.CircleGeometry(0.115, 28), m(0xdff2ff, 0.05, { transparent: true, opacity: 0.22, clearcoat: 1 })); }, 0xe2a01f); } },
+      heart: { p: 45, l: 2, build: function (g) { lens(g, function (o) { a(o, heart(0.12), m(0xff4f86, 0.1, { clearcoat: 1 })).scale.z = 0.35; }, 0xff4f86); } },
+      star: { p: 55, l: 2, build: function (g) { lens(g, function (o) { star(o, 0.16, 0, 0, 0, 0xffc21f).scale.set(0.9, 0.9, 0.4); }, 0xffc21f); } },
+      diver: { p: 75, l: 3, build: function (g) { const s = a(g, tor(0.2, 0.035), m(0x2fb8c8, 0.35), 0, -0.01, 0.01); s.scale.set(1.75, 0.9, 1); const c = a(g, new T.CircleGeometry(0.2, 36), m(0x9fe4ff, 0.04, { transparent: true, opacity: 0.35, clearcoat: 1 }), 0, -0.01, 0.0); c.scale.set(1.75, 0.9, 1); tube(g, [[0.36, -0.1, -0.02], [0.42, 0.1, -0.05], [0.42, 0.45, -0.08]], 0.028, m(0xffc21f, 0.35)); b(g, m(0xff5c3c, 0.4), 0.034, 0.05, 0.034, 0.42, 0.47, -0.08); } },
+      visor: { p: 90, l: 4, build: function (g) { for (let i = 0; i < 6; i++) { const v = a(g, new T.CylinderGeometry(0.38, 0.38, 0.034, 36, 1, true, -1.15, 2.3), glow([0xff5c7a, 0xffa23c, 0xffe04a, 0x5fd98a, 0x4fb8ff, 0xa07bff][i], 0.35), 0, 0.085 - i * 0.034, -0.31); v.material.side = T.DoubleSide; } } },
+      pixel: { p: 100, l: 5, build: function (g) { const p = ['0111111111111110', '0011100001110000', '0001000000100000']; const c = m(0x15121c, 0.3), w = m(0xffffff, 0.3); for (let y = 0; y < 3; y++) for (let x = 0; x < 16; x++) if (p[y][x] === '1') a(g, new T.BoxGeometry(0.042, 0.042, 0.03), (x === 3 && y === 0) || (x === 10 && y === 0) ? w : c, (x - 7.5) * 0.042, 0.05 - y * 0.042, 0.06 - Math.pow(Math.abs(x - 7.5) / 7.5, 2) * 0.12); } },
+      canes: { p: 65, s: 'xmas', build: function (g) { lens(g, function (o) { for (let i = 0; i < 22; i++) { const k = i / 22 * TAU; b(o, m(Math.floor(i / 2) % 2 ? 0xff3348 : 0xffffff, 0.2), 0.026, 0.026, 0.026, Math.cos(k) * 0.118, Math.sin(k) * 0.118, 0); } }, 0xff3348); } },
+      ski: { p: 80, l: 3, s: 'xmas', build: function (g) { const v = a(g, new T.CylinderGeometry(0.36, 0.36, 0.22, 40, 1, true, -1.08, 2.16), m(0xff8a3c, 0.05, { clearcoat: 1, metalness: 0.55, side: T.DoubleSide }), 0, -0.005, -0.27); void v; [-1, 1].forEach(function (s) { const r = a(g, new T.TorusGeometry(0.36, 0.022, 10, 40, 2.16), m(0xffffff, 0.35), 0, s * 0.115, -0.27, Math.PI / 2, 0, Math.PI / 2 - 1.08); void r; tube(g, [[s * 0.32, -0.1, -0.1], [s * 0.33, 0, -0.1], [s * 0.32, 0.1, -0.1]], 0.022, m(0xffffff, 0.35)); }); } },
     },
     neck: {
-      red: { icon: '❤️', build: function (g) { collar(g, 0xe8323e, 0.045); tag(g); } },
-      blue: { icon: '💙', build: function (g) { collar(g, 0x3d7df0, 0.045); tag(g); } },
-      bandana: { icon: '🔻', build: function (g) {
-        collar(g, 0x4fcf86, 0.04);
-        const t = mesh(new T.ConeGeometry(0.22, 0.3, 3), mat(0x4fcf86), 0, -0.42, 0.03); t.rotation.z = Math.PI; t.rotation.y = Math.PI; t.scale.z = 0.25; g.add(t);
-        [[-0.07, -0.36], [0.07, -0.38], [0, -0.46]].forEach(function (p) { g.add(ball(mat(0xffffff), 0.022, 0.022, 0.012, p[0], p[1], 0.06)); });
-      } },
-      bowtie: { icon: '🎗️', build: function (g) {
-        collar(g, 0x2b2333, 0.03);
-        const m = mat(0xe8323e);
-        [-1, 1].forEach(function (s) { const c = mesh(new T.ConeGeometry(0.1, 0.16, 12), m, s * 0.09, -0.34, 0.05); c.rotation.z = s * Math.PI / 2; c.scale.z = 0.6; g.add(c); });
-        g.add(ball(m, 0.045, 0.045, 0.045, 0, -0.34, 0.06));
-      } },
-      pearls: { icon: '📿', build: function (g) {
-        const m = mat(0xfff5ee, 0.2);
-        for (let i = 0; i < 18; i++) { const a = i / 18 * TAU; g.add(ball(m, 0.045, 0.045, 0.045, Math.cos(a) * 0.31, Math.sin(a) * 0.31, 0)); }
-      } },
-      scarf: { icon: '🧣', build: function (g) {
-        collar(g, 0x8a6bf2, 0.085);
-        const e = mesh(new T.BoxGeometry(0.13, 0.3, 0.05), mat(0x8a6bf2), 0.16, -0.45, 0.06); e.rotation.z = 0.2; g.add(e);
-        const e2 = mesh(new T.BoxGeometry(0.13, 0.06, 0.055), mat(0xffc843), 0.185, -0.56, 0.06); e2.rotation.z = 0.2; g.add(e2);
-      } },
+      red: { p: 0, build: function (g) { collar(g, 0xe8323e, 0.045); tag(g); } }, blue: { p: 0, build: function (g) { collar(g, 0x3d7df0, 0.045); tag(g); } },
+      bandana: { p: 25, build: function (g) { collar(g, 0x3fbf7a, 0.042); const s = new T.Shape(); s.moveTo(-0.24, 0.1); s.quadraticCurveTo(0, 0.03, 0.24, 0.1); s.quadraticCurveTo(0.1, -0.12, 0, -0.2); s.quadraticCurveTo(-0.1, -0.12, -0.24, 0.1); a(g, new T.ExtrudeGeometry(s, { depth: 0.014, bevelEnabled: true, bevelSize: 0.01, bevelThickness: 0.01, bevelSegments: 3 }), m(0x3fbf7a, 0.7), 0, -0.34, 0.045); [[-0.09, -0.31], [0.09, -0.31], [0, -0.38], [0, -0.28], [0, -0.48]].forEach(function (p) { b(g, m(0xffffff), 0.02, 0.02, 0.01, p[0], p[1], 0.075); }); } },
+      bowtie: { p: 30, build: function (g) { collar(g, 0x2b2333, 0.03); [-1, 1].forEach(function (s) { const c = a(g, new T.ConeGeometry(0.1, 0.17, 24), m(0xe8323e, 0.4), s * 0.09, -0.34, 0.06, 0, 0, s * Math.PI / 2); c.scale.z = 0.55; }); b(g, m(0xc02030, 0.4), 0.042, 0.045, 0.045, 0, -0.34, 0.075); } },
+      scarf: { p: 35, build: function (g) { for (let i = 0; i < 30; i++) { const k = i / 30 * TAU; b(g, m(Math.floor(i / 3) % 2 ? 0x8a6bf2 : 0xb39cff, 0.9), 0.075, 0.075, 0.085, Math.cos(k) * 0.3, Math.sin(k) * 0.3, 0); } for (let i = 0; i < 6; i++) b(g, m(i % 2 ? 0x8a6bf2 : 0xffc843, 0.9), 0.07, 0.036, 0.035, 0.14 + i * 0.008, -0.36 - i * 0.05, 0.08); } },
+      lei: { p: 50, l: 2, build: function (g) { const cs = [0xff7fb0, 0xffc843, 0xffffff, 0xff8a5c, 0xb39cff]; for (let i = 0; i < 14; i++) { const k = i / 14 * TAU, f = flower(g, Math.cos(k) * 0.31, Math.sin(k) * 0.31, 0.04, 0.062, cs[i % 5], i % 5 === 1 ? 0xff8a3c : 0xffd23c); f.rotation.z = k; } } },
+      pearls: { p: 60, l: 3, build: function (g) { for (let i = 0; i < 22; i++) { const k = i / 22 * TAU; b(g, m(0xfff3ee, 0.12, { clearcoat: 1, metalness: 0.1 }), 0.04, 0.04, 0.04, Math.cos(k) * 0.31, Math.sin(k) * 0.31, 0.01); } a(g, heart(0.055), m(0xff5c8d, 0.1, { clearcoat: 1 }), 0, -0.4, 0.04); } },
+      pendant: { p: 80, l: 4, build: function (g) { a(g, tor(0.3, 0.014), metal(0xffc22e)); star(g, 0.2, 0, -0.38, 0.05, 0xffc21f).scale.setScalar(0.5); b(g, m(0x4fbff5, 0.05, { clearcoat: 1 }), 0.03, 0.03, 0.02, 0, -0.38, 0.08); } },
+      medal: { p: 100, l: 5, build: function (g) { collar(g, 0x3d7df0, 0.03); [-1, 1].forEach(function (s) { a(g, box(0.05, 0.2, 0.02, 0.008), m(s > 0 ? 0x3d7df0 : 0xff4f6e, 0.6), s * 0.045, -0.37, 0.04, 0, 0, s * 0.35); }); a(g, cyl(0.1, 0.1, 0.03), metal(0xffb81f), 0, -0.5, 0.05, Math.PI / 2); star(g, 0.13, 0, -0.5, 0.07, 0xffffff).scale.setScalar(0.45); } },
+      jingle: { p: 45, s: 'xmas', build: function (g) { collar(g, 0xe0222e, 0.042); for (let i = -3; i <= 3; i++) { const k = -Math.PI / 2 + i * 0.36; bell(g, Math.cos(k) * 0.35, Math.sin(k) * 0.35, 0.03, 1); } } },
+      xscarf: { p: 55, s: 'xmas', build: function (g) { for (let i = 0; i < 32; i++) { const k = i / 32 * TAU; b(g, m([0xe0222e, 0xe0222e, 0xffffff, 0x1f9a4e][i % 4], 0.95), 0.08, 0.08, 0.09, Math.cos(k) * 0.3, Math.sin(k) * 0.3, 0); } for (let i = 0; i < 7; i++) b(g, m([0xe0222e, 0xffffff, 0x1f9a4e][i % 3], 0.95), 0.075, 0.036, 0.035, -0.13 - i * 0.008, -0.36 - i * 0.05, 0.08); fluff(g, 0.001, 0.02, -0.7, 0xffffff, 1); } },
+      wreath: { p: 70, l: 3, s: 'xmas', build: function (g) { for (let i = 0; i < 34; i++) { const k = i / 34 * TAU; b(g, m(i % 2 ? 0x1f9a4e : 0x35b862, 0.8), 0.085, 0.038, 0.045, Math.cos(k) * 0.31, Math.sin(k) * 0.31, 0.02).rotation.z = k * 3 + i; if (i % 4 === 0) b(g, m(0xe0222e, 0.15, { clearcoat: 1 }), 0.03, 0.03, 0.03, Math.cos(k) * 0.33, Math.sin(k) * 0.33, 0.07); } [-1, 1].forEach(function (s) { b(g, m(0xe0222e, 0.35), 0.085, 0.055, 0.035, s * 0.08, -0.35, 0.08).rotation.z = s * 0.3; }); b(g, m(0xffc22e, 0.3), 0.03, 0.03, 0.03, 0, -0.35, 0.1); } },
+      lights: { p: 95, l: 4, s: 'xmas', build: function (g, dog) { a(g, tor(0.31, 0.014), m(0x1f7a3e, 0.6)); const L = []; for (let i = 0; i < 14; i++) { const k = i / 14 * TAU, o = b(g, glow([0xff3b4a, 0xffd23c, 0x4fe07a, 0x4fbff5, 0xff7fd0][i % 5], 1), 0.03, 0.045, 0.03, Math.cos(k) * 0.345, Math.sin(k) * 0.345, 0.03); o.rotation.z = k + Math.PI / 2; L.push([o, o.material.emissive.clone()]); } if (dog && dog.tick) dog.tick.neck = function (t) { L.forEach(function (q, i) { q[0].material.emissive.copy(q[1]).multiplyScalar(0.25 + 1.3 * Math.max(0, Math.sin(t * 3.4 + i * 1.26))); }); }; } },
     },
     back: {
-      cape: { icon: '🦸', build: function (g) {
-        const c = ball(mat(0xe8323e, 0.6), 0.44, 0.03, 0.6, 0, 0.13, -0.28); c.rotation.x = 0.3; g.add(c);
-        const c2 = ball(mat(0xe8323e, 0.6), 0.4, 0.03, 0.3, 0, 0.16, 0.12); c2.rotation.x = -0.25; g.add(c2);
-        g.add(ball(new T.MeshStandardMaterial({ color: 0xffc22e, roughness: 0.3, metalness: 0.6 }), 0.05, 0.05, 0.03, 0, 0.2, 0.36));
-      } },
-      wings: { icon: '👼', build: function (g, dog) {
-        const m = mat(0xffffff, 0.6);
-        dog.wings = [];
-        [-1, 1].forEach(function (s) {
-          const w = new T.Group(); w.position.set(s * 0.16, 0.18, -0.02);
-          w.add(ball(m, 0.3, 0.05, 0.17, s * 0.3, 0.1, 0));
-          w.add(ball(m, 0.22, 0.045, 0.13, s * 0.24, 0.05, -0.14));
-          w.add(ball(m, 0.14, 0.04, 0.1, s * 0.16, 0.02, -0.25));
-          w.userData.side = s; g.add(w); dog.wings.push(w);
-        });
-      } },
-      fairy: { icon: '🦋', build: function (g, dog) {
-        dog.wings = [];
-        [-1, 1].forEach(function (s) {
-          const w = new T.Group(); w.position.set(s * 0.1, 0.2, -0.02);
-          const m1 = new T.MeshStandardMaterial({ color: 0x9d7cff, roughness: 0.3, transparent: true, opacity: 0.85 });
-          const m2 = new T.MeshStandardMaterial({ color: 0xff8fc0, roughness: 0.3, transparent: true, opacity: 0.85 });
-          w.add(ball(m1, 0.26, 0.02, 0.2, s * 0.26, 0.14, 0.06));
-          w.add(ball(m2, 0.18, 0.02, 0.14, s * 0.2, 0.06, -0.18));
-          w.userData.side = s; g.add(w); dog.wings.push(w);
-        });
-      } },
+      cape: { p: 60, build: function (g) { const P = [], I = [], N = 12, M = 16; for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) { const u = i / N, v = j / M * 2 - 1, w = 0.24 + u * 0.24; P.push(v * w * (1 - 0.12 * v * v), 0.19 - Math.abs(v) * Math.abs(v) * (0.13 + u * 0.05) + Math.sin(v * 9) * 0.02 * u + u * u * 0.05, 0.3 - u * 0.95); } for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const q = i * (M + 1) + j; I.push(q, q + 1, q + M + 1, q + 1, q + M + 2, q + M + 1); } const o = new T.BufferGeometry(); o.setAttribute('position', new T.Float32BufferAttribute(P, 3)); o.setIndex(I); o.computeVertexNormals(); a(g, o, m(0xe8323e, 0.55, two)); star(g, 0.26, 0, 0.25, -0.2, 0xffc21f).rotation.x = -Math.PI / 2; } },
+      backpack: { p: 60, l: 2, build: function (g) { a(g, box(0.44, 0.34, 0.5, 0.14), m(0x3d9df0, 0.55), 0, 0.26, -0.06); a(g, box(0.3, 0.16, 0.36, 0.08), m(0xffc843, 0.55), 0, 0.44, -0.06); [-1, 1].forEach(function (s) { b(g, m(0xff5c8d, 0.5), 0.07, 0.12, 0.13, s * 0.25, 0.2, -0.06); }); star(g, 0.12, 0, 0.25, -0.33, 0xffffff).scale.setScalar(0.6); } },
+      bee: { p: 70, l: 2, build: function (g, dog) { wing(g, dog, function (f) { const c = m(0xe8f7ff, 0.05, { transparent: true, opacity: 0.55, clearcoat: 1 }); b(f, c, 0.3, 0.012, 0.16, 0.28, 0.16, 0.04).rotation.z = 0.5; b(f, c, 0.2, 0.012, 0.11, 0.2, 0.08, -0.16).rotation.z = 0.35; }); } },
+      wings: { p: 90, l: 3, build: function (g, dog) { wing(g, dog, function (f) { for (let r = 0; r < 3; r++) for (let i = 0; i < 6 - r; i++) { const u = i / 5, L = (0.34 - r * 0.07) * (1 - u * 0.25); const q = b(f, m(r === 2 ? 0xfff0f6 : 0xffffff, 0.75), L * 0.55, 0.018, 0.052, 0.12 + L * 0.5 - u * 0.03, 0.14 + r * 0.022 + (1 - u) * 0.13, 0.1 - u * 0.4); q.rotation.set(0, u * 0.75 - 0.1, 0.42 - u * 0.3); } b(f, m(0xffffff, 0.75), 0.13, 0.04, 0.05, 0.1, 0.16, 0.06).rotation.z = 0.6; }); } },
+      turtle: { p: 90, l: 3, build: function (g) { const s = b(g, m(0x3fae55, 0.35, { clearcoat: 0.8 }), 0.42, 0.24, 0.5, 0, 0.1, -0.1); void s; a(g, tor(0.42, 0.05), m(0xf2d9a0, 0.6), 0, 0.06, -0.1, Math.PI / 2).scale.y = 1.2; [[0, 0.33, -0.1, 0.14], [0.2, 0.27, 0.08, 0.1], [-0.2, 0.27, 0.08, 0.1], [0.2, 0.27, -0.3, 0.1], [-0.2, 0.27, -0.3, 0.1], [0, 0.28, 0.17, 0.09], [0, 0.28, -0.4, 0.09]].forEach(function (q) { b(g, m(0x7fd67a, 0.35, { clearcoat: 0.8 }), q[3], 0.03, q[3], q[0], q[1], q[2]).rotation.z = -q[0] * 1.5; }); } },
+      fairy: { p: 110, l: 4, build: function (g, dog) { wing(g, dog, function (f) { const up = flat(f, function (s) { s.moveTo(0, 0); s.bezierCurveTo(0.1, 0.32, 0.46, 0.44, 0.52, 0.24); s.bezierCurveTo(0.54, 0.04, 0.24, -0.04, 0, 0); }, m(0xa27dff, 0.15, { transparent: true, opacity: 0.88, clearcoat: 1 })); up.rotation.x = -0.5; const lo = flat(f, function (s) { s.moveTo(0, 0); s.bezierCurveTo(0.2, 0.04, 0.4, -0.06, 0.34, -0.2); s.bezierCurveTo(0.24, -0.32, 0.04, -0.16, 0, 0); }, m(0xff8fd0, 0.15, { transparent: true, opacity: 0.88, clearcoat: 1 })); lo.rotation.x = -0.5; [[0.36, 0.24, 0.05], [0.26, 0.15, 0.03], [0.22, -0.12, 0.035]].forEach(function (q) { b(f, m(0xffe27a, 0.2), q[2], q[2], 0.012, q[0], q[1] * 0.88, 0.03 - q[1] * 0.48); }); }); } },
+      balloons: { p: 120, l: 4, build: function (g, dog) { const B = new T.Group(); [[0, 1.05, 0, 0xff5c7a], [-0.24, 0.9, 0.05, 0x4fbff5], [0.24, 0.92, 0.02, 0xffc843], [0.02, 0.82, -0.2, 0x8a6bf2]].forEach(function (q) { b(B, m(q[3], 0.1, { clearcoat: 1 }), 0.16, 0.19, 0.16, q[0], q[1], q[2]); tube(B, [[0, 0.15, -0.05], [q[0] * 0.4, 0.45, q[2]], [q[0], q[1] - 0.19, q[2]]], 0.005, m(0xffffff, 0.5)); }); g.add(B); if (dog && dog.tick) dog.tick.back = function (t) { B.rotation.z = Math.sin(t * 1.3) * 0.08; B.rotation.x = Math.cos(t) * 0.05; }; } },
+      jetpack: { p: 170, l: 7, build: function (g, dog) { const L = []; [-1, 1].forEach(function (s) { a(g, cyl(0.12, 0.12, 0.42), m(0xe8eef6, 0.2, { metalness: 0.4 }), s * 0.14, 0.3, -0.08, Math.PI / 2); b(g, m(0xff4f6e, 0.25), 0.12, 0.12, 0.13, s * 0.14, 0.3, 0.13); a(g, cyl(0.09, 0.13, 0.1), m(0x3a3a4a, 0.3), s * 0.14, 0.3, -0.33, -Math.PI / 2); const f = a(g, new T.ConeGeometry(0.085, 0.3, 20), glow(0xff9a2e, 1.2), s * 0.14, 0.3, -0.52, -Math.PI / 2); L.push(f); }); a(g, box(0.2, 0.1, 0.3, 0.04), m(0xffc843, 0.4), 0, 0.32, -0.08); if (dog && dog.tick) dog.tick.back = function (t) { L.forEach(function (f, i) { const k = 0.7 + 0.3 * Math.sin(t * 31 + i) + (dog.move ? 0.7 : 0); f.scale.set(1, k, 1); }); }; } },
+      dragon: { p: 190, l: 8, build: function (g, dog) { wing(g, dog, function (f) { const q = flat(f, function (s) { s.moveTo(0, 0); s.lineTo(0.2, 0.36); s.quadraticCurveTo(0.42, 0.36, 0.62, 0.22); s.quadraticCurveTo(0.5, 0.16, 0.48, 0.03); s.quadraticCurveTo(0.38, 0.05, 0.31, -0.08); s.quadraticCurveTo(0.2, 0.0, 0.12, -0.12); s.quadraticCurveTo(0.08, -0.03, 0, 0); }, m(0xc0304a, 0.4, two)); q.rotation.x = -0.55; [[0.2, 0.36], [0.48, 0.03], [0.31, -0.08]].forEach(function (p) { tube(f, [[0, 0, 0.02], [p[0] * 0.5, p[1] * 0.44 + 0.03, 0.03 - p[1] * 0.26], [p[0], p[1] * 0.85, 0.02 - p[1] * 0.52]], 0.014, m(0x6a1830, 0.4)); }); }); for (let i = 0; i < 5; i++) a(g, new T.ConeGeometry(0.05, 0.14, 12), m(0xffb52e, 0.4), 0, 0.24, 0.2 - i * 0.16, -0.4); } },
+      sleighgift: { p: 80, l: 2, s: 'xmas', build: function (g) { gift(g, 0, 0.33, -0.08, 0.34, 0xe0222e, 0xffd23c); gift(g, 0.15, 0.6, -0.05, 0.17, 0x1f9a4e, 0xffffff).rotation.y = 0.5; gift(g, -0.12, 0.59, -0.14, 0.15, 0x4fbff5, 0xffffff).rotation.y = -0.3; } },
+      sack: { p: 115, l: 4, s: 'xmas', build: function (g) { const c = m(0x9a5a34, 0.9); b(g, c, 0.31, 0.27, 0.33, 0, 0.3, -0.12); b(g, c, 0.17, 0.15, 0.17, 0, 0.53, -0.1); a(g, tor(0.135, 0.028), m(0xffc22e, 0.5), 0, 0.57, -0.1, Math.PI / 2); gift(g, 0.05, 0.69, -0.12, 0.14, 0xe0222e, 0xffffff).rotation.y = 0.4; cane(g, -0.09, 0.73, -0.08, 0.24, 0.2); } },
     },
+    /* suit: [pattern, colour, colour, trim]. 1 stripes 2 nordic 3 santa 4 dots 5 candy 6 plaid 7 rainbow 8 galaxy */
+    body: {
+      sailor: { p: 40, suit: [1, '#2f5fd0', '#ffffff', '#e0222e'] }, dots: { p: 50, suit: [4, '#ff7fb0', '#ffffff', '#ffffff'] }, soccer: { p: 60, l: 2, suit: [1, '#ffd21f', '#1f7a3e', '#ffffff'] }, bee: { p: 70, l: 2, suit: [1, '#ffc21f', '#241c26', '#241c26'] }, plaid: { p: 80, l: 3, suit: [6, '#c8322e', '#2a1c2e', '#ffd84a'] },
+      hero: { p: 100, l: 4, suit: [3, '#2f5fd0', '#ffd21f', '#ffd21f'] }, rainbow: { p: 130, l: 6, suit: [7, '#ffffff', '#ffffff', '#ffffff'] }, galaxy: { p: 180, l: 8, suit: [8, '#1c1450', '#7a3fd0', '#ff8fd8'] },
+      xsweater: { p: 75, s: 'xmas', suit: [2, '#c81e2c', '#ffffff', '#1f8a4a'] }, xgreen: { p: 75, s: 'xmas', suit: [2, '#17784a', '#ffffff', '#e0323e'] }, xsnow: { p: 85, l: 2, s: 'xmas', suit: [2, '#3a7fd0', '#ffffff', '#bfe6ff'] }, candy: { p: 95, l: 3, s: 'xmas', suit: [5, '#ffffff', '#e0222e', '#e0222e'] }, santasuit: { p: 140, l: 5, s: 'xmas', suit: [3, '#d01c28', '#ffffff', '#ffffff'] },
+    },
+    paws: {
+      rain: { p: 45, build: function (g) { boot(g, 0xffc21f, 0xff8a3c); } }, sneakers: { p: 60, l: 2, build: function (g) { shoe(g, 0xff4f6e, 0xffffff); } }, blue: { p: 65, l: 3, build: function (g) { shoe(g, 0x3d8df0, 0xffe04a); } }, gold: { p: 160, l: 7, build: function (g) { const o = metal(0xffbe26); b(g, o, 0.115, 0.075, 0.135, 0, 0.065, 0.02); a(g, cyl(0.09, 0.1, 0.13), o, 0, 0.13, -0.02); star(g, 0.07, 0, 0.09, 0.15, 0xffffff).scale.setScalar(0.4); } },
+      socks: { p: 40, s: 'xmas', build: function (g) { b(g, m(0xe0222e, 0.95), 0.108, 0.075, 0.128, 0, 0.066, 0.02); for (let i = 0; i < 4; i++) a(g, tor(0.074, 0.024), m(i % 2 ? 0xe0222e : 0xffffff, 0.95), 0, 0.12 + i * 0.03, -0.02, Math.PI / 2); } },
+      santaboots: { p: 70, l: 2, s: 'xmas', build: function (g) { boot(g, 0x1c161e, 0x1c161e); fluff(g, 0.082, 0.036, 0.2, 0xffffff, 10); } }, elfshoes: { p: 85, l: 3, s: 'xmas', build: function (g) { const c = m(0x2fae55, 0.7); b(g, c, 0.105, 0.072, 0.13, 0, 0.066, 0.02); a(g, cyl(0.078, 0.09, 0.1), c, 0, 0.13, -0.02); tube(g, [[0, 0.06, 0.12], [0, 0.08, 0.2], [0, 0.15, 0.22], [0, 0.17, 0.17]], 0.027, c); bell(g, 0, 0.17, 0.165, 0.6); fluff(g, 0.078, 0.028, 0.18, 0xe0222e, 9); } },
+    },
+    /* fx is read by game.js */
+    aura: { bubbles: { p: 70, l: 2, fx: 'bubble', icon: 'bubbles' }, hearts: { p: 90, l: 3, fx: 'heart', icon: 'heart' }, notes: { p: 90, l: 3, fx: 'note', icon: 'note' }, stars: { p: 110, l: 4, fx: 'star', icon: 'star' }, butterflies: { p: 130, l: 5, fx: 'fly', icon: 'butterfly' }, leaves: { p: 110, l: 5, fx: 'leaf', icon: 'leaf' }, fire: { p: 200, l: 7, fx: 'fire', icon: 'fire' }, gold: { p: 300, l: 9, fx: 'coin', icon: 'coin' }, snow: { p: 100, l: 3, s: 'xmas', fx: 'snow', icon: 'snowflake' }, north: { p: -1, s: 'xmas', fx: 'north', icon: 'northstar' } },
   };
-  function lenses(g, make, barColor) {
-    [-1, 1].forEach(function (s) { const l = make(); l.position.x = s * 0.19; l.rotation.y = s * 0.28; l.position.z += -0.02; g.add(l); });
-    g.add(mesh(new T.BoxGeometry(0.14, 0.025, 0.025), mat(barColor, 0.3), 0, 0.03, 0.02));
-    [-1, 1].forEach(function (s) { const arm = mesh(new T.BoxGeometry(0.02, 0.02, 0.36), mat(barColor, 0.3), s * 0.33, 0.03, -0.2); arm.rotation.y = s * -0.25; g.add(arm); });
-  }
-  function collar(g, color, tube) { g.add(mesh(new T.TorusGeometry(0.3, tube, 10, 28), mat(color, 0.6))); }
-  function tag(g) {
-    const t = mesh(new T.CylinderGeometry(0.055, 0.055, 0.02, 16), new T.MeshStandardMaterial({ color: 0xffc22e, roughness: 0.3, metalness: 0.7 }), 0, -0.37, 0.03);
-    t.rotation.x = Math.PI / 2; g.add(t);
-  }
-
-  window.ACCESSORIES = ACCESSORIES;
+  function boot(g, c, s) { const o = m(c, 0.2, { clearcoat: 1 }); b(g, o, 0.112, 0.078, 0.135, 0, 0.07, 0.02); a(g, cyl(0.084, 0.094, 0.15), o, 0, 0.145, -0.02); a(g, box(0.21, 0.045, 0.27, 0.02), m(s, 0.5), 0, 0.02, 0.02); a(g, tor(0.085, 0.014), m(s, 0.4), 0, 0.215, -0.02, Math.PI / 2); }
+  function shoe(g, c, s) { b(g, m(c, 0.4), 0.11, 0.072, 0.13, 0, 0.076, 0.015); b(g, m(0xffffff, 0.4), 0.085, 0.05, 0.05, 0, 0.055, 0.11); a(g, box(0.215, 0.05, 0.28, 0.022), m(0xffffff, 0.45), 0, 0.022, 0.018); a(g, tor(0.074, 0.018), m(s, 0.6), 0, 0.142, -0.02, Math.PI / 2); [0, 1].forEach(function (i) { tube(g, [[-0.06, 0.12 - i * 0.02, 0.06 + i * 0.035], [0, 0.146 - i * 0.022, 0.068 + i * 0.035], [0.06, 0.12 - i * 0.02, 0.06 + i * 0.035]], 0.009, m(s, 0.5)); }); }
+  const NAMES = { bow: 'Lazo|Bow', party: 'Fiesta|Party hat', cap: 'Gorra|Cap', flower: 'Flor|Flower', chef: 'Chef|Chef', propeller: 'Hélice|Propeller', bunnyears: 'Conejito|Bunny', tophat: 'Mago|Top hat', flowercrown: 'Corona de flores|Flower crown', headphones: 'Audífonos|Headphones', pirate: 'Pirata|Pirate', viking: 'Vikingo|Viking', wizard: 'Hechicero|Wizard', unicorn: 'Unicornio|Unicorn', halo: 'Aureola|Halo', crown: 'Corona|Crown', astro: 'Astronauta|Astronaut', santa: 'Santa|Santa', giftbow: 'Moño|Gift bow', earmuffs: 'Orejeras|Earmuffs', elf: 'Duende|Elf', antlers: 'Reno|Reindeer', snowman: 'Muñeco de nieve|Snowman', xtree: 'Arbolito|Christmas tree',
+    sun: 'Lentes de sol|Sunglasses', round: 'Redondos|Round', heart: 'Corazones|Hearts', star: 'Estrellas|Stars', diver: 'Buzo|Diver', visor: 'Arcoíris|Rainbow', pixel: 'Píxel|Pixel', canes: 'Bastoncitos|Candy canes', ski: 'Nieve|Ski goggles', red: 'Collar rojo|Red collar', blue: 'Azul|Blue', bandana: 'Bandana|Bandana', bowtie: 'Corbatín|Bow tie', scarf: 'Bufanda|Scarf', lei: 'Hawaiano|Lei', pearls: 'Perlas|Pearls', pendant: 'Estrella|Star', medal: 'Medalla|Medal', jingle: 'Cascabeles|Jingle bells', xscarf: 'Bufanda navideña|Holiday scarf', wreath: 'Guirnalda|Wreath', lights: 'Lucecitas|Lights',
+    cape: 'Capa|Cape', backpack: 'Morral|Backpack', bee: 'Abejita|Bee', wings: 'Alas|Wings', turtle: 'Tortuga|Turtle', fairy: 'Hada|Fairy', balloons: 'Globos|Balloons', jetpack: 'Cohete|Jetpack', dragon: 'Dragón|Dragon', sleighgift: 'Regalos|Presents', sack: 'Saco de Santa|Santa sack', sailor: 'Marinero|Sailor', dots: 'Lunares|Dots', soccer: 'Futbolista|Soccer', plaid: 'Cuadros|Plaid', hero: 'Superhéroe|Hero', rainbow: 'Arcoíris|Rainbow', galaxy: 'Galaxia|Galaxy', xsweater: 'Suéter rojo|Red sweater', xgreen: 'Suéter verde|Green sweater', xsnow: 'Suéter de nieve|Snow sweater', candy: 'Caramelo|Candy', santasuit: 'Traje de Santa|Santa suit',
+    rain: 'Botas de lluvia|Rain boots', sneakers: 'Tenis|Sneakers', gold: 'Oro|Gold', socks: 'Medias|Socks', santaboots: 'Botas de Santa|Santa boots', elfshoes: 'Duende|Elf shoes', bubbles: 'Burbujas|Bubbles', hearts: 'Corazones|Hearts', notes: 'Música|Music', stars: 'Estrellas|Stars', butterflies: 'Mariposas|Butterflies', leaves: 'Hojas|Leaves', fire: 'Fuego|Fire', snow: 'Nieve|Snow', north: 'Estrella Polar|North Star' };
+  for (const s in A) for (const id in A[s]) { const q = A[s][id], n = (NAMES[id] || id + '|' + id).split('|'); q.es = n[0]; q.en = n[1]; q.l = q.l || 1; q.id = id; q.slot = s; if (!q.build) q.build = function () {}; }
+  window.ACCESSORIES = A; window.ACC_SLOTS = Object.keys(A);
 })();
