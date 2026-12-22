@@ -12,7 +12,9 @@ A 3D puppy game for iPad and phones. Plain scripts, no build step: serve this fo
 | `dog.js`, `dogmesh.js` | The dog: skeleton, fur, faces, actions, reactions |
 | `fx.js` | Water, foam, bubbles, steam, crumbs, puddles, drops on the glass |
 | `sets.js`, `worlds.js`, `light/` | The 3D rooms and their baked light |
-| `accessories.js`, `icons.js`, `food.js`, `avatar.js` | Models for clothes, icons, food and characters |
+| `flora.js` | Living grass and leaves: grown from the simple blades of each set, moved by wind, parted by the dog |
+| `accessories.js`, `icons.js`, `food.js` | Models for clothes, icons and food |
+| `avatar.js` | The player: sculpted face, hair and body, twelve costumes, outfit colour and hood |
 | `ui.js`, `uisheet.js`, `art/ui.webp` | Interface helpers and the baked picture sheet |
 | `sounds.js`, `snd/` | Sound engine, effects, music and narration (es, en) |
 
