@@ -171,12 +171,25 @@
       },
       /* nearest thing under a ray that answers to a tap */
       tap: function (ray) { if (!now) return null; let best = null, bd = 1e9; const s = new T.Sphere(), p = new T.Vector3(); now.taps.forEach(function (q) { s.center.set(q.x, q.y, q.z); s.radius = q.r; if (ray.intersectSphere(s, p)) { const d = p.distanceTo(ray.origin); if (d < bd) { bd = d; best = q; } } }); return best; },
-      /* a walk from a to b that goes around the furniture */
+      /* a walk from a to b that goes around the furniture and never leaves the place. A straight line when it is free, else the shortest way on a grid with its corners cut */
       route: function (ax, az, bx, bz, pad) {
-        if (!now) return [[bx, bz]]; const B = now.def.bounds, bl = now.blocks.concat(now.extra || []); bx = Math.max(B[0], Math.min(B[1], bx)); bz = Math.max(B[2], Math.min(B[3], bz));
+        if (!now) return [[bx, bz]]; const B = now.def.bounds, bl = now.blocks.concat(now.extra || []), S = 0.2, nx = Math.floor((B[1] - B[0]) / S) + 1, nz = Math.floor((B[3] - B[2]) / S) + 1;
+        const room = function (x, z) { let m = 9; for (let i = 0; i < bl.length; i++) m = Math.min(m, Math.hypot(x - bl[i][0], z - bl[i][1]) - bl[i][2]); return m; }, inn = function (x, z) { return x >= B[0] && x <= B[1] && z >= B[2] && z <= B[3]; };
+        const X = function (n) { return B[0] + n % nx * S; }, Z = function (n) { return B[2] + (n / nx | 0) * S; }, near = function (x, z) { let b = -1, bd = 1e9; for (let n = 0; n < nx * nz; n++) if (ok[n]) { const d = Math.hypot(X(n) - x, Z(n) - z); if (d < bd) { bd = d; b = n; } } return b; };
+        /* a dog that already stands close to something may walk away from it, not deeper into it */
+        const free = function (x0, z0, x1, z1) { const dx = x1 - x0, dz = z1 - z0, L = dx * dx + dz * dz || 1; for (let i = 0; i < bl.length; i++) { const c = bl[i], t = Math.max(0, Math.min(1, ((c[0] - x0) * dx + (c[1] - z0) * dz) / L)); if (Math.hypot(x0 + dx * t - c[0], z0 + dz * t - c[1]) < Math.min(c[2] + pad * 0.85, Math.hypot(x0 - c[0], z0 - c[1])) - 0.02) return false; } return true; };
+        bx = Math.max(B[0], Math.min(B[1], bx)); bz = Math.max(B[2], Math.min(B[3], bz));
         for (let i = 0; i < 3; i++) bl.forEach(function (c) { const dx = bx - c[0], dz = bz - c[1], r = c[2] + pad, l = Math.hypot(dx, dz) || 1; if (l < r) { bx = c[0] + (l < 0.01 ? 0 : dx / l) * r; bz = c[1] + (l < 0.01 ? 1 : dz / l) * r; } });
-        const go = function (x0, z0, x1, z1, n) { if (n > 3) return [[x1, z1]]; let hit = null, ht = 2; const dx = x1 - x0, dz = z1 - z0, L = dx * dx + dz * dz; if (L < 0.01) return [[x1, z1]]; bl.forEach(function (c) { const t = ((c[0] - x0) * dx + (c[1] - z0) * dz) / L; if (t <= 0.02 || t >= 0.98) return; const px = x0 + dx * t - c[0], pz = z0 + dz * t - c[1], d = Math.hypot(px, pz); if (d < c[2] + pad * 0.85 && t < ht) { ht = t; hit = [c, px, pz, d]; } }); if (!hit) return [[x1, z1]]; const c = hit[0], r = c[2] + pad * 1.15, s = hit[3] < 0.02 ? [-dz / Math.sqrt(L), dx / Math.sqrt(L)] : [hit[1] / hit[3], hit[2] / hit[3]], inn = function (x, z) { return x >= B[0] && x <= B[1] && z >= B[2] && z <= B[3]; }, k = inn(c[0] + s[0] * r, c[1] + s[1] * r) || !inn(c[0] - s[0] * r, c[1] - s[1] * r) ? r : -r, /* round the side that is inside the place */ wx = c[0] + s[0] * k, wz = c[1] + s[1] * k; return go(x0, z0, wx, wz, n + 2).concat(go(wx, wz, x1, z1, n + 1)); };
-        return go(ax, az, bx, bz, 0);
+        const good = inn(bx, bz) && room(bx, bz) >= pad * 0.85; if (good && free(ax, az, bx, bz)) return [[bx, bz]];
+        const ok = new Uint8Array(nx * nz); for (let n = 0; n < ok.length; n++) ok[n] = room(X(n), Z(n)) >= pad * 0.9 ? 1 : 0;
+        const goal = near(bx, bz), from = near(ax, az); if (goal < 0) return [[ax, az]]; if (!good) { bx = X(goal); bz = Z(goal); }
+        const cost = new Float32Array(ok.length).fill(1e9), prev = new Int32Array(ok.length).fill(-1), open = [from], h = function (n) { return Math.hypot(X(n) - bx, Z(n) - bz); }; let best = from; cost[from] = 0;
+        while (open.length) {
+          let k = 0; for (let i = 1; i < open.length; i++) if (cost[open[i]] + h(open[i]) < cost[open[k]] + h(open[k])) k = i; const n = open[k]; open[k] = open[open.length - 1]; open.pop(); if (h(n) < h(best)) best = n; if (n === goal) break; const i = n % nx, j = n / nx | 0;
+          for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const m = (j + b) * nx + i + a; if ((!a && !b) || i + a < 0 || i + a >= nx || j + b < 0 || j + b >= nz || !ok[m]) continue; const c = cost[n] + (a && b ? 1.414 : 1) * S; if (c < cost[m] - 1e-4) { if (cost[m] > 1e8 || open.indexOf(m) < 0) open.push(m); cost[m] = c; prev[m] = n; } }
+        }
+        const pts = []; for (let n = best; n >= 0; n = prev[n]) pts.unshift([X(n), Z(n)]); pts.unshift([ax, az]); if (best === goal) pts.push([bx, bz]);
+        const out = []; for (let i = 0; i < pts.length - 1;) { let j = pts.length - 1; while (j > i + 1 && !free(pts[i][0], pts[i][1], pts[j][0], pts[j][1])) j--; out.push(pts[j]); i = j; } return out;
       },
     };
     return API;

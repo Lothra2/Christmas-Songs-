@@ -35,7 +35,7 @@
   };
 
   window.Companion = function (G) {
-    const X = {}, sfx = G.sfx; let P = null, key = '', room = '', job = false, idle = 4, touchN = 0, petN = 0, hug = 0; const sp = new T.Sphere(), hit = V(), tmp = V();
+    const X = {}, sfx = G.sfx; let P = null, key = '', room = '', job = false, idle = 4, touchN = 0, petN = 0, hug = 0, front = 0; const sp = new T.Sphere(), hit = V(), tmp = V();
     X.on = function () { return !!(P && P.shown()); }; X.pos = function () { return P.g.position; }; X.person = function () { return P; }; X.busy = function () { return job || (P && P.walking()); };
     const watch = function () { const d = G.dog(), w = G.treat && G.treat.gaze() || G.wild && G.wild.gaze(); return w || (d && d.root.visible ? d.point('head', tmp) : null); };
     X.build = function () {
@@ -44,6 +44,11 @@
     };
     const spot = function (r) { return (G.tall() ? TALL : SPOT)[r]; };
     X.home = function () { return spot(room); };
+    /* seen from the camera, would somebody who stands at x, z hide the dog? */
+    const hides = function (x, z, q) { const C = G.camera.position, a = C.z - z, b = C.z - q.z; return b - a > 0.12 && a > 0.3 && Math.abs((x - C.x) * b / a + C.x - q.x) < 0.78; };
+    /* next to the dog and a little behind, on the side where there is picture left */
+    const beside = function (q) { const p = P.g.position, m = G.camera.position.x, lim = G.tall() ? 1.02 : 2.2; let s = p.x < q.x ? -1 : 1; if (Math.abs(q.x + s * 1.12 - m) > lim + 0.12) s = -s; return [q.x + s * 1.12, q.z - 0.32]; };
+    const rest = function (q) { const h = spot(room); return !h || hides(h[0], h[1], q) || Math.hypot(h[0] - q.x, h[1] - q.z) < 1 ? beside(q) : h; };
     /* two bodies, never one inside the other: the head, the snout and the trunk of the dog against the head and the trunk of the character.
        Whoever is too close steps back, the character first and the dog when there is no room left on the screen */
     const A = V(), B = V(), push = [0, 0]; let blocked = 0;
@@ -79,7 +84,7 @@
         G.after(0.3, function () {
           const len = P.play(kind), n = front ? 1 : 6; hug = front ? 0 : len; if (front) G.after(0.55, function () { sfx.ok(); G.burst3(G.TEX.star, P.hand(1), 9, { size: 0.24, spread: 0.3 }); });
           for (let i = 0; i < n; i++) G.after(0.4 + i * 0.42, function () { G.burst3(G.TEX.heart, d.point('head'), front ? 4 : 2, { size: 0.26 }); sfx.heart(); });
-          G.after(len - 0.25, function () { if (front) d.setHold('idle'); G.add('love', 6); G.add('fun', 2); sfx.happy(G.pitch()); d.play('happy', 0.84, function () { d.face(0.45); }); G.busy(false); if (W) W.extra = was || []; G.cur().n.pets++; G.gainXp(2); if (++petN % 3 === 0) G.did('pet'); const h = spot(room); G.after(0.3, function () { if (!h) { job = false; return; } P.stay = null; P.go(room === 'living' ? q.x + s * 1.15 : h[0], room === 'living' ? q.z - 0.3 : h[1], 1.4, function () { job = false; }); if (cb) cb(); }); });
+          G.after(len - 0.25, function () { if (front) d.setHold('idle'); G.add('love', 6); G.add('fun', 2); sfx.happy(G.pitch()); d.play('happy', 0.84, function () { d.face(0.45); }); G.busy(false); if (W) W.extra = was || []; G.cur().n.pets++; G.gainXp(2); if (++petN % 3 === 0) G.did('pet'); G.after(0.3, function () { if (!spot(room)) { job = false; return; } const h = room === 'living' ? [q.x + s * 1.15, q.z - 0.3] : rest(q); P.stay = null; P.go(h[0], h[1], 1.4, function () { job = false; }); if (cb) cb(); }); });
         });
       }); if (W) W.extra = was || []; return true;
     };
@@ -91,7 +96,9 @@
       if (!d || job || P.walking()) return;
       /* keeps the dog company: a stroll when it goes far away */
       if (room === 'living' || room === 'park' && G.state().toy === 'walk') { const p = P.g.position, q = d.root.position, far = Math.hypot(p.x - q.x, p.z - q.z), h = spot(room); if (far > 2.35 || far < 0.5) { const s = p.x < q.x ? -1 : 1, tx = room === 'park' ? q.x + s * 0.95 : far < 0.62 ? h[0] : Math.max(h[0] - 0.6, Math.min(-h[0] + 0.2, q.x + s * 1.1)); P.stay = null; P.go(tx, q.z - 0.35, far > 3.4 ? 2.6 : 1.5); return; } }
-      { const h = spot(room), p = P.g.position, q = d.root.position; if (h && room !== 'living' && !(room === 'park' && G.state().toy === 'walk') && !near && !d.move && !P.D.acting() && Math.hypot(p.x - h[0], p.z - h[1]) > 0.3 && Math.hypot(q.x - h[0], q.z - h[1]) > 1.5) { P.stay = null; P.go(h[0], h[1], 1.3); return; } }
+      { const h = spot(room), p = P.g.position, q = d.root.position; if (h && room !== 'living' && !(room === 'park' && G.state().toy === 'walk') && !near && !d.move && !P.D.acting() && Math.hypot(p.x - h[0], p.z - h[1]) > 0.3 && Math.hypot(q.x - h[0], q.z - h[1]) > 1.5 && !hides(h[0], h[1], q)) { P.stay = null; P.go(h[0], h[1], 1.3); return; }
+        /* never between the camera and the dog */
+        front = h && !d.move && hides(p.x, p.z, q) ? front + dt : 0; if (front > 0.7 && !P.D.acting()) { front = 0; const b = beside(q); P.stay = null; P.go(b[0], b[1], 1.5); return; } }
       if (free && (idle -= dt) < 0) { idle = 11 + Math.random() * 9; if (G.cur().sick) { P.play(pick(['worry', 'worry', 'look'])); return; } const r = Math.random(); if (r < 0.4 && /living|park|kitchen/.test(room) && X.pet(pick(['pet', 'pet', 'hug', 'five']))) return; P.play(pick(['wave', 'clap', 'look', 'laugh', 'dance'])); }
     };
     return X;
