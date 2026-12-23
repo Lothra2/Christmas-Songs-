@@ -59,8 +59,19 @@
     }
     return root;
   }
+  /* gives back to the device what a finished model used: shapes, finishes and bones. It waits a moment, until the model that takes its place is on
+     the screen and keeps the shaders alive. What is marked `kept` belongs to a collection and stays */
+  let bin = new Set(), due = 0;
+  function sweep() { const L = bin; bin = new Set(); due = 0; L.forEach(function (x) { if (!x.kept) x.dispose(); }); }
+  function toss(x) { if (!x || x.kept) return; bin.add(x); if (!due) due = setTimeout(sweep, 900); }
+  function free(root) {
+    if (root) root.traverse(function (o) {
+      if (o.geometry && !o.isSprite) toss(o.geometry); if (o.isInstancedMesh) toss(o); if (o.skeleton) toss(o.skeleton.boneTexture);
+      if (o.material) [].concat(o.material).forEach(function (m) { if (m.map && m.map.own) toss(m.map); toss(m); });
+    }); return root;
+  }
   window.Fast = {
-    weld: weld,
+    weld: weld, free: free, toss: toss,
 
     /* geo: a fresh geometry with the same points, its light list first. Use it with cheapShadow */
     split: function (geo, cell, low) { const g = new THREE.BufferGeometry(), full = geo.index.array; low = low || rough(geo, cell); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.boundingSphere = geo.boundingSphere; g.boundingBox = geo.boundingBox; g.setIndex(twoLists(low, full, geo.attributes.position.count)); g.userData.low = low.length; g.userData.full = full.length; return g; },

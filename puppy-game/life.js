@@ -99,7 +99,7 @@
 
     /* ---------- the character maker ---------- */
     const A = window.Avatar, F = { avatar: 0, face: null }; let mesh = null, edit = null, done = null, avTab = 'suit', spin = 0, pop = 0;
-    X.hideAvatar = function () { if (mesh) { G.scene.remove(mesh); mesh.traverse(function (o) { if (o.isMesh) o.material.dispose(); }); mesh = null; } };
+    X.hideAvatar = function () { if (mesh) { G.scene.remove(window.Fast.free(mesh)); mesh = null; } };
     X.spinAvatar = function () { sfx.giggle ? sfx.giggle() : sfx.boing(); act(); };
     const act = function () { if (!mesh) return; const d = mesh.children[0].userData, k = A.SIG[F.avatar]; d.sig(); const f = { roar: 'growl', hop: 'boing', frog: 'boing', paw: 'yip', flutter: 'sparkle', float: 'whoosh', twirl: 'whoosh', prance: 'sparkle', bloom: 'magic', wiggle: 'pop' }[k]; if (f && sfx[f]) sfx[f](); };
     function build() { X.hideAvatar(); const m = A.build(F.avatar, F.face), k = 0.62, g = new T.Group(); m.scale.setScalar(k); m.position.y = 2.545 * k; g.add(m); mesh = g; G.scene.add(g); pop = 0; }

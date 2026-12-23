@@ -33,7 +33,7 @@
     /* ---------- the doctor's room ---------- */
     const place = function () { return G.tall() ? [1.12, -0.95] : [1.85, -0.5]; };
     X.doctor = function () { return doc; };
-    X.leave = function () { if (doc) { doc.show(false); doc.D.loop = null; } if (poop) { G.scene.remove(poop); poop = null; } if (bag) { G.scene.remove(bag); bag = null; } poopT = -1; };
+    X.leave = function () { if (doc) { doc.show(false); doc.D.loop = null; } if (poop) { G.scene.remove(window.Fast.free(poop)); poop = null; } if (bag) { G.scene.remove(window.Fast.free(bag)); bag = null; } poopT = -1; };
     X.enter = function () {
       if (!doc) { doc = window.Person(G, window.Avatar.build('doctor', undefined, { lite: 1.2 }), 0.5); doc.watch = function () { return G.dog().point('head', tmp); }; }
       const q = place(), g = G.dog(); doc.stay = null; doc.at(q[0], q[1], 0); doc.show(true); g.root.position.set(0, 0.42, 0); g.floorY = 0.42; g.setHold('sit'); g.face(0.2); g.autoIdle = false; G.after(0.8, function () { if (doc.shown() && !doc.D.acting()) doc.play('wave'); });

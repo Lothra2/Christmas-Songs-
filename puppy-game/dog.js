@@ -3,11 +3,12 @@
 (function () {
   'use strict';
   const T = THREE, TAU = Math.PI * 2, V3 = T.Vector3, Q4 = T.Quaternion;
-  const SPH = new T.SphereGeometry(1, 28, 20);
+  const SPH = new T.SphereGeometry(1, 28, 20), FLAT = new T.PlaneGeometry(1, 1); SPH.kept = FLAT.kept = true;
   const cache = new Map();
   function sculpt(look, cs) {
-    const key = JSON.stringify(look) + cs; let r = cache.get(key);
-    if (!r) { r = sculptDog(look, cs); cache.set(key, r); if (cache.size > 10) cache.delete(cache.keys().next().value); }
+    /* the last ten shapes stay ready. The oldest one gives its place, and its memory, to the next */
+    const key = JSON.stringify(look) + cs; let r = cache.get(key); if (r) cache.delete(key); else { r = sculptDog(look, cs); r.geo.kept = true; } cache.set(key, r);
+    if (cache.size > 10) { const k = cache.keys().next().value, old = cache.get(k); cache.delete(k); [old.geo, old.skin, old.locks].forEach(function (g) { if (g) { g.kept = false; window.Fast.toss(g); } }); }
     return r;
   }
   function lin(c) { return new T.Color(c).convertSRGBToLinear(); }
@@ -70,15 +71,15 @@
     if (typeof look === 'string') look = lookOf(look);
     this.root = new T.Group(); this.rig = new T.Group(); this.root.add(this.rig);
     this.U = { uTime: { value: 0 }, uMess: { value: 0 }, uWet: { value: 0 }, uDirt: { value: 0 }, uCurl: { value: 0 }, uGlow: { value: 0 }, uGold: { value: opts.gold ? 1 : 0 }, uGlowC: { value: new T.Color(0xffffff) }, uWind: { value: new V3() }, uTouch: { value: new T.Vector4(0, 0, 0, 0) }, uStroke: { value: new V3() }, uShine: { value: 0 }, uUnder: { value: 0 }, uA2C: FURMODE, uSuit: { value: new T.Vector4(0, 0, 0, 1) }, uS1: { value: new T.Color() }, uS2: { value: new T.Color() }, uS3: { value: new T.Color() } };
-    this.S = Object.assign({}, POSE0); this.P = Object.assign({}, POSE0); this.D = { hop: 0, spin: 0, roll: 0, flip: 0 };
+    this.S = Object.assign({}, POSE0); this.P = Object.assign({}, POSE0); this.D = { hop: 0, spin: 0, roll: 0, flip: 0 }; this.Z = { hop: 0, v: 0, spin: 0, roll: 0, flip: 0, side: 0 }; this.v = 0; this.dy = 0; this.watchY = 0; this.watchP = 0; this.rub = 0;
     this.t = Math.random() * 5; this.action = 'idle'; this.actionStart = 0; this.actionDur = 0; this.onDone = null; this.hold = 'idle';
     this.yaw = 0.45; this.targetYaw = 0.45; this.move = null; this.gait = 0; this.gaitSpeed = 0; this.wagPhase = 0; this.lookX = 0; this.lookY = 0; this.mood = 0.8; this.petting = 0; this.blink = 2; this.growth = 1; this.headScale = 1; this.idleNext = 4; this.glow = 0;
-    this.earV = [0, 0, 0, 0]; this.earA = [0, 0, 0, 0]; this.prevHead = new V3(); this.prevVel = new V3(); this.wetT = 0; this.acc = {}; this.R = {}; this.RA = { squint: 0, shiver: 0, lick: 0, snap: 0, kick: 0, ears: 0, lean: 0, nod: 0, joy: 0 }; this.touchHold = 0;
+    this.earV = [0, 0, 0, 0]; this.earA = [0, 0, 0, 0]; this.prevHead = new V3(); this.prevVel = new V3(); this.wetT = 0; this.acc = {}; this.R = {}; this.RA = { squint: 0, shiver: 0, lick: 0, snap: 0, kick: 0, ears: 0, lean: 0, nod: 0, joy: 0, brake: 0 }; this.touchHold = 0;
     this.root.rotation.y = this.yaw; this.setLook(look);
   }
   Dog.prototype.setLook = function (look) {
     look = lookOf(look.breed, look); this.look = look; /* the breed fills in whatever an older look does not know about */ const cs = this.opts.cell || 0.0235, r = this.sculpt = sculpt(look, cs), A = this.A = r.A, self = this, b = this.b = {}, mats = this.mats = [];
-    while (this.rig.children.length) this.rig.remove(this.rig.children[0]);
+    window.Fast.free(this.rig); while (this.rig.children.length) this.rig.remove(this.rig.children[0]);
     this.rig.scale.setScalar(1); this.rig.position.set(0, 0, 0); this.rig.rotation.set(0, 0, 0); this.soles = this.earPts = null; this.tilt = 0; /* the skin is bound here: a dog caught in mid hop would keep its coat away from its eyes for good */ this.U.uCurl.value = look.curl;
     r.names.forEach(function (n) { const d = A.bones[n], o = new T.Bone(); o.name = n; const p = d[0] ? A.bones[d[0]][1] : [0, 0, 0]; o.position.set(d[1][0] - p[0], d[1][1] - p[1], d[1][2] - p[2]); o.rest = o.position.clone(); o.abs = new V3().fromArray(d[1]); o.rm = new T.Matrix4(); if (d[0]) b[d[0]].add(o); else self.rig.add(o); b[n] = o; });
     const px = this.root.position.clone(), ry = this.root.rotation.y, par = this.root.parent; if (par) par.remove(this.root); this.root.position.set(0, 0, 0); this.root.rotation.y = 0; this.root.updateMatrixWorld(true);
@@ -86,16 +87,16 @@
     const shells = this.opts.gold ? 0 : Math.min(look.fur >= 0.2 ? 8 : 11, this.opts.shells === undefined ? 14 : this.opts.shells); /* long coats get their looks from the locks */
     for (let i = 0; i <= shells; i++) {
       const m = furMaterial(i / Math.max(1, shells), this.U); if (this.opts.gold) { m.metalness = 0.85; m.roughness = 0.28; m.envMapIntensity = 1.4; }
-      const s = new T.SkinnedMesh(i ? r.geo : r.skin || (r.skin = window.Fast.split(r.geo, 0.07)), m); if (!i) window.Fast.cheapShadow(s); s.frustumCulled = false; s.castShadow = i === 0; s.receiveShadow = i > 0 || !!this.opts.gold; s.renderOrder = i ? -i - 2 : -1; /* the tips first and the skin last: what the tips cover is never painted */ s.bind(skel, new T.Matrix4()); this.rig.add(s); mats.push(m); this.shellMeshes.push(s);
+      const s = new T.SkinnedMesh(i ? r.geo : r.skin || (r.skin = window.Fast.split(r.geo, 0.07)), m); if (!i) { r.skin.kept = r.geo.kept; window.Fast.cheapShadow(s); } s.frustumCulled = false; s.castShadow = i === 0; s.receiveShadow = i > 0 || !!this.opts.gold; s.renderOrder = i ? -i - 2 : -1; /* the tips first and the skin last: what the tips cover is never painted */ s.bind(skel, new T.Matrix4()); this.rig.add(s); mats.push(m); this.shellMeshes.push(s);
     }
-    this.locks = null; this.U.uUnder.value = shells && look.fur >= 0.2 ? 1 : 0; if (this.U.uUnder.value) { const lg = r.locks || (r.locks = sculptLocks(r.geo, look, Math.round(5600 + look.fur * 3400))), lm = furMaterial(0.5, this.U, true), ls = new T.SkinnedMesh(lg, lm); ls.frustumCulled = false; ls.receiveShadow = true; ls.renderOrder = -shells - 3; ls.bind(skel, new T.Matrix4()); this.rig.add(ls); mats.push(lm); this.locks = ls; }
+    this.locks = null; this.U.uUnder.value = shells && look.fur >= 0.2 ? 1 : 0; if (this.U.uUnder.value) { const lg = r.locks || (r.locks = sculptLocks(r.geo, look, Math.round(5600 + look.fur * 3400))); lg.kept = r.geo.kept; const lm = furMaterial(0.5, this.U, true), ls = new T.SkinnedMesh(lg, lm); ls.frustumCulled = false; ls.receiveShadow = true; ls.renderOrder = -shells - 3; ls.bind(skel, new T.Matrix4()); this.rig.add(ls); mats.push(lm); this.locks = ls; }
     if (par) par.add(this.root); this.root.position.copy(px); this.root.rotation.y = ry;
     this.buildFace(r.geo); this.buildExtras(); this.buildContact(); this.setGrowth(this.growth, this.headScale);
     for (const s in this.acc) this.setAccessory(s, this.acc[s]);
     this.setQuality(this.quality || 1);
   };
   Dog.prototype.setQuality = function (q) { this.quality = q; this.shellMeshes.forEach(function (s, i) { s.visible = q === 1 || i === 0 || i % q === 0; }); };
-  Dog.prototype.dispose = function () { if (window.Flora && this.slot >= 0) window.Flora.press(this.slot, 0, 0, 0.4, 0); if (this.root.parent) this.root.parent.remove(this.root); this.mats.forEach(function (m) { m.dispose(); }); if (this.skel.boneTexture) this.skel.boneTexture.dispose(); };
+  Dog.prototype.dispose = function () { if (window.Flora && this.slot >= 0) window.Flora.press(this.slot, 0, 0, 0.4, 0); if (this.root.parent) this.root.parent.remove(this.root); window.Fast.free(this.root); };
 
   const jowl = function (k) { return k.jowl || 0; };
   Dog.prototype.geoColor = function (geo, p) { const q = geo.attributes.position.array, c = geo.attributes.color.array; let best = 0, bd = 9; for (let i = 0; i < q.length; i += 3) { const e = (Math.abs(q[i]) - p[0]) * (Math.abs(q[i]) - p[0]) + (q[i + 1] - p[1]) * (q[i + 1] - p[1]) + (q[i + 2] - p[2]) * (q[i + 2] - p[2]); if (e < bd) { bd = e; best = i; } } return new T.Color(c[best], c[best + 1], c[best + 2]); };
@@ -152,7 +153,7 @@
     }
   };
   /* the floor is solid: the lowest point of the coat decides how high the body lies. While it rolls it leans until the head and the rump both touch */
-  const SOLID = /lie|sleep|sniff|paw|howl|peek|roll|playdead|leap|faint|beg|hit|flip|stumble|dizzy|sneeze|spit/;
+  const SOLID = /lie|sleep|sniff|paw|howl|peek|roll|playdead|leap|faint|beg|hit|flip|stumble|dizzy|sneeze|spit|belly|dig|pounce|pick/;
   Dog.prototype.ground = function (g, dt) {
     const L = this.low || (this.low = [9, 0, 9, 0]), self = this; if (!this.soles) { this.soles = this.points.filter(function (o) { return !o.ear && o.b.name.slice(0, 4) !== 'tail'; }); const hd = /head|jaw|neck/; this.soles.forEach(function (o) { o.fore = hd.test(o.b.name); }); }
     const scan = function () {
@@ -162,21 +163,26 @@
     const w = this.S.fold; let tl = this.tilt || 0; this.rig.rotation.x = tl; scan(); if (w > 0.02 || abs(tl) > 0.001) { const q = max(0.25, L[1] - L[3]), a = max(-0.5, min(0.5, tl + Math.atan((L[0] - L[2]) / q))) * w; tl += (a - tl) * (dt < 0.001 ? 1 : 1 - Math.exp(-dt * 12)); this.tilt = tl; this.rig.rotation.x = tl; scan(); } else this.tilt = 0;
     const lo = min(L[0], L[2]) - 0.008; this.rig.position.y -= lo < 0 ? lo : lo * g;
   };
-  /* the ears and the tail lie down on the floor instead of going through it: the smallest turn that brings them out */
+  /* the ears and the tail lie down on the floor instead of going through it: the smallest turn that brings them out. An ear caught under the head also folds to the front or to the back */
   Dog.prototype.earFloor = function (dt) {
-    const E = this.earF || (this.earF = [0, 0, 0]), b = this.b, stiff = this.look.ears === 'pointy' || this.look.ears === 'button', y0 = this.root.matrixWorld.elements[13]; if (!this.earPts) { const S = this.points; this.earPts = ['earL', 'earR', 'tail'].map(function (n) { return S.filter(function (o) { return o.b.name.indexOf(n) === 0; }); }); }
+    const E = this.earF || (this.earF = [0, 0, 0, 0, 0, 0]), b = this.b, stiff = this.look.ears === 'pointy' || this.look.ears === 'button', y0 = this.root.matrixWorld.elements[13]; if (!this.earPts) { const S = this.points; this.earPts = ['earL', 'earR', 'tail'].map(function (n) { return S.filter(function (o) { return o.b.name.indexOf(n) === 0; }); }); }
     for (let i = 0; i < 3; i++) {
-      const e = b[['earL1', 'earR1', 'tail1'][i]], ax = i > 1 || stiff ? 'x' : 'z', r0 = e.rotation[ax], pts = this.earPts[i], low = function (d) { e.rotation[ax] = r0 + d; e.updateWorldMatrix(false, true); let lo = 9; for (const o of pts) { const m = o.b.matrixWorld.elements, l = o.l, y = m[1] * l.x + m[5] * l.y + m[9] * l.z + m[13] - y0; if (y < lo) lo = y; } return lo; };
-      let d = 0; if (pts.length && low(0) < 0) { let best = -9, bd = 0; for (let k = 1; k <= 10 && best < 0; k++) for (const sg of E[i] < 0 ? [-1, 1] : [1, -1]) { const y = low(k * 0.24 * sg); if (y > best) { best = y; bd = k * 0.24 * sg; } if (y >= 0) break; } d = bd; if (best >= 0) { let a = bd * (1 - 0.24 / abs(bd)), c = bd; for (let k = 0; k < 4; k++) { const m = (a + c) / 2; if (low(m) >= 0) c = m; else a = m; } d = c; } }
-      E[i] += (d - E[i]) * (dt < 0.001 || abs(d) > abs(E[i]) ? 1 : 1 - Math.exp(-dt * 14)); if (pts.length && low(E[i]) < -0.01) E[i] = d; e.rotation[ax] = r0 + E[i];
+      const pts = this.earPts[i]; if (!pts.length) continue; const e = b[['earL1', 'earR1', 'tail1'][i]], ax = i > 1 || stiff ? 'x' : 'z', ay = ax === 'x' ? 'z' : 'x', r0 = e.rotation[ax], f0 = e.rotation[ay];
+      const low = function (d, f) { e.rotation[ax] = r0 + d; e.rotation[ay] = f0 + f; e.updateWorldMatrix(false, true); let lo = 9; for (const o of pts) { const m = o.b.matrixWorld.elements, l = o.l, y = m[1] * l.x + m[5] * l.y + m[9] * l.z + m[13] - y0; if (y < lo) lo = y; } return lo; };
+      let d = 0, f = 0; if (low(0, 0) < 0) {
+        let best = -9, bd = 0; for (let k = 1; k <= 10 && best < 0; k++) for (const sg of E[i] < 0 ? [-1, 1] : [1, -1]) { const y = low(k * 0.24 * sg, 0); if (y > best) { best = y; bd = k * 0.24 * sg; } if (y >= 0) break; } d = bd;
+        if (best >= 0) { let a = bd * (1 - 0.24 / abs(bd)), c = bd; for (let k = 0; k < 4; k++) { const m = (a + c) / 2; if (low(m, 0) >= 0) c = m; else a = m; } d = c; }
+        else for (let k = 1; k <= 7 && best < 0; k++) for (const sg of E[i + 3] < 0 ? [-1, 1] : [1, -1]) for (const g of [bd, bd * 0.4, 0]) { const y = low(g, k * 0.24 * sg); if (y > best) { best = y; d = g; f = k * 0.24 * sg; } if (y >= 0) break; }
+      }
+      const kk = 1 - Math.exp(-dt * 14); E[i] += (d - E[i]) * (dt < 0.001 || abs(d) > abs(E[i]) ? 1 : kk); E[i + 3] += (f - E[i + 3]) * (dt < 0.001 || abs(f) > abs(E[i + 3]) ? 1 : kk); if (low(E[i], E[i + 3]) < -0.01) { E[i] = d; E[i + 3] = f; low(d, f); }
     }
   };
   /* soft contact shadows: one under the body, one under every paw */
   let blobTex = null;
   Dog.prototype.buildContact = function () {
     if (!blobTex) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); [[0, 1], [0.3, 0.72], [0.6, 0.28], [0.85, 0.05], [1, 0]].forEach(function (q) { g.addColorStop(q[0], 'rgba(255,255,255,' + q[1] + ')'); }); x.fillStyle = g; x.fillRect(0, 0, 128, 128); blobTex = new T.CanvasTexture(c); }
-    if (this.blobs) this.blobs.forEach(function (b) { b.parent.remove(b); }); this.blobs = [];
-    for (let i = 0; i < 5; i++) { const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: blobTex, color: 0x24102e, transparent: true, depthWrite: false, opacity: 0 })); m.rotation.x = -Math.PI / 2; m.renderOrder = -1; m.position.y = 0.006 + i * 0.001; this.root.add(m); this.blobs.push(m); }
+    if (this.blobs) this.blobs.forEach(function (b) { b.parent.remove(window.Fast.free(b)); }); this.blobs = [];
+    for (let i = 0; i < 5; i++) { const m = new T.Mesh(FLAT, new T.MeshBasicMaterial({ map: blobTex, color: 0x24102e, transparent: true, depthWrite: false, opacity: 0 })); m.rotation.x = -Math.PI / 2; m.renderOrder = -1; m.position.y = 0.006 + i * 0.001; this.root.add(m); this.blobs.push(m); }
   };
   Dog.prototype.updateContact = function () {
     const g = this.growth, B = this.blobs, fd = this.S.fold, lift = this.rig.position.y * (1 - fd), y0 = -this.root.position.y + (this.floorY || 0) + 0.006, hop = lift + max(0, this.root.position.y - (this.floorY || 0)); this.root.updateWorldMatrix(true, false); const inv = m1.copy(this.root.matrixWorld).invert();
@@ -189,8 +195,8 @@
   Dog.prototype.setAccessory = function (slot, id) {
     this.acc[slot] = id; if (slot === 'body') { const q = id && ACCESSORIES.body[id], U = this.U; U.uSuit.value.set(q ? q.suit[0] : 0, this.A.H + 0.1, 0, q && q.suit[4] === 0 ? 0 : 1); if (q) [1, 2, 3].forEach(function (i) { U['uS' + i].value.set(q.suit[i]).convertSRGBToLinear(); }); return; }
     if (slot === 'aura') return;
-    if (slot === 'paws') { (this.shoes || []).forEach(function (o) { if (o.parent) o.parent.remove(o); }); this.shoes = []; if (id && !this.opts.gold) for (let i = 0; i < 4; i++) { const bn = this.b['leg' + i + 'd'], o = new T.Group(); ACCESSORIES.paws[id].build(o, i % 2 ? 1 : -1, this); o.position.set(0, -bn.abs.y, 0.01); bn.add(o); this.shoes.push(o); } return; }
-    const g = this.slots[slot]; while (g.children.length) g.remove(g.children[0]); if (slot !== 'neck') g.rotation.set(0, 0, 0);
+    if (slot === 'paws') { (this.shoes || []).forEach(function (o) { if (o.parent) o.parent.remove(window.Fast.free(o)); }); this.shoes = []; if (id && !this.opts.gold) for (let i = 0; i < 4; i++) { const bn = this.b['leg' + i + 'd'], o = new T.Group(); ACCESSORIES.paws[id].build(o, i % 2 ? 1 : -1, this); o.position.set(0, -bn.abs.y, 0.01); bn.add(o); this.shoes.push(o); } return; }
+    const g = this.slots[slot]; while (g.children.length) g.remove(window.Fast.free(g.children[0])); if (slot !== 'neck') g.rotation.set(0, 0, 0);
     if (slot === 'back') this.wings = null; this.tick = this.tick || {}; delete this.tick[slot]; const def = id && ACCESSORIES[slot][id]; if (def) { const inner = new T.Group(); g.add(inner); def.build(inner, this); }
   };
   Dog.prototype.setDirt = function (v) { this.U.uDirt.value = v; };
@@ -210,7 +216,7 @@
     const R = this.R, A = this.RA; for (const k in A) { const r = R[k]; let v = 0; if (r) { r.t -= dt; if (r.t <= 0) delete R[k]; else v = r.v; } A[k] += (v - A[k]) * min(1, dt * (k === 'lick' ? 14 : 9)); }
     const t = this.t; if (A.squint > 0.01) P.eye = min(P.eye, 1 - A.squint);
     if (A.shiver > 0.01) { P.roll += sin(t * 47) * 0.035 * A.shiver; P.hr += sin(t * 41 + 1) * 0.07 * A.shiver; P.squash -= 0.02 * A.shiver; }
-    P.ear += A.ears; P.hr -= A.lean * 0.3; P.hy += A.lean * 0.3; P.roll -= A.lean * 0.05; P.bx += A.lean * 0.025; P.hp += A.nod * 0.4;
+    P.ear += A.ears; P.hr -= A.lean * 0.3; P.hy += A.lean * 0.3; P.roll -= A.lean * 0.05; P.bx += A.lean * 0.025; P.hp += A.nod * 0.4; if (A.brake > 0.02) { P.pitch += 0.1 * A.brake; P.by -= 0.05 * A.brake; P.f0z += 0.1 * A.brake; P.f1z += 0.08 * A.brake; P.hp -= 0.12 * A.brake; P.ear -= 0.25 * A.brake; }
     if (A.snap > 0.01) { const s = max(0, sin(t * 13)); P.hp -= (0.3 + s * 0.12) * A.snap; P.mouth = max(P.mouth, s * 0.95 * A.snap); P.neckP -= 0.12 * A.snap; }
     if (A.lick > 0.01) P.mouth = max(P.mouth, (0.3 + 0.12 * sin(t * 9)) * A.lick);
     if (A.kick > 0.05 && this.S.air < 0.1) { const w = sin(t * 31); P.f3y += (0.09 + w * 0.04) * A.kick; P.f3z += (0.06 + w * 0.05) * A.kick; P.f3p -= 0.5 * A.kick; P.roll -= 0.08 * A.kick; P.mouth = max(P.mouth, 0.5 * A.kick); }
@@ -218,10 +224,28 @@
     if (this.ill && this.S.air < 0.1 && !/shake|flip|roll|sleep|happy|eat/.test(this.action)) { P.wagAmp *= 0.35; P.wagSpeed *= 0.6; P.ear += 0.3; P.hp += 0.14; P.eye = min(P.eye, 0.66); P.tailLift -= 0.5; if (this.ill !== 'thorn') P.mouth *= 0.35; else if (this.action !== 'sit' || this.move) { const w = this.move ? 0.05 * abs(sin(this.gait)) : 0.012 * sin(t * 6); P.f1y = 0.14 + w; P.f1z = 0.05; P.f1p = 0.7; P.f1t = 0.6; P.roll -= 0.05; P.bx -= 0.02; if (this.move) P.by += 0.035 * abs(sin(this.gait)); } else { P.f1y = 0.1 + 0.012 * sin(t * 5); P.f1p = 0.6; P.f1t = 0.7; } }
     if (A.joy > 0.01) { P.wagAmp = max(P.wagAmp, 0.85 * A.joy); P.wagSpeed = max(P.wagSpeed, 22 * A.joy); P.mouth = max(P.mouth, 0.55 * A.joy); }
   };
-  Dog.prototype.play = function (name, dur, cb) { this.action = name; this.actionStart = this.t; this.actionDur = dur || 0; this.onDone = cb || null; this.D.hop = this.D.spin = this.D.roll = this.D.flip = this.D.side = 0; };
+  /* what is left of a cut movement fades out: gravity for the height, an easy turn for the rest. The head goes where the body will turn and the paws step round */
+  const FREE = /^(idle|tilt|bark|chew|sniff|bow|yawn|ready|refuse|boop|eager)$/;
+  Dog.prototype.settle = function (P, dt, moving) {
+    const Z = this.Z, e = Math.exp(-dt * 9), S = this.S;
+    if (Z.hop > 0 || Z.v > 0) { Z.v -= 15 * dt; Z.hop += Z.v * dt; if (Z.hop <= 0) { Z.hop = Z.v = 0; this.react('brake', 0.7, 0.1); } else if (Z.hop > 0.05) P.air = max(P.air, min(0.9, Z.hop * 5)); }
+    Z.spin *= e; Z.flip *= e; Z.side *= e; if (abs(Z.roll) > 0.002) { Z.roll *= Math.exp(-dt * 7); const k = min(1, abs(Z.roll) / 1.2), up = sin(min(Math.PI, abs(Z.roll)) / 2); P.air = max(P.air, k); P.ground = max(P.ground, k); P.fold = max(P.fold, up); P.pitch *= 1 - up; P.neckP += (0.62 - P.neckP) * up; } else Z.roll = 0;
+    const free = moving || FREE.test(this.action); if (!free && !/^(sit|lie)$/.test(this.action) || S.air > 0.1) return;
+    if (free) P.hy += max(-0.55, min(0.55, this.dy * 0.6));
+    if (free && !moving && abs(this.dy) > 0.12) { const k = min(1, abs(this.dy) * 1.6), sg = this.dy > 0 ? 1 : -1; this.gait += dt * 17; P.by -= 0.012 * k; for (let i = 0; i < 4; i++) { const a = this.gait + TROT[i], f = 'f' + i; P[f + 'y'] = max(P[f + 'y'], max(0, sin(a)) * 0.07 * k); P[f + 'x'] += cos(a) * 0.05 * k * sg * (i < 2 ? 1 : -1); P[f + 'p'] += max(0, sin(a)) * 0.5 * k; } }
+    /* eyes and head follow a ball, a butterfly, the falling food: anything with a place in the room */
+    const w = this.watch && this.watch(); let ty = 0, tp = 0; if (w) { this.b.head.getWorldPosition(v1); const x = w.x - v1.x, z = w.z - v1.z, a = turn(Math.atan2(x, z) - this.yaw); ty = max(-1.25, min(1.25, a)) * (abs(a) > 2.4 ? 0.4 : 1); tp = max(-0.6, min(0.9, Math.atan2(w.y - v1.y - 0.1 * this.growth, Math.hypot(x, z)))); }
+    const kw = 1 - Math.exp(-dt * (w ? 10 : 5)); this.watchY += (ty - this.watchY) * kw; this.watchP += (tp - this.watchP) * kw; if (abs(this.watchY) + abs(this.watchP) > 0.01) { P.hy = P.hy * (w ? 0.2 : 1) + this.watchY * 0.8; P.hp -= this.watchP * 0.62; P.neckP -= this.watchP * 0.22; P.chY += this.watchY * 0.1; }
+  };
+  Dog.prototype.play = function (name, dur, cb) { this.action = name; this.actionStart = this.t; this.actionDur = dur || 0; this.onDone = cb || null; this.jumpH = 0; this.handOver(); };
+  /* a movement that is cut in the middle leaves something in the air: the dog falls, turns back and lands instead of jumping into the next pose */
+  const turn = function (a) { return Math.atan2(Math.sin(a), Math.cos(a)); };
+  Dog.prototype.handOver = function () { const D = this.D, Z = this.Z; Z.spin = turn(Z.spin + D.spin); Z.roll = turn(Z.roll + D.roll); Z.flip = turn(Z.flip + D.flip); Z.side += D.side || 0; if (D.hop > 0.004) { Z.hop += D.hop; Z.v = this.hopV || 0; } D.hop = D.spin = D.roll = D.flip = D.side = 0; };
+  Dog.prototype.still = function () { const Z = this.Z; Z.hop = Z.v = Z.spin = Z.roll = Z.flip = Z.side = 0; this.v = 0; this.tilt = 0; return this; };
   Dog.prototype.setHold = function (n) { this.hold = n; if (!this.busy()) this.play(n, 0); };
   Dog.prototype.busy = function () { return !!this.move || this.actionDur > 0; };
-  Dog.prototype.moveTo = function (x, z, speed, cb) { this.move = { x: x, z: z, speed: speed || 2.2, cb: cb || null }; };
+  /* on: another stretch follows, so it does not slow down at the end of this one */
+  Dog.prototype.moveTo = function (x, z, speed, cb, on) { if (!this.move) this.handOver(); this.move = { x: x, z: z, speed: speed || 2.2, cb: cb || null, on: !!on }; };
   Dog.prototype.face = function (y) { this.targetYaw = y; };
   Dog.prototype.faceTo = function (x, z) { this.targetYaw = Math.atan2(x - this.root.position.x, z - this.root.position.z); };
   Dog.prototype.point = function (w, out) { out = out || new V3(); if (w === 'head') this.b.head.getWorldPosition(out), out.y += 0.14 * this.growth; else if (w === 'mouth') this.mouthSlot.getWorldPosition(out); else if (w === 'chest') this.b.chest.getWorldPosition(out); else this.b.body.getWorldPosition(out); return out; };
@@ -249,8 +273,8 @@
       P.wagAmp = m < 0.35 ? 0.05 : 0.2 + 0.45 * m; P.wagSpeed = 5 + 11 * m; P.mouth = m > 0.6 ? 0.3 + sin(T0 * 8) * 0.07 : 0; if (m < 0.35) { P.hp += 0.25; P.ear = 0.3; P.tailLift = -0.6; } P.hr += sin(T0 * 0.41) > 0.88 ? 0.3 : 0;
       P.f0y = sin(T0 * 0.31) > 0.97 ? 0.08 : 0; P.f0p = P.f0y * 8;
     },
-    walk: function (d, t, P) { gait(d, P, 0.15, 0.09, d.gait, TROT); P.by = -0.012 + abs(sin(d.gait)) * 0.022; P.roll = sin(d.gait) * 0.03; P.hipP = 0; P.chY = sin(d.gait) * 0.06; P.hp = -0.05 + sin(d.gait * 2) * 0.04; P.mouth = 0.5; P.wagAmp = 0.45; P.wagSpeed = 12; },
-    run: function (d, t, P) { const g = d.gait; gait(d, P, 0.27, 0.16, g, GALLOP); const s = sin(g + 0.6); P.pitch = s * 0.13; P.hipP = -s * 0.3; P.chP = s * 0.12; P.neckP = -s * 0.12 + 0.12; P.hp = -0.12 - s * 0.05; d.D.hop = max(0, sin(g + 2.2)) * 0.11; P.by = -0.03; P.mouth = 0.85; P.wagAmp = 0.15; P.wagSpeed = 16; P.tailLift = -0.55; P.ear = -0.2; },
+    walk: function (d, t, P) { const k = d.move ? d.pace || 1 : 1; gait(d, P, 0.15 * k, 0.05 + 0.04 * k, d.gait, TROT); P.by = -0.012 + abs(sin(d.gait)) * 0.022; P.roll = sin(d.gait) * 0.03; P.hipP = 0; P.chY = sin(d.gait) * 0.06; P.hp = -0.05 + sin(d.gait * 2) * 0.04; P.mouth = 0.5; P.wagAmp = 0.45; P.wagSpeed = 12; },
+    run: function (d, t, P) { const g = d.gait, k = d.move ? d.pace || 1 : 1; gait(d, P, 0.27 * k, 0.07 + 0.09 * k, g, GALLOP); const s = sin(g + 0.6) * k; P.pitch = s * 0.13; P.hipP = -s * 0.3; P.chP = s * 0.12; P.neckP = -s * 0.12 + 0.12; P.hp = -0.12 - s * 0.05; d.D.hop = max(0, sin(g + 2.2)) * 0.11 * k; P.by = -0.03; P.mouth = 0.85; P.wagAmp = 0.15; P.wagSpeed = 16; P.tailLift = -0.55; P.ear = -0.2; },
     sit: function (d, t, P) { sit(d, P); breathe(d, P); look(d, P, 0.8); P.wagAmp = 0.15 + 0.35 * d.mood; P.wagSpeed = 6 + 7 * d.mood; P.mouth = d.mood > 0.6 ? 0.4 : 0; },
     lie: function (d, t, P) { lie(d, P); breathe(d, P, 0.02); look(d, P, 0.7); P.wagAmp = 0.25; P.wagSpeed = 5; },
     sleep: function (d, t, P) { lie(d, P); breathe(d, P, 0.045); P.neckP = 0.62; P.hp = 0.12; P.hr = 0.22; P.hy = 0.25; P.eye = 0; P.wagAmp = 0; P.ear = 0.15; if (sin(d.t * 0.5) > 0.94) P.f1y = abs(sin(d.t * 18)) * 0.03; },
@@ -280,6 +304,38 @@
       if (up > 0.02) { feet(P, 0, 0.02, 0.17 + k, 0.03, 0.9, 1.1); feet(P, 1, -0.02, 0.17 - k, 0.05, 1.1, 1.1); feet(P, 2, 0.03, 0.12 - k, 0.03, 0.3, 0.9); feet(P, 3, -0.03, 0.12 + k, 0, 0.3, 0.9); }
       P.yaw = sin(t * 6.5) * 0.12 * w; P.hy = sin(t * 6.5 + 0.6) * 0.3 * w; P.mouth = 0.9; P.eye = 1 - 0.75 * w; P.wagAmp = 0.6; P.wagSpeed = 17;
     },
+    /* on its back for as long as the tummy is rubbed: d.rub goes from 0 to 1. A moment after the hand leaves it rolls back up */
+    belly: function (d, t, P) {
+      if (d.bellyAt !== d.actionStart) { d.bellyAt = d.actionStart; d.out = d.rubT = d.rubS = 0; } if (d.rub > 0.05) d.rubT = t; if (!d.out && t > 1.3 && t - (d.rubT || 0) > 1.0) { d.out = t; d.actionDur = t + 0.8; }
+      const inn = ease((t - 0.18) / 0.62), k = d.out ? 1 - ease((t - d.out - 0.06) / 0.66) : inn, r = d.rubS = (d.rubS || 0) + (d.rub - (d.rubS || 0)) * 0.12, w = 0.35 + 0.65 * r, pd = sin(t * 7) * 0.022 * w, kick = r > 0.3 ? sin(t * 36) * 0.045 * r : 0;
+      lie(d, P); d.D.roll = k * Math.PI * 0.97; d.D.side = d.out ? 0 : (ease(t / 0.28) - inn) * 0.24; onBack(P, k);
+      if (k > 0.02) { feet(P, 0, 0.0, 0.15 + pd, 0.03, 1.1, 1.1); feet(P, 1, 0.0, 0.12 - pd, 0.05, 1.2, 1.1); feet(P, 2, -0.07, 0.09 - pd, -0.03, 0.4, 1); feet(P, 3, 0.07, 0.11 + kick, 0.02 + kick, 0.4, 1); }
+      P.yaw = sin(t * 5) * 0.07 * w * k; P.hy = sin(t * 5 + 0.6) * 0.2 * w * k; P.eye = 1 - (0.3 + 0.62 * r) * k; P.mouth = 0.35 + 0.45 * r; P.tongue = 1.25; P.wagAmp = 0.3 + 0.4 * r; P.wagSpeed = 13 + 7 * r;
+    },
+    /* the toy is in the hand of the player: low in front, rump up, tail like a propeller and small hops of impatience */
+    eager: function (d, t, P) {
+      const w = sin(t * 17), q = (t % 1.7) / 1.7, h = q > 0.82 ? sin((q - 0.82) / 0.18 * Math.PI) : 0, k = 1 - h; d.D.hop = h * 0.1; P.pitch = 0.2 * k; P.by = -0.22 * d.A.H * k; P.hipP = -0.1 * k; P.chY = w * 0.06; P.roll = w * 0.03; P.neckP = -0.26 * k; P.hp = -0.08;
+      for (let i = 0; i < 4; i++) feet(P, i, i % 2 ? 0.025 : -0.025, h * 0.03, i < 2 ? 0.1 * k : 0, h * 0.4); P.mouth = 0.55 + 0.15 * abs(w); P.tongue = 1; P.ear = -0.25; P.wagAmp = 0.8; P.wagSpeed = 24; P.tailLift = 0.35;
+    },
+    /* takes a toy from the floor: the head goes down, the mouth closes on it, up again */
+    pick: function (d, t, P) { const u = t / d.actionDur, k = ease(u / 0.42) * (1 - ease((u - 0.52) / 0.48)), H = d.A.H; P.pitch = 0.36 * k; P.by = -0.24 * H * k; P.neckP = 0.55 * k; P.hp = 0.3 * k; feet(P, 0, -0.03 * k, 0, 0.03 * k); feet(P, 1, 0.03 * k, 0, 0.06 * k); P.mouth = u < 0.42 ? 0.9 * ease(u / 0.3) : 0.3; P.tongue = 0.2; P.wagAmp = 0.65; P.wagSpeed = 20; P.eye = 0.85; P.tailLift = 0.25; },
+    /* a finger on the nose: eyes shut, head back, and a shake of the head */
+    boop: function (d, t, P) { if (d.hold === 'sit') sit(d, P); const u = t / d.actionDur, a = ease(u * 8) * (1 - ease((u - 0.26) * 5)), b = ease((u - 0.4) * 7) * (1 - ease((u - 0.76) * 4.2)); breathe(d, P); P.bz += -0.08 * a; P.neckP += -0.16 * a; P.hp += -0.12 * a + 0.12 * b; P.eye = min(1 - 0.96 * a, 1 - 0.5 * b); P.hr = sin(t * 27) * 0.2 * b; P.hy = sin(t * 27 + 0.8) * 0.12 * b; P.ear = -0.3 * a + 0.5 * b; P.mouth = 0.08 + 0.35 * b; P.wagAmp = 0.5; P.wagSpeed = 14; },
+    /* paws on the glass, nose to nose with the player */
+    kiss: function (d, t, P) {
+      const k = ease(t / 0.38) * ease((d.actionDur - t) / 0.34), H = d.A.H, c = sin(t * 8.5) * k; P.pitch = -1.02 * k; P.by = (0.24 + 0.012 * sin(t * 8.5)) * k; P.bz = -0.16 * k; P.neckP = 0.46 * k; P.hp = (0.4 + 0.05 * sin(t * 17)) * k; P.hr = c * 0.16; P.hy = c * 0.1; P.roll = c * 0.03;
+      feet(P, 2, -0.01, 0, 0.06 * k); feet(P, 3, 0.01, 0, 0.06 * k); feet(P, 0, -0.06 * k, (H + 0.34) * k, 0.12 * k, -1.35 * k, 0.2 * k); feet(P, 1, 0.06 * k, (H + 0.3 + 0.02 * sin(t * 5)) * k, 0.12 * k, -1.35 * k, 0.2 * k); P.mouth = 0.3 + 0.3 * k; P.tongue = 1.3; P.eye = 1 - 0.35 * k * max(0, sin(t * 4)); P.wagAmp = 0.75; P.wagSpeed = 21; P.ear = 0.1 * k;
+    },
+    /* both front paws throw the earth back, one after the other */
+    dig: function (d, t, P) {
+      const k = ease(t * 4) * ease((d.actionDur - t) * 4), w = t * 21, H = d.A.H; P.pitch = 0.4 * k; P.by = -0.11 * k * H / 0.5; P.neckP = 0.42 * k; P.hp = (0.22 + sin(w) * 0.05) * k; P.hy = sin(t * 2.7) * 0.2 * k; P.chY = sin(w) * 0.08 * k; P.hipP = -0.12 * k; P.bz = -0.03 * k;
+      for (let i = 0; i < 2; i++) { const s = sin(w + i * Math.PI), c = cos(w + i * Math.PI); feet(P, i, (i ? 0.03 : -0.03) * k, max(0, s) * 0.13 * k, (0.12 + c * 0.13) * k, max(0, s) * 1.1 * k, max(0, s) * 0.7 * k); } feet(P, 2, -0.03 * k, 0, -0.03 * k); feet(P, 3, 0.03 * k, 0, -0.03 * k); P.tailLift = 0.35; P.wagAmp = 0.65; P.wagSpeed = 20; P.mouth = 0.25; P.eye = 0.8; P.ear = 0.1 * abs(sin(w));
+    },
+    /* belly to the floor, a wiggle of the rump and a jump with both paws together */
+    pounce: function (d, t, P) {
+      const u = t / d.actionDur, a = ease(u / 0.16) * (1 - ease((u - 0.46) / 0.08)), v = max(0, min(1, (u - 0.5) / 0.4)), h = sin(v * Math.PI), H = d.A.H; d.D.hop = h * 0.42; P.pitch = 0.34 * a + (v > 0 && v < 1 ? -0.42 + v * 0.95 : 0); P.by = -0.16 * a * H / 0.5; P.hipP = -0.1 * a; P.chY = sin(t * 24) * 0.1 * a; P.roll = sin(t * 24) * 0.05 * a; P.neckP = -0.3 * a; P.hp = -0.12 * a + 0.2 * h;
+      for (let i = 0; i < 4; i++) feet(P, i, 0, h * 0.05, i < 2 ? 0.13 * a + 0.14 * h : 0.02 * a - 0.12 * h, h * 0.7, h * 0.6); P.air = h > 0.12 ? 0.9 : 0; P.squash = u > 0.9 ? -0.05 : 0; P.mouth = 0.35 + 0.5 * h; P.wagAmp = 0.75; P.wagSpeed = 24; P.tailLift = 0.35; P.ear = -0.25 * a + 0.2 * h;
+    },
     dance: function (d, t, P) { const b = t * 9, k = sin(b), H = d.A.H; P.pitch = -1.12; P.by = 0.29 * 0.9 - 0.02 + abs(k) * 0.03; P.bz = -0.2; P.neckP = 0.5; P.hp = 0.5; P.hr = k * 0.22; P.roll = k * 0.12; feet(P, 2, 0, max(0, k) * 0.08, 0.05); feet(P, 3, 0, max(0, -k) * 0.08, 0.05); feet(P, 0, 0.02, H + 0.27 + k * 0.1, 0.02, 0.9, 0.7); feet(P, 1, -0.02, H + 0.27 - k * 0.1, 0.02, 0.9, 0.7); d.D.spin = sin(t * 2.2) * 0.8; P.mouth = 0.9; P.wagAmp = 0.6; P.wagSpeed = 18; },
     flip: function (d, t, P) { const u = t / d.actionDur, k = ease((u - 0.18) / 0.62), h = sin(max(0, min(1, (u - 0.14) / 0.72)) * Math.PI); d.D.hop = h * 1.1; d.D.flip = -k * TAU; if (u < 0.15 || u > 0.88) { P.by = -0.13; P.squash = -0.08; } else { P.air = 1; P.hipP = -0.5; for (let i = 0; i < 4; i++) feet(P, i, 0, 0.15, i < 2 ? -0.05 : 0.12, 0.8, 0.8); } P.mouth = 0.9; P.wagAmp = 0.3; P.wagSpeed = 20; },
     playdead: function (d, t, P) {
@@ -288,7 +344,7 @@
     },
     bow: function (d, t, P) { const H = d.A.H; P.pitch = 0.5; P.by = -0.13 * H / 0.5; P.hipP = -0.15; P.neckP = -0.45; P.hp = -0.2 + sin(t * 5) * 0.05; P.hr = sin(t * 5) * 0.2; feet(P, 0, -0.03, 0, 0.17, 0.2); feet(P, 1, 0.03, 0, 0.17, 0.2); P.mouth = 0.85; P.wagAmp = 0.8; P.wagSpeed = 19; P.tailLift = 0.3; P.bz = -0.05; },
     shake: function (d, t, P) { const f = min(1, t * 4) * min(1, (d.actionDur - t) * 4), k = sin(t * 36) * f; P.roll = k * 0.22; P.hr = -k * 0.4; P.chY = -k * 0.12; P.eye = 0.05; P.by = -0.05; P.wagAmp = 0.5; P.wagSpeed = 34; P.ear = 0.5 * abs(k); feet(P, 0, -0.04, 0, 0.02); feet(P, 1, 0.04, 0, 0.02); feet(P, 2, -0.05, 0, -0.02); feet(P, 3, 0.05, 0, -0.02); },
-    jumpCatch: function (d, t, P) { const u = t / d.actionDur, h = sin(u * Math.PI); d.D.hop = h * 0.95; P.pitch = -0.75 + u * 1.0; P.air = h > 0.1 ? 1 : 0; for (let i = 0; i < 4; i++) feet(P, i, 0, 0.07, i < 2 ? 0.1 : -0.14, 0.7, 0.8); P.mouth = u < 0.5 ? 1 : 0.25; P.hp = -0.3; },
+    jumpCatch: function (d, t, P) { const u = t / d.actionDur, h = sin(u * Math.PI); d.D.hop = h * (d.jumpH || 0.95); P.pitch = -0.75 + u * 1.0; P.air = h > 0.1 ? 1 : 0; for (let i = 0; i < 4; i++) feet(P, i, 0, 0.07, i < 2 ? 0.1 : -0.14, 0.7, 0.8); P.mouth = u < 0.5 ? 1 : 0.25; P.hp = -0.3; },
     scratch: function (d, t, P) { sit(d, P); P.roll = -0.22; P.bx = -0.05; P.hr = -0.5; P.hy = 0.35; P.hp += 0.15; P.eye = 0.08; const w = sin(t * 30); feet(P, 3, 0.03, 0.34 + w * 0.04, 0.32 + w * 0.03, -1.6, 0.3); P.mouth = 0.35; P.wagAmp = 0.06; },
     yawn: function (d, t, P) { const u = sin(min(1, t / d.actionDur) * Math.PI); P.neckP = -0.25 * u; P.hp = -0.4 * u; P.mouth = u; P.eye = 1 - u; P.pitch = 0.26 * u; P.by = -0.07 * u; feet(P, 0, 0, 0, 0.14 * u); feet(P, 1, 0, 0, 0.14 * u); P.ear = 0.35 * u; P.bz = -0.04 * u; P.wagAmp = 0.08; },
     sniff: function (d, t, P) { P.pitch = 0.2; P.neckP = 0.75 - max(0, 0.42 - d.A.H) * 1.7; P.hp = 0.15 + sin(t * 22) * 0.025; P.hy = sin(t * 2.6) * 0.5; P.by = -0.07; feet(P, 0, 0, 0, 0.07); feet(P, 1, 0, 0, -0.02); P.wagAmp = 0.45; P.wagSpeed = 11; P.tailLift = 0.2; },
@@ -360,20 +416,25 @@
     let rate = 14, moving = false;
     if (this.move) {
       const mv = this.move, p = this.root.position, dx = mv.x - p.x, dz = mv.z - p.z, dist = Math.hypot(dx, dz);
-      if (dist < 0.05) { this.move = null; D.hop = 0; if (mv.cb) mv.cb(); }
-      else { const step = min(dist, mv.speed * dt); p.x += dx / dist * step; p.z += dz / dist * step; if (dist > 0.12) this.targetYaw = Math.atan2(dx, dz); this.gaitSpeed = mv.speed; moving = true; const run = mv.speed > 3; this.gait += dt * mv.speed * 1.57 / (run ? 0.36 : 0.15) / this.growth; AC[run ? 'run' : 'walk'](this, t, P); rate = 30; const st = Math.floor(this.gait / Math.PI); if (st !== this.stepN) { this.stepN = st; if (this.onStep) this.onStep(st & 1, run); } }
+      if (dist < 0.05) { this.move = null; if (D.hop) this.handOver(); if (!mv.on) { if (mv.speed > 3 && mv.top) { this.react('brake', 1, 0.16); if (this.onStop) this.onStop(this.v); } this.v = 0; } if (mv.cb) mv.cb(); }
+      else {
+        /* it gains speed, looks where it goes before it goes there, and slows down on arrival */
+        const run = mv.speed > 3, head = Math.atan2(dx, dz), off = dist > 0.25 ? abs(turn(head - this.yaw)) : 0, acc = run ? 15 : 7.5, top = min(mv.speed * max(0.1, cos(min(1.5, off * 0.95))), mv.on ? 99 : Math.sqrt(1.7 * acc * dist) + 0.12); if (this.v > mv.speed * 0.9) mv.top = 1;
+        this.v = min(top, max(0, this.v) + acc * dt); const step = min(dist, max(0.12, this.v) * dt), k = max(0.3, min(1, this.v / mv.speed)); p.x += dx / dist * step; p.z += dz / dist * step; if (dist > 0.12) this.targetYaw = head; this.gaitSpeed = this.v; this.pace = k; moving = true;
+        this.gait += dt * max(this.v, mv.speed * 0.45) * 1.57 / (run ? 0.36 : 0.15) / k / this.growth * (0.55 + 0.45 * k); AC[run ? 'run' : 'walk'](this, t, P); rate = 30; const st = Math.floor(this.gait / Math.PI); if (st !== this.stepN) { this.stepN = st; if (this.onStep) this.onStep(st & 1, run); } }
     }
     if (!moving && !this.move) { if (this.action === 'run' || this.action === 'walk') { this.gait += dt * (this.runRate || 15); rate = 30; } (AC[this.action] || AC.idle)(this, t, P); if (/shake|scratch|dash|spin|chase|stumble|bark|happy/.test(this.action)) rate = 30; }
+    if (!moving && !this.move) this.v = 0; this.settle(P, dt, moving);
     if (this.petting > 0) { this.petting -= dt; P.eye = 0; P.hr += sin(this.t * 4.5) * 0.16; P.hp -= 0.1; P.wagAmp = 0.8; P.wagSpeed = 21; P.mouth = max(P.mouth, 0.45); P.ear += 0.2; P.roll += 0.04; }
-    this.reflex(P, dt);
+    this.reflex(P, dt); if (this.carry) { P.mouth = 0.4; P.tongue = 0; P.hp -= 0.06; }
     this.blink -= dt; if (this.blink < 0) this.blink = 1.8 + Math.random() * 3.2; if (this.blink < 0.13) P.eye = 0;
     const kk = 1 - Math.exp(-dt * rate), ke = 1 - Math.exp(-dt * 26); for (const k of KEYS) S[k] += (P[k] - S[k]) * (k === 'eye' ? ke : kk);
 
-    let dy = this.targetYaw - this.yaw; dy = Math.atan2(sin(dy), cos(dy)); this.yaw += dy * (1 - Math.exp(-dt * 9)); this.root.rotation.y = this.yaw;
-    this.rig.rotation.set(0, D.spin, 0); this.rig.position.y = D.hop * this.growth; this.rig.position.x = (D.side || 0) * this.growth;
+    let dy = this.targetYaw - this.yaw; dy = turn(dy); this.dy = dy; this.yaw += dy * (1 - Math.exp(-dt * 9)); this.root.rotation.y = this.yaw;
+    const Z = this.Z; this.hopV = max(-5, min(5, (D.hop - (this.hopWas || 0)) / max(dt, 0.004))); this.hopWas = D.hop; this.rig.rotation.set(0, D.spin + Z.spin, 0); this.rig.position.y = (D.hop + Z.hop) * this.growth; this.rig.position.x = ((D.side || 0) + Z.side) * this.growth;
     const lean = moving ? max(-0.25, min(0.25, dy * 0.4)) : 0;
 
-    b.body.position.set(b.body.rest.x + S.bx, b.body.rest.y + S.by, b.body.rest.z + S.bz); b.body.rotation.set(S.pitch + D.flip, S.yaw, S.roll + D.roll - lean);
+    b.body.position.set(b.body.rest.x + S.bx, b.body.rest.y + S.by, b.body.rest.z + S.bz); b.body.rotation.set(S.pitch + D.flip + Z.flip, S.yaw, S.roll + D.roll + Z.roll - lean);
     b.hips.rotation.set(S.hipP, -S.chY * 0.6, 0); b.chest.rotation.set(S.chP, S.chY, 0); b.neck.rotation.set(S.neckP, S.hy * 0.4, S.hr * 0.25); b.head.rotation.set(S.hp, S.hy * 0.6, S.hr * 0.75);
     const sq = S.squash; b.body.scale.set(1 - sq * 0.4, 1 + sq, 1 - sq * 0.3);
     b.jaw.rotation.x = 0.03 + S.mouth * 0.52; this.tongue.scale.z = this.tongueZ * (0.72 + 0.5 * S.mouth * S.tongue); this.tongue.rotation.x = S.mouth * S.tongue * 0.22;
@@ -413,7 +474,7 @@
       const q = i * 2 + j, sx = i ? 1 : -1, tgt = (soft ? S.ear * 0.5 : -S.ear * 0.9) + (soft ? -sx * roll * 0.5 + S.fold * (j ? 0.25 : 1.15) : 0); this.earV[q] += ((tgt - this.earA[q]) * (soft ? 90 : 220) - this.earV[q] * (soft ? 7 : 16)) * min(dt, 0.033) - (soft ? kick * (j ? 5 : 3) : kick * 1.2); this.earA[q] = max(-0.5, min(1.5, this.earA[q] + this.earV[q] * min(dt, 0.033)));
       b['ear' + 'LR'[i] + (j + 1)].rotation.set(soft ? 0 : -S.fold * (j ? 0.3 : 1.05) - S.ear * 0.4 + (sin(this.t * 0.9 + i * 2) > 0.985 ? 0.3 : 0), 0, sx * this.earA[q] * (soft ? 1 : 0.6));
     }
-    if (S.fold > 0.02 || this.earF && abs(this.earF[0]) + abs(this.earF[1]) + abs(this.earF[2]) > 0.01) this.earFloor(dt);
+    if (S.fold > 0.02 || this.earF && this.earF.some(function (v) { return abs(v) > 0.01; })) this.earFloor(dt);
     /* face */
     for (const e of this.eyes) {
       const o = S.eye * (1 - (this.look.lid || 0)), tilt = this.look.tilt || 0; (e.gl || (e.gl = e.g.children.filter(function (c) { return c.material && c.material.isMeshBasicMaterial; }))).forEach(function (c) { c.visible = o > 0.45; }); e.up.rotation.x = -0.8 + (1 - o) * 1.16 + S.mad * 0.42; e.lo.rotation.x = 0.96 - (1 - o) * 0.6 - S.mouth * 0.14; e.up.rotation.z = e.side * (-0.16 + tilt + S.mad * 0.6); e.lo.rotation.z = e.side * tilt * 1.3;
@@ -423,7 +484,7 @@
     if (this.wings) { const f = sin(this.t * 9) * 0.35 + 0.35; this.wings.forEach(function (w) { w.rotation.z = w.userData.side * f; }); }
     const U = this.U; U.uTime.value = this.t; U.uWet.value += (this.wetT - U.uWet.value) * min(1, dt * 3); if (this.lids) { const wk = 1 - U.uWet.value * 0.5; this.lids.forEach(function (q) { q[0].color.copy(q[1]).multiplyScalar(wk); }); } U.uGlow.value += (this.glow - U.uGlow.value) * min(1, dt * 7);
     const T4 = U.uTouch.value; if ((this.touchHold -= dt) < 0) { T4.w *= Math.exp(-dt * 2.6); U.uStroke.value.multiplyScalar(Math.exp(-dt * 2.2)); }
-    v4.copy(this.prevVel).multiplyScalar(-0.13); v4.applyAxisAngle(v2.set(0, 1, 0), -this.yaw - D.spin); v4.clampLength(0, 0.7); U.uWind.value.lerp(v4, min(1, dt * 8)); this.updateContact();
+    v4.copy(this.prevVel).multiplyScalar(-0.13); v4.applyAxisAngle(v2.set(0, 1, 0), -this.yaw - D.spin - Z.spin); v4.clampLength(0, 0.7); U.uWind.value.lerp(v4, min(1, dt * 8)); this.updateContact();
   };
   Dog.moves = Object.keys(AC); Dog.furMode = FURMODE; Dog.iris = irisTex; window.Dog = Dog;
 })();

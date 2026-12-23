@@ -2,7 +2,7 @@
    window.Icons(name) returns a THREE.Group. The buttons use art/ui.webp, a photo sheet made by tools/sheet.js. */
 (function () {
   'use strict';
-  const T = THREE, TAU = Math.PI * 2, S = new T.SphereGeometry(1, 32, 22);
+  const T = THREE, TAU = Math.PI * 2, S = new T.SphereGeometry(1, 32, 22); S.kept = true;
   const m = function (c, r, o) { return new T.MeshPhysicalMaterial(Object.assign({ color: new T.Color(c).convertSRGBToLinear(), roughness: r === undefined ? 0.35 : r, clearcoat: 0.5, clearcoatRoughness: 0.2 }, o || {})); };
   const gold = function () { return m(0xffb81f, 0.22, { metalness: 0.75 }); };
   const b = function (g, mt, sx, sy, sz, x, y, z) { const o = new T.Mesh(S, mt); o.scale.set(sx, sy, sz); o.position.set(x || 0, y || 0, z || 0); g.add(o); return o; };

@@ -101,7 +101,7 @@
     }
 
     X.calm = function () { W.on = false; surf.visible = false; W.level = W.want = 0; };
-    X.clear = function () { J.t = C.t = -1; J.cb = C.cb = null; jug.visible = stream.visible = scoop.visible = false; X.pouring = false; X.rattle = 0; snd.loop('l_pour', 0); X.calm(); X.plate(false); while (slot.children.length) slot.remove(slot.children[0]); };
+    X.clear = function () { J.t = C.t = -1; J.cb = C.cb = null; jug.visible = stream.visible = scoop.visible = false; X.pouring = false; X.rattle = 0; snd.loop('l_pour', 0); X.calm(); X.plate(false); while (slot.children.length) slot.remove(window.Fast.free(slot.children[0])); };
     X.size = function (k) { X.k = k; bowl.scale.setScalar(k); };
     X.update = function (dt) {
       time += dt; if (!bowl.visible) { if (J.t >= 0 || C.t >= 0) X.clear(); return; } pourStep(dt); scoopStep(dt);

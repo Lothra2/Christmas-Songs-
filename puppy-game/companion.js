@@ -11,7 +11,7 @@
     const g = new T.Group(), D = root.userData, p = g.position, X = { g: g, D: D, yaw: 0, want: 0, path: [], speed: 1.5, cb: null, size: size, t: Math.random() * 9, watch: null, stay: null };
     root.scale.setScalar(size); root.position.y = 2.545 * size; g.add(root); D.calm = true; D.speed = 0;
     const tx = document.createElement('canvas'); tx.width = tx.height = 64; { const x = tx.getContext('2d'), q = x.createRadialGradient(32, 32, 2, 32, 32, 31); q.addColorStop(0, 'rgba(30,12,44,.8)'); q.addColorStop(1, 'rgba(30,12,44,0)'); x.fillStyle = q; x.fillRect(0, 0, 64, 64); }
-    const sh = new T.Mesh(new T.PlaneGeometry(1.5 * size, 1.1 * size), new T.MeshBasicMaterial({ map: new T.CanvasTexture(tx), transparent: true, depthWrite: false, opacity: 0.75 })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.012; g.add(sh);
+    const st = new T.CanvasTexture(tx); st.own = true; const sh = new T.Mesh(new T.PlaneGeometry(1.5 * size, 1.1 * size), new T.MeshBasicMaterial({ map: st, transparent: true, depthWrite: false, opacity: 0.75 })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.012; g.add(sh);
     X.at = function (x, z, yaw) { p.set(x, 0, z); X.path = []; X.cb = null; D.speed = 0; X.yaw = X.want = yaw === undefined ? X.yaw : yaw; g.rotation.y = X.yaw; };
     X.go = function (x, z, speed, cb) { X.path = G.worlds.route(p.x, p.z, x, z, 0.24); X.speed = speed || 1.6; X.cb = cb || null; X.stay = null; };
     X.walking = function () { return X.path.length > 0; };
@@ -39,7 +39,7 @@
     X.on = function () { return !!(P && P.shown()); }; X.pos = function () { return P.g.position; }; X.person = function () { return P; }; X.busy = function () { return job || (P && P.walking()); };
     const watch = function () { const d = G.dog(); return d && d.root.visible ? d.point('head', tmp) : null; };
     X.build = function () {
-      const p = G.state().player, k = p.avatar + JSON.stringify(p.face); if (P && k === key) return; if (P) P.show(false); key = k;
+      const p = G.state().player, k = p.avatar + JSON.stringify(p.face); if (P && k === key) return; if (P) { P.show(false); window.Fast.free(P.g); } key = k;
       P = window.Person(G, window.Avatar.build(p.avatar, p.face, { lite: 1.42 }), S); P.watch = watch;
     };
     const spot = function (r) { return (G.tall() ? TALL : SPOT)[r]; };
@@ -66,7 +66,7 @@
     /* the wind up, and the ball leaves from the hand */
     X.toss = function (obj, x, z, cb) {
       job = true; const q = spot('park'), throwIt = function () {
-        P.face(x, z); let t = -0.3; obj.visible = true; P.hold = function (dt) { t += dt; if (t >= 0 && !obj.userData.wind) { obj.userData.wind = 1; P.play('toss'); } P.hand(1, obj.position); if (t > 0.5) { P.hold = null; obj.userData.wind = 0; cb(obj.position.clone()); G.after(0.9, function () { job = false; P.stay = null; if (P.shown()) X.play('look'); }); } };
+        P.face(x, z); let t = -0.45; const p0 = obj.position.clone(); obj.visible = true; /* it hops from the grass into the hand */ P.hold = function (dt) { t += dt; if (t >= 0 && !obj.userData.wind) { obj.userData.wind = 1; P.play('toss'); } P.hand(1, tmp); const k = Math.min(1, (t + 0.45) / 0.38); obj.position.lerpVectors(p0, tmp, k); obj.position.y += Math.sin(k * Math.PI) * 0.35; if (t > 0.5) { P.hold = null; obj.userData.wind = 0; cb(obj.position.clone()); G.after(0.9, function () { job = false; P.stay = null; if (P.shown()) X.play('look'); }); } };
       }; if (Math.hypot(P.g.position.x - q[0], P.g.position.z - q[1]) > 0.5) P.go(q[0], q[1], 2.4, throwIt); else throwIt();
     };
     /* where the dog brings the toy back */

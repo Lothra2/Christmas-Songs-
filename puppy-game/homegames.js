@@ -6,13 +6,14 @@
     const T = THREE, L = G.L, h = G.h, ic = G.ic, UI = G.UI, sfx = G.sfx, fx = G.fx, TEX = G.TEX, TAU = Math.PI * 2, box = document.querySelector('#play'), K = window.Icons.kit, V = function (x, y, z) { return new T.Vector3(x, y, z); }, rnd = function (a, b) { return a + Math.random() * (b - a); }, pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
     let cur = null, stuff = null, run = 0, best = 0; const X = {}, tmp = V(0, 0, 0);
     const safe = function (f) { const r = run; return function (o) { if (r === run && cur) f(o); }; }, wait = function (s, f) { G.after(s, safe(f)); };
+    const drop = function (o) { if (stuff && o) stuff.remove(window.Fast.free(o)); };
     const put = function (o) { stuff.add(o); o.traverse(function (q) { if (q.isMesh) { q.castShadow = true; } }); return o; };
     const scr = function (p) { const q = tmp.copy(p).project(G.camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; };
     let pillN = null, tipE = null;
     function tip(es, en) { const t = L(es, en); if (!t) { if (tipE) tipE.hidden = true; return; } tipE.hidden = false; UI.set(tipE, t); tipE.animate([{ transform: 'translateX(-50%) scale(.85)' }, { transform: 'translateX(-50%) scale(1)' }], { duration: 220, easing: 'cubic-bezier(.2,1.6,.4,1)' }); }
     function score(n, of, icon) { pillN.textContent = ''; for (let i = 0; i < of; i++) { const e = ic(icon); if (i >= n) e.classList.add('no'); pillN.append(e); } }
     X.active = function () { return !!cur; };
-    X.stop = function () { if (!cur) return; const c = cur; cur = null; run++; if (c.end) c.end(); if (stuff) { G.scene.remove(stuff); stuff = null; } box.hidden = true; box.textContent = ''; document.querySelector('#hud').classList.remove('dim'); G.busy(false); G.setFree(null); G.rig.want = 0; const d = G.dog(); if (d) { d.root.visible = true; d.autoIdle = true; d.setHold('idle'); } G.frameRoom(); };
+    X.stop = function () { if (!cur) return; const c = cur; cur = null; run++; if (c.end) c.end(); if (stuff) { G.scene.remove(window.Fast.free(stuff)); stuff = null; } box.hidden = true; box.textContent = ''; document.querySelector('#hud').classList.remove('dim'); G.busy(false); G.setFree(null); G.rig.want = 0; const d = G.dog(); if (d) { d.root.visible = true; d.autoIdle = true; d.setHold('idle'); } G.frameRoom(); };
     X.start = function (name) {
       X.stop(); run++; cur = GAMES[name](); cur.name = name; stuff = new T.Group(); G.scene.add(stuff); G.busy(true); G.guide.hide(); document.querySelector('#hud').classList.add('dim'); box.hidden = false; box.textContent = '';
       pillN = h('div', { class: 'pill glass' }); tipE = h('div', { class: 'ptip glass', hidden: '' }); box.append(h('div', { class: 'ptop' }, pillN, h('button', { class: 'round glass x', 'aria-label': L('Salir', 'Leave'), on: { click: function () { sfx.tap(); const r = G.state().room; X.stop(); G.enterRoom(r, true); } } }, ic('close'))), tipE);
@@ -64,14 +65,14 @@
         };
         const take = function () {
           const b = ball, d = G.dog(), good = Math.abs(1 - b.t / b.d) * b.d < 0.24; b.done = true; if (ring) { ring.remove(); ring = null; } d.play('jumpCatch', 0.7); sfx.swish();
-          if (good) { hits++; score(hits, N, 'treat'); wait(0.16, function () { stuff.remove(b.o); ball = null; const p = d.point('mouth', V(0, 0, 0)); sfx.munch(); sfx.good(); fx.crumbs(p, 22, { colors: window.Food.menu[b.id].c, v: 1.9, up: 2.6, s: 0.024 }); G.burst3(TEX.star, p, 9, { size: 0.26 }); G.shake(0.08); tip(pick(['¡Ñam!', '¡Qué salto!', '¡Atrapada!']), pick(['Yum!', 'What a jump!', 'Got it!'])); }); } else { sfx.oops(); b.miss = 1; tip('Espera a que los círculos se junten', 'Wait until the circles meet'); }
-          wait(1.25, function () { if (ball === b) { stuff.remove(b.o); ball = null; } d.play('idle', 0); d.face(0); throwIt(); });
+          if (good) { hits++; score(hits, N, 'treat'); wait(0.16, function () { drop(b.o); ball = null; const p = d.point('mouth', V(0, 0, 0)); sfx.munch(); sfx.good(); fx.crumbs(p, 22, { colors: window.Food.menu[b.id].c, v: 1.9, up: 2.6, s: 0.024 }); G.burst3(TEX.star, p, 9, { size: 0.26 }); G.shake(0.08); tip(pick(['¡Ñam!', '¡Qué salto!', '¡Atrapada!']), pick(['Yum!', 'What a jump!', 'Got it!'])); }); } else { sfx.oops(); b.miss = 1; tip('Espera a que los círculos se junten', 'Wait until the circles meet'); }
+          wait(1.25, function () { if (ball === b) { drop(b.o); ball = null; } d.play('idle', 0); d.face(0); throwIt(); });
         };
         return {
           begin: function () { const d = G.dog(); d.root.position.set(0, 0, 0); d.face(0); score(0, N, 'treat'); G.shoot(G.tall() ? 0.86 : 0.86, 0.95); tip('Toca cuando los círculos se junten', 'Tap when the circles meet'); wait(1.4, throwIt); },
           down: function () { if (ball && !ball.done && ball.t > 0.25) take(); },
           update: function (dt) { const b = ball; if (!b) return; b.t += dt; const u = b.t / b.d; b.o.position.lerpVectors(b.from, b.to, u); b.o.position.y = b.from.y + (b.to.y - b.from.y) * u + Math.sin(Math.min(1.4, u) * Math.PI) * 0.75; if (u > 1) b.o.position.y = b.to.y - (u - 1) * (u - 1) * 6 - (u - 1) * 2; if (b.o.position.y < 0.05) b.o.position.y = 0.05; b.o.rotation.x += dt * 5; b.o.rotation.z += dt * 3; if (Math.random() < dt * 20) G.spawn(TEX.star, b.o.position.x, b.o.position.y, b.o.position.z, { vy: 0, life: 0.4, size: 0.11 });
-            if (ring) { const p = scr(b.to); ring.style.left = p[0] + 'px'; ring.style.top = p[1] + 'px'; ring.style.setProperty('--s', Math.max(0.25, 1 + (1 - u) * 1.9)); ring.classList.toggle('now', Math.abs(1 - u) * b.d < 0.2); } if (!b.done && u > 1.2) { b.done = true; if (ring) { ring.remove(); ring = null; } sfx.oops(); G.dog().play('tilt', 1); tip('¡Casi! Toca un poquito antes', 'So close! Tap a bit earlier'); wait(1.1, function () { stuff.remove(b.o); ball = null; throwIt(); }); } },
+            if (ring) { const p = scr(b.to); ring.style.left = p[0] + 'px'; ring.style.top = p[1] + 'px'; ring.style.setProperty('--s', Math.max(0.25, 1 + (1 - u) * 1.9)); ring.classList.toggle('now', Math.abs(1 - u) * b.d < 0.2); } if (!b.done && u > 1.2) { b.done = true; if (ring) { ring.remove(); ring = null; } sfx.oops(); G.dog().play('tilt', 1); tip('¡Casi! Toca un poquito antes', 'So close! Tap a bit earlier'); wait(1.1, function () { drop(b.o); ball = null; throwIt(); }); } },
           end: function () { if (ring) ring.remove(); },
         };
       },
@@ -132,7 +133,7 @@
         if (phase !== 'add' || chosen.length + fly.length >= 3) return; const o = m[0].slice(0, 2) === 'f_' ? (function () { const f = window.Food.build(m[0].slice(2)); f.scale.setScalar(0.95); return f; })() : model(m[0], 0.42), s = chosen.length % 2 ? 1 : -1; put(o); fly.push({ o: o, m: m, t: 0, from: V(s * 1.3, 1.5, 1.7) }); sfx.whoosh(); G.dog().lookX = s; tip('', '');
       };
       const land = function (f) {
-        stuff.remove(f.o); chosen.push(f.m[0]); const c = new T.Color(f.m[3]).convertSRGBToLinear(); want.lerp(c, chosen.length === 1 ? 0.95 : 0.5); { const q = want.clone().convertLinearToSRGB().getHSL({ h: 0, s: 0, l: 0 }); want.setHSL(q.h, Math.max(0.82, q.s), Math.min(0.68, Math.max(0.52, q.l))).convertSRGBToLinear(); } sfx.splash(); wobble = 1; G.shake(0.05); const at = V(P.x, 0.95, P.z); fx.crumbs(at, 16, { colors: [f.m[3], 0xffffff], v: 1.3, up: 2.6, s: 0.02 }); for (let i = 0; i < 5; i++) fx.puff(at, { v: [rnd(-0.5, 0.5), rnd(0.4, 1), 0.2], s: 0.25, a: 0.5, life: 0.9, c: c }); const d = G.dog(); d.react('ears', 0.5, 0.5); if (f.m[0] === 'fire') { d.play('stumble', 0.6); sfx.yip(1.2); } else if (f.m[0] === 'snowflake') d.react('shiver', 1, 0.8); else d.play(pick(['tilt', 'happy', 'bark']), 0.84);
+        drop(f.o); chosen.push(f.m[0]); const c = new T.Color(f.m[3]).convertSRGBToLinear(); want.lerp(c, chosen.length === 1 ? 0.95 : 0.5); { const q = want.clone().convertLinearToSRGB().getHSL({ h: 0, s: 0, l: 0 }); want.setHSL(q.h, Math.max(0.82, q.s), Math.min(0.68, Math.max(0.52, q.l))).convertSRGBToLinear(); } sfx.splash(); wobble = 1; G.shake(0.05); const at = V(P.x, 0.95, P.z); fx.crumbs(at, 16, { colors: [f.m[3], 0xffffff], v: 1.3, up: 2.6, s: 0.02 }); for (let i = 0; i < 5; i++) fx.puff(at, { v: [rnd(-0.5, 0.5), rnd(0.4, 1), 0.2], s: 0.25, a: 0.5, life: 0.9, c: c }); const d = G.dog(); d.react('ears', 0.5, 0.5); if (f.m[0] === 'fire') { d.play('stumble', 0.6); sfx.yip(1.2); } else if (f.m[0] === 'snowflake') d.react('shiver', 1, 0.8); else d.play(pick(['tilt', 'happy', 'bark']), 0.84);
         const left = 3 - chosen.length; if (left) tip(left === 1 ? '¡Uno más!' : 'Faltan ' + left, left === 1 ? 'One more!' : left + ' to go'); else { phase = 'stir'; shelf.remove(); tipE.style.bottom = 'calc(var(--b) - 4px)'; tip('{i:point} ¡Revuelve en círculos!', '{i:point} Stir in circles!'); sfx.ok(); }
       };
       const boom = function () {
@@ -142,7 +143,7 @@
           pot.visible = spoon.visible = false; dish = put(plate(chosen, want)); dish.position.set(P.x, 1.6, P.z); dish.vy = 2.4; UI.set(document.querySelector('#banner'), L(D[1], D[2])); G.banner(L(D[1], D[2]), 2600); setPill(); if (fresh) { G.say('cook2', 0.6); } sfx.star(); G.gainXp(4);
           wait(1.7, function () { const h = G.sizeUp(dish.food, 1, 0.42), line = G.dine({ at: P, from: [-0.4, -0.2], h: h.h, fr: h.r, base: 0.02, rim: 0.1, r: 0.42, out: 0.46, N: 5, after: wait,
             bite: function (i, k) { sfx.munch(); dish.to = k; wobble = 0.4; fx.crumbs(d.point('mouth', V(0, 0, 0)), 12, { colors: [want.clone().convertLinearToSRGB().getHex(), 0xffffff, 0xffd23f], v: 1.3, up: 2.2, s: 0.02 }); if (i === 2) sfx.splash(); wait(0.34, function () { sfx.munch(); }); },
-            end: safe(function () { d.react('lick', 1, 1); sfx.gulp(); G.go(line.wait[0], line.wait[1], 1.8, safe(function () { d.face(0.2); wait(0.4, function () { sfx.burp(); }); wait(0.9, function () { stuff.remove(dish); dish = null; G.go(0, 0.35, 2.6, function () { d.face(0.15); effect(D, fresh); }, 'straight'); }); }), 'straight'); }) });
+            end: safe(function () { d.react('lick', 1, 1); sfx.gulp(); G.go(line.wait[0], line.wait[1], 1.8, safe(function () { d.face(0.2); wait(0.4, function () { sfx.burp(); }); wait(0.9, function () { drop(dish); dish = null; G.go(0, 0.35, 2.6, function () { d.face(0.15); effect(D, fresh); }, 'straight'); }); }), 'straight'); }) });
             dish.s = h.s; G.go(line.spot[0], line.spot[1], 3, function () { sfx.yip(G.pitch()); line.eat(); }, 'free'); });
         });
       };
@@ -189,7 +190,7 @@
       if (t >= m.d) { stopMad(); if (m.cb) m.cb(); }
     }
     /* the bigger games live in their own files (lab.js, health.js) and use the same helpers */
-    const H = { G: G, X: X, box: box, put: put, wait: wait, safe: safe, tip: tip, score: score, model: model, scr: scr, V: V, K: K, rnd: rnd, pick: pick, nearest: nearest, drop: function (o) { if (stuff) stuff.remove(o); }, pill: function (t) { UI.set(pillN, t); pillN.hidden = !t; }, tipAt: function (css) { tipE.style.cssText = css || ''; }, mad: startMad, leave: function (again) { const r = G.state().room, n = cur && cur.name; X.stop(); G.enterRoom(r, true); if (again) X.start(n); } };
+    const H = { G: G, X: X, box: box, put: put, wait: wait, safe: safe, tip: tip, score: score, model: model, scr: scr, V: V, K: K, rnd: rnd, pick: pick, nearest: nearest, drop: drop, pill: function (t) { UI.set(pillN, t); pillN.hidden = !t; }, tipAt: function (css) { tipE.style.cssText = css || ''; }, mad: startMad, leave: function (again) { const r = G.state().room, n = cur && cur.name; X.stop(); G.enterRoom(r, true); if (again) X.start(n); } };
     (window.HOMEGAMES || []).forEach(function (f) { Object.assign(GAMES, f(H)); });
     X.recipe = recipe; X.mad = startMad; X.calm = stopMad; X.dishes = DISH; return X;
   };

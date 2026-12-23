@@ -33,7 +33,7 @@
       if (scene === 3) { D.lookX = Math.sin(n * 1.1) * 0.8; if (Math.random() < dt * 5) G.spawn(TEX.star, rnd(-4, 4), rnd(1, 4), rnd(-2, 0), { vy: -0.5, life: 1.2, size: rnd(0.08, 0.2) }); }
     };
     const loop = function () { if (over) return; const n = performance.now(), dt = Math.min(0.05, (n - lt) / 1000); lt = n; step(dt); requestAnimationFrame(loop); }; let lt = performance.now(); requestAnimationFrame(loop);
-    function end() { if (over) return; over = true; next++; G.snd.hush(); G.setFree(null); G.scene.remove(grp); grp.traverse(function (o) { if (o.isMesh) o.geometry.dispose(); }); cine.hidden = true; cine.textContent = ''; D.setHold('idle'); D.autoIdle = true; D.lookY = 0; D.setGlow(null, 0); done(); }
+    function end() { if (over) return; over = true; next++; G.snd.hush(); G.setFree(null); G.scene.remove(window.Fast.free(grp)); cine.hidden = true; cine.textContent = ''; D.setHold('idle'); D.autoIdle = true; D.lookY = 0; D.setGlow(null, 0); done(); }
     s1();
   };
 })();

@@ -46,7 +46,12 @@
     pts.forEach(function (q) { for (let j = 0; j < 3; j++) c[j] += q[j] / (n + 1); }); p.mid = c; p.far = 0; pts.forEach(function (q, i) { p.far = Math.max(p.far, Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]) + rad(i / n)); }); p.far += 0.3; return p;
   }
   const curve = function (pts, n) { return new T.CatmullRomCurve3(pts.map(function (p) { return V(p[0], p[1], p[2]); })).getPoints(n).map(function (p) { return [p.x, p.y, p.z]; }); };
-  const cache = new Map(); function keep(k, f) { if (RES !== 1) k += '~' + RES; let g = cache.get(k); if (!g) { g = f(); cache.set(k, g); if (cache.size > 60) cache.delete(cache.keys().next().value); } return g; }
+  /* the last sixty pieces stay ready. The one nobody has asked for in the longest time gives its memory back */
+  const cache = new Map(); function keep(k, f) {
+    if (RES !== 1) k += '~' + RES; let g = cache.get(k); if (g) cache.delete(k); else { g = f(); g.kept = true; } cache.set(k, g);
+    if (cache.size > 60) { const q = cache.keys().next().value, old = cache.get(q), l = old.userData && old.userData.lean; cache.delete(q); [old, l].forEach(function (x) { if (x && x.dispose) { x.kept = false; window.Fast.toss(x); } }); }
+    return g;
+  }
 
   /* ---------- three materials: skin that glows at the edge of the light, brushed hair, soft fleece ---------- */
   const NOISE = 'float ah(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); } float an(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(ah(i), ah(i + vec3(1,0,0)), f.x), mix(ah(i + vec3(0,1,0)), ah(i + vec3(1,1,0)), f.x), f.y), mix(mix(ah(i + vec3(0,0,1)), ah(i + vec3(1,0,1)), f.x), mix(ah(i + vec3(0,1,1)), ah(i + vec3(1,1,1)), f.x), f.y), f.z); }\n';
@@ -85,7 +90,7 @@
     q.customProgramCacheKey = function () { return 'av6' + kind; }; return q;
   }
   /* big pieces cast their shadow with a light copy of their triangles */
-  const lean = function (geo) { if (!geo.index || geo.index.count < 4500) return null; const u = geo.userData; return u.lean || (u.lean = window.Fast.split(geo, 0.12)); };
+  const lean = function (geo) { if (!geo.index || geo.index.count < 4500) return null; const u = geo.userData; if (!u.lean) { u.lean = window.Fast.split(geo, 0.12); u.lean.kept = geo.kept; } return u.lean; };
   const mesh = function (g, geo, mt) { const l = lean(geo), o = new T.Mesh(l || geo, mt); if (l) window.Fast.cheapShadow(o); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
   /* a tube that gets thinner towards both ends, or one */
   function tube(pts, r, ends) { const c = new T.CatmullRomCurve3(pts), n = 30, k = 10, g = new T.TubeGeometry(c, n, r, k), p = g.attributes.position; for (let i = 0; i <= n; i++) { const u = i / n, q = c.getPointAt(u), s = ends === 1 ? Math.pow(1 - u, 0.7) : ends === 3 ? 1 - u * 0.5 : Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, u * 0.94 + 0.03))), 0.6); for (let j = 0; j <= k; j++) { const o = i * (k + 1) + j; p.setXYZ(o, q.x + (p.getX(o) - q.x) * s, q.y + (p.getY(o) - q.y) * s, q.z + (p.getZ(o) - q.z) * s); } } g.computeVertexNormals(); return g; }
