@@ -11,11 +11,12 @@ A 3D puppy game for iPad and phones. Plain scripts, no build step: serve this fo
 | `intro.js`, `story.js` | Opening story, every line the narrator says, missions |
 | `dog.js`, `dogmesh.js` | The dog: skeleton, fur, faces, actions, reactions |
 | `fx.js` | Water, foam, bubbles, steam, crumbs, puddles, drops on the glass |
-| `sets.js`, `worlds.js`, `light/` | The 3D rooms and their baked light |
+| `sets.js`, `worlds.js`, `light/` | The 3D rooms, their baked light and the time of day (from the clock of the device) |
 | `postfx.js` | The film camera: blurred backgrounds, soft glow, colour grade. Turns itself off step by step on slow devices, and is skipped without WebGL 2 |
 | `xmas.js` | The Christmas tree and the string lights of the living room |
 | `flora.js` | Living grass and leaves: grown from the simple blades of each set, moved by wind, parted by the dog |
 | `accessories.js`, `icons.js`, `food.js` | Models for clothes, icons and food |
+| `meal.js` | Serving food and pouring water into the bowl |
 | `avatar.js` | The player: sculpted face, hair and body, twelve costumes, outfit colour and hood |
 | `ui.js`, `uisheet.js`, `art/ui.webp` | Interface helpers and the baked picture sheet |
 | `sounds.js`, `snd/` | Sound engine, effects, music and narration (es, en) |

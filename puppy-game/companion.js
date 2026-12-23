@@ -51,6 +51,7 @@
     X.apart = function (dt) {
       const d = G.dog(); if (!d || !d.root.visible || !P.shown()) return 0; const p = P.g.position, q = d.root.position, g = d.growth || 1, hs = g * (d.headScale || 1), wide = P.D.wide || 1.04; push[0] = push[1] = 0; P.D.head.getWorldPosition(A);
       for (let i = 0; i < 2; i++) { gap(A.x, A.y, A.z, S * wide, d.point('head', B), 0.375 * hs); gap(A.x, A.y, A.z, S * wide, d.point('mouth', B), 0.17 * hs); gap(A.x, A.y, A.z, S * wide, d.point('body', B), 0.29 * g); gap(p.x, 0.42, p.z, 0.19, d.point('body', B), 0.3 * g); gap(p.x, 0.42, p.z, 0.19, d.point('chest', B), 0.3 * g); }
+      if (d.S.fold > 0.02) ['earL2', 'earR2'].forEach(function (n) { gap(p.x, 0.16, p.z, 0.24, d.b[n].getWorldPosition(B), (0.1 + 0.2 * d.S.fold) * g); }); /* ears spread on the floor: a step aside */
       const l = Math.hypot(push[0], push[1]); if (l < 0.004) return 0; const k = Math.min(1, (1.1 + l * 5) * dt / l), lim = G.tall() ? 1.02 : 2.3, x0 = p.x; p.x += push[0] * k; p.z += push[1] * k; const x1 = Math.max(-lim, Math.min(lim, p.x)); if (Math.abs(x0) <= lim && x1 !== p.x) { if (!d.move) q.x -= p.x - x1; p.x = x1; } return l;
     };
     X.place = function (r) { if (!P) return; X.reset(); room = r; job = false; hug = 0; P.D.loop = null; const q = spot(r); if (!q) { P.show(false); return; } P.stay = null; P.at(q[0], q[1], 0); P.show(true); idle = 5; };

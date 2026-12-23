@@ -154,21 +154,21 @@
   /* the floor is solid: the lowest point of the coat decides how high the body lies. While it rolls it leans until the head and the rump both touch */
   const SOLID = /lie|sleep|sniff|paw|howl|peek|roll|playdead|leap|faint|beg|hit|flip|stumble|dizzy|sneeze|spit/;
   Dog.prototype.ground = function (g, dt) {
-    const L = this.low || (this.low = [9, 0, 9, 0]), self = this; if (!this.soles) { this.soles = this.points.filter(function (o) { return !o.ear; }); const hd = /head|jaw|neck/; this.soles.forEach(function (o) { o.fore = hd.test(o.b.name); }); }
+    const L = this.low || (this.low = [9, 0, 9, 0]), self = this; if (!this.soles) { this.soles = this.points.filter(function (o) { return !o.ear && o.b.name.slice(0, 4) !== 'tail'; }); const hd = /head|jaw|neck/; this.soles.forEach(function (o) { o.fore = hd.test(o.b.name); }); }
     const scan = function () {
       self.rig.updateWorldMatrix(true, true); const m = self.root.matrixWorld.elements, x0 = m[12], y0 = m[13], z0 = m[14], sx = m[8], sz = m[10]; L[0] = L[2] = 9;
       for (const o of self.soles) { const e = o.b.matrixWorld.elements, l = o.l, y = e[1] * l.x + e[5] * l.y + e[9] * l.z + e[13] - y0, i = o.fore ? 0 : 2; if (y < L[i]) { L[i] = y; L[i + 1] = (e[0] * l.x + e[4] * l.y + e[8] * l.z + e[12] - x0) * sx + (e[2] * l.x + e[6] * l.y + e[10] * l.z + e[14] - z0) * sz; } }
     };
-    scan(); const w = this.S.fold; let tl = this.tilt || 0; if (w > 0.02 || abs(tl) > 0.001) { const q = max(0.25, L[1] - L[3]), a = max(-0.5, min(0.5, tl + Math.atan((L[0] - L[2]) / q))) * w; tl += (a - tl) * (dt < 0.001 ? 1 : 1 - Math.exp(-dt * 12)); this.tilt = tl; this.rig.rotation.x = tl; scan(); } else this.tilt = 0;
+    const w = this.S.fold; let tl = this.tilt || 0; this.rig.rotation.x = tl; scan(); if (w > 0.02 || abs(tl) > 0.001) { const q = max(0.25, L[1] - L[3]), a = max(-0.5, min(0.5, tl + Math.atan((L[0] - L[2]) / q))) * w; tl += (a - tl) * (dt < 0.001 ? 1 : 1 - Math.exp(-dt * 12)); this.tilt = tl; this.rig.rotation.x = tl; scan(); } else this.tilt = 0;
     const lo = min(L[0], L[2]) - 0.008; this.rig.position.y -= lo < 0 ? lo : lo * g;
   };
-  /* the ears lie down on the floor instead of going through it: the smallest turn that brings them out */
+  /* the ears and the tail lie down on the floor instead of going through it: the smallest turn that brings them out */
   Dog.prototype.earFloor = function (dt) {
-    const E = this.earF || (this.earF = [0, 0]), b = this.b, ax = this.look.ears === 'pointy' || this.look.ears === 'button' ? 'x' : 'z', y0 = this.root.matrixWorld.elements[13]; if (!this.earPts) { const S = this.points; this.earPts = ['L', 'R'].map(function (n) { return S.filter(function (o) { return o.b.name.indexOf('ear' + n) === 0; }); }); }
-    for (let i = 0; i < 2; i++) {
-      const e = b['ear' + 'LR'[i] + 1], r0 = e.rotation[ax], pts = this.earPts[i], low = function (d) { e.rotation[ax] = r0 + d; e.updateWorldMatrix(false, true); let lo = 9; for (const o of pts) { const m = o.b.matrixWorld.elements, l = o.l, y = m[1] * l.x + m[5] * l.y + m[9] * l.z + m[13] - y0; if (y < lo) lo = y; } return lo; };
+    const E = this.earF || (this.earF = [0, 0, 0]), b = this.b, stiff = this.look.ears === 'pointy' || this.look.ears === 'button', y0 = this.root.matrixWorld.elements[13]; if (!this.earPts) { const S = this.points; this.earPts = ['earL', 'earR', 'tail'].map(function (n) { return S.filter(function (o) { return o.b.name.indexOf(n) === 0; }); }); }
+    for (let i = 0; i < 3; i++) {
+      const e = b[['earL1', 'earR1', 'tail1'][i]], ax = i > 1 || stiff ? 'x' : 'z', r0 = e.rotation[ax], pts = this.earPts[i], low = function (d) { e.rotation[ax] = r0 + d; e.updateWorldMatrix(false, true); let lo = 9; for (const o of pts) { const m = o.b.matrixWorld.elements, l = o.l, y = m[1] * l.x + m[5] * l.y + m[9] * l.z + m[13] - y0; if (y < lo) lo = y; } return lo; };
       let d = 0; if (pts.length && low(0) < 0) { let best = -9, bd = 0; for (let k = 1; k <= 10 && best < 0; k++) for (const sg of E[i] < 0 ? [-1, 1] : [1, -1]) { const y = low(k * 0.24 * sg); if (y > best) { best = y; bd = k * 0.24 * sg; } if (y >= 0) break; } d = bd; if (best >= 0) { let a = bd * (1 - 0.24 / abs(bd)), c = bd; for (let k = 0; k < 4; k++) { const m = (a + c) / 2; if (low(m) >= 0) c = m; else a = m; } d = c; } }
-      E[i] += (d - E[i]) * (dt < 0.001 ? 1 : 1 - Math.exp(-dt * (abs(d) > abs(E[i]) ? 40 : 14))); e.rotation[ax] = r0 + E[i];
+      E[i] += (d - E[i]) * (dt < 0.001 || abs(d) > abs(E[i]) ? 1 : 1 - Math.exp(-dt * 14)); if (pts.length && low(E[i]) < -0.01) E[i] = d; e.rotation[ax] = r0 + E[i];
     }
   };
   /* soft contact shadows: one under the body, one under every paw */
@@ -179,9 +179,11 @@
     for (let i = 0; i < 5; i++) { const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: blobTex, color: 0x24102e, transparent: true, depthWrite: false, opacity: 0 })); m.rotation.x = -Math.PI / 2; m.renderOrder = -1; m.position.y = 0.006 + i * 0.001; this.root.add(m); this.blobs.push(m); }
   };
   Dog.prototype.updateContact = function () {
-    const g = this.growth, B = this.blobs, lift = this.rig.position.y, y0 = -this.root.position.y + (this.floorY || 0) + 0.006, hop = lift + max(0, this.root.position.y - (this.floorY || 0)); this.root.updateWorldMatrix(true, false); const inv = m1.copy(this.root.matrixWorld).invert();
+    const g = this.growth, B = this.blobs, fd = this.S.fold, lift = this.rig.position.y * (1 - fd), y0 = -this.root.position.y + (this.floorY || 0) + 0.006, hop = lift + max(0, this.root.position.y - (this.floorY || 0)); this.root.updateWorldMatrix(true, false); const inv = m1.copy(this.root.matrixWorld).invert();
     this.b.body.getWorldPosition(v1).applyMatrix4(inv); B[0].position.set(v1.x, y0, v1.z); const low = max(0, 1 - (v1.y - lift) / (0.75 * g)); B[0].scale.set((0.95 + hop * 0.5) * g, (1.45 + hop * 0.5) * g, 1); B[0].rotation.z = this.rig.rotation.y; B[0].material.opacity = (0.72 + low * 0.18) / (1 + hop * 2.5);
     for (let i = 0; i < 4; i++) { this.b['leg' + i + 'd'].getWorldPosition(v1).applyMatrix4(inv); const h = max(0, v1.y - y0 - 0.06 * g), b = B[i + 1]; b.position.set(v1.x, y0 + 0.001 + i * 0.0005, v1.z); b.scale.setScalar(0.36 * g * (1 + h)); b.material.opacity = 0.95 * max(0, 1 - h * 4); }
+    /* on its back the weight is on the head and the rump */
+    if (fd > 0.02) { const b = B[1]; this.b.head.getWorldPosition(v1).applyMatrix4(inv); b.position.x += (v1.x - b.position.x) * fd; b.position.z += (v1.z - b.position.z) * fd; b.scale.setScalar(0.36 * g + (0.98 * this.headScale - 0.36) * g * fd); b.material.opacity += (0.9 - b.material.opacity) * fd; B[0].material.opacity += (0.92 - B[0].material.opacity) * fd; }
   };
   Dog.prototype.setGrowth = function (s, hs) { this.growth = s; this.headScale = hs; this.rig.scale.setScalar(s); this.b.head.scale.setScalar(hs); };
   Dog.prototype.setAccessory = function (slot, id) {
@@ -411,7 +413,7 @@
       const q = i * 2 + j, sx = i ? 1 : -1, tgt = (soft ? S.ear * 0.5 : -S.ear * 0.9) + (soft ? -sx * roll * 0.5 + S.fold * (j ? 0.25 : 1.15) : 0); this.earV[q] += ((tgt - this.earA[q]) * (soft ? 90 : 220) - this.earV[q] * (soft ? 7 : 16)) * min(dt, 0.033) - (soft ? kick * (j ? 5 : 3) : kick * 1.2); this.earA[q] = max(-0.5, min(1.5, this.earA[q] + this.earV[q] * min(dt, 0.033)));
       b['ear' + 'LR'[i] + (j + 1)].rotation.set(soft ? 0 : -S.fold * (j ? 0.3 : 1.05) - S.ear * 0.4 + (sin(this.t * 0.9 + i * 2) > 0.985 ? 0.3 : 0), 0, sx * this.earA[q] * (soft ? 1 : 0.6));
     }
-    if (S.fold > 0.02 || this.earF && abs(this.earF[0]) + abs(this.earF[1]) > 0.01) this.earFloor(dt);
+    if (S.fold > 0.02 || this.earF && abs(this.earF[0]) + abs(this.earF[1]) + abs(this.earF[2]) > 0.01) this.earFloor(dt);
     /* face */
     for (const e of this.eyes) {
       const o = S.eye * (1 - (this.look.lid || 0)), tilt = this.look.tilt || 0; (e.gl || (e.gl = e.g.children.filter(function (c) { return c.material && c.material.isMeshBasicMaterial; }))).forEach(function (c) { c.visible = o > 0.45; }); e.up.rotation.x = -0.8 + (1 - o) * 1.16 + S.mad * 0.42; e.lo.rotation.x = 0.96 - (1 - o) * 0.6 - S.mouth * 0.14; e.up.rotation.z = e.side * (-0.16 + tilt + S.mad * 0.6); e.lo.rotation.z = e.side * tilt * 1.3;
