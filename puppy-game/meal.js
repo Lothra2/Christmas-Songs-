@@ -14,7 +14,7 @@
     [[0, 0.085, 0.419, 0.05, 0.042], [-0.052, 0.128, 0.41, 0.019, 0.023], [-0.018, 0.146, 0.41, 0.019, 0.024], [0.018, 0.146, 0.41, 0.019, 0.024], [0.052, 0.128, 0.41, 0.019, 0.023]].forEach(function (q) { K.b(shell, K.m(0xffffff, 0.35), q[3], q[4], 0.012, q[0], q[1], q[2] - Math.abs(q[0]) * 0.13).rotation.x = -0.12; });
     /* dishes that children cook come on a plate of their own */
     K.a(plate, new T.LatheGeometry([[0, 0.004], [0.3, 0.004], [0.34, 0.014], [0.5, 0.05], [0.51, 0.06], [0.49, 0.062], [0.34, 0.032], [0, 0.03]].map(function (p) { return new T.Vector2(p[0], p[1]); }), 56), K.m(0xffffff, 0.2, { clearcoat: 1, side: T.DoubleSide })); K.a(plate, K.tor(0.495, 0.014), K.m(0xff7fb0, 0.25), 0, 0.059, 0, Math.PI / 2); plate.visible = false; plate.children.forEach(function (o) { o.castShadow = o.receiveShadow = true; });
-    const slot = X.slot = new T.Group(); slot.position.y = X.FLOOR; bowl.add(slot);
+    const slot = X.slot = new T.Group(); slot.position.y = X.FLOOR; bowl.add(slot, window.Bite.keep());
     X.dish = function () { const p = plate.clone(); p.visible = true; return p; };
     X.plate = function (on) { plate.visible = on; shell.visible = !on; slot.position.y = on ? 0.03 : X.FLOOR; };
 

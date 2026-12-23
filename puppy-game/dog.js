@@ -130,7 +130,7 @@
     const tm = gold || phys(0xfffaf0, 0.25, 0.5); [-1, 1].forEach(function (x) { const u = new T.Mesh(new T.ConeGeometry(0.011, 0.03, 8), tm); u.rotation.x = Math.PI; u.position.fromArray(at(x * 0.066 * mw, A.hy - 0.178, A.hz + 0.26 + s * 0.17)); h.add(u); });
     /* whiskers and brow hairs */
     if (!gold) { const wm = new T.MeshBasicMaterial({ color: lin(k.marks === 'mask' || k.marks === 'boxer' ? 0x3a2c2a : 0xffffff), transparent: true, opacity: 0.5 }), hair = function (a, b, c1) { const q = new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(a, b, c1), 8, 0.0016, 4), wm); h.add(q); };
-      [-1, 1].forEach(function (x) { for (let i = 0; i < 4; i++) { const p = new V3().fromArray(at(x * (0.1 + jowl(k) * 0.018), A.hy - 0.1 - i * 0.02, A.hz + A.fz + 0.03 - i * 0.012)); hair(p, p.clone().add(new V3(x * 0.1, 0.02 - i * 0.012, 0.02)), p.clone().add(new V3(x * 0.2, -0.004 - i * 0.032, -0.01))); } }); window.Fast.weld(h, h.children.filter(function (q) { return q.material === wm; }));
+      [-1, 1].forEach(function (x) { for (let i = 0; i < 4; i++) { const p = new V3().fromArray(at(x * (0.1 + jowl(k) * 0.018), A.hy - 0.1 - i * 0.02, A.hz + A.fz + 0.03 - i * 0.012)); hair(p, p.clone().add(new V3(x * 0.1, 0.02 - i * 0.012, 0.02)), p.clone().add(new V3(x * 0.2, -0.004 - i * 0.032, -0.01))); } }); window.Fast.weld(h, h.children.filter(function (q) { return q.material === wm; })); this.whiskers = h.children[h.children.length - 1];
     }
     /* slots */
     const sl = this.slots = { head: new T.Group(), eyes: new T.Group(), neck: new T.Group(), back: new T.Group() };
@@ -392,23 +392,32 @@
     return (r.face = L);
   }
   Dog.prototype.setMeal = function (o) {
-    o = Object.assign({ y0: 0.2, y1: 0.16, rim: 0.215, r: 0.31, out: 0.43, N: 4 }, o || {}); const fr = min(o.fr || o.r, o.r), low = o.base === undefined ? 0.1 : o.base; const d = this, A = this.A, g = this.growth, hs = this.headScale, L = facePts(this), H = A.H, J = [this.b.head.abs.y - H - 0.24, this.b.head.abs.z - 0.32], jo = this.b.jaw.abs, hb = this.b.head.abs, open = 0.03 + (o.water ? 0.34 : 0.3) * 0.52, cj = cos(open), sj = sin(open), jy = jo.y - hb.y, jz = jo.z - hb.z, lipZ = A.fz + 0.1 + 0.05, gap = o.water ? 0.04 : 0.008;
+    o = Object.assign({ y0: 0.2, y1: 0.16, rim: 0.215, r: 0.31, out: 0.43, N: 4 }, o || {}); const foot = o.foot || o.out; /* where the paws must stop: the edge of the plate */ const fr = min(o.fr || o.r, o.r), low = o.base === undefined ? 0.1 : o.base; const d = this, A = this.A, g = this.growth, hs = this.headScale, L = facePts(this), H = A.H, J = [this.b.head.abs.y - H - 0.24, this.b.head.abs.z - 0.32], jo = this.b.jaw.abs, hb = this.b.head.abs, open = 0.03 + (o.water ? 0.34 : 0.3) * 0.52, cj = cos(open), sj = sin(open), jy = jo.y - hb.y, jz = jo.z - hb.z, lipZ = A.fz + 0.1 + 0.05, gap = o.water ? 0.04 : 0.008;
     /* where every point of the face ends up, in the room, for a bow (q), a neck (n) and a head (h) */
     const at = function (S) { const c1 = cos(S.q), s1 = sin(S.q), c2 = cos(S.q + S.n), s2 = sin(S.q + S.n), th = S.q + S.n + S.h, c = cos(th), s = sin(th), ny = H + 0.1 + S.by + 0.14 * c1 - 0.32 * s1, nz = 0.14 * s1 + 0.32 * c1, hy = ny + J[0] * c2 - J[1] * s2, hz = nz + J[0] * s2 + J[1] * c2; return { p: function (y, z, c0) { if (c0 === 3) return [(H + 0.1 + S.by + y * c1 - z * s1) * g, (y * s1 + z * c1) * g]; if (c0 === 2) return [(ny + y * c2 - z * s2) * g, (nz + y * s2 + z * c2) * g]; y *= hs; z *= hs; return [(hy + y * c - z * s) * g, (hz + y * s + z * c) * g]; } }; };
     const clear = function (S, zc, y) { const F = at(S); let m = 9, lip = 9; for (const v of L) { let py = v[1], pz = v[2]; if (v[3] === 1) { const a = py - jy, b2 = pz - jz; py = jy + a * cj - b2 * sj; pz = jz + a * sj + b2 * cj; } const q = F.p(py, pz, v[3]), r = Math.hypot(v[0] * (v[3] > 1 ? 1 : hs) * g, q[1] - zc), e = q[0] - (r < fr - 0.012 ? y + gap : r < o.r - 0.012 ? low + 0.02 : r < o.out + 0.012 ? o.rim + 0.024 : 0.02); if (e < m) m = e; if (r < o.r && q[0] < lip) lip = q[0]; } return [m, lip]; };
     /* the lowest pose that touches nothing */
     const BOW = [0, 1, 2, 3, 4].map(function (i) { return { q: 0.1 + i * 0.05, by: -0.03 - i * 0.045 * min(1.4, H / 0.45), h: 0.2, hi: 1.12 }; }), UP = [{ q: 0.02, by: 0, h: -0.15, hi: 0.8 }, { q: -0.02, by: 0, h: -0.5, hi: 0.6 }];
-    const bend = function (c, zc, y) { const S = { q: c.q, by: c.by, h: c.h, n: 0 }; let a = -0.35, b2 = c.hi; for (let k = 0; k < 13; k++) { S.n = (a + b2) / 2; if (clear(S, zc, y)[0] > 0) a = S.n; else b2 = S.n; } S.n = a; S.gap = clear(S, zc, y)[0]; return S; };
-    const solve = function (y, zc) {
-      for (let i = 0; i < 5; i++) { const c = BOW[i]; if (i < 4 && clear({ q: c.q, by: c.by, h: c.h, n: c.hi }, zc, y)[0] > 0.004) continue; const S = bend(c, zc, y); if (S.gap > -0.002) return S; break; }
-      let best = null; for (const c of UP) { const S = bend(c, zc, y); if (S.gap > -0.002) return S; if (!best || S.gap > best.gap) best = S; } return best; /* tall food: the head stays up */
+    const lips = function (S) { return at(S).p(-0.03, lipZ); };
+    /* from the deepest neck upwards, the first one that touches nothing and has the lips over the food. The throat of a flat face comes and goes over the rim, so it is a walk and not a guess */
+    const bend = function (c, zc, y) {
+      const S = { q: c.q, by: c.by, h: c.h, n: 0 }, ok = function (n) { S.n = n; return lips(S)[1] > zc - 0.26 && clear(S, zc, y)[0] > 0; }, st = (c.hi + 0.35) / 9; let a = c.hi, i = 0; while (i < 9 && !ok(a)) { a -= st; i++; }
+      if (i && (i < 9 || ok(a))) { let b2 = a + st; for (let k = 0; k < 8; k++) { const m = (a + b2) / 2; if (ok(m)) a = m; else b2 = m; } } S.n = a; S.gap = ok(a) ? clear(S, zc, y)[0] : min(-0.003, clear(S, zc, y)[0]); return S;
     };
-    let pick = null; const base = (function () { const S = solve(o.y1, 0.8 * g); return at(S).p(-0.03, lipZ)[1]; })();
-    for (let i = 0; i < 8; i++) { const zc = max(base, o.out + 0.05 + 0.22 * g) - 0.1 + i * 0.05, S = solve(o.y1, zc), F = solve(o.y0, zc), v = clear(S, zc, o.y1)[1] + abs(at(S).p(-0.03, lipZ)[1] - zc + 0.02) * 0.22 + max(0, -S.gap) * 6 + max(0, -F.gap) * 6 + max(0, o.out + 0.03 + 0.22 * g - zc) * 9; if (!pick || v < pick.v) pick = { v: v, zc: zc, S: S, F: F }; }
-    const zc = pick.zc, S1 = pick.S, S0 = pick.F, lean = max(0, min(0.22, 0.42 - (zc - o.out - 0.03) / g)), M = { N: o.N, reach: zc + lean * g, lean: lean, y0: o.y0, y1: o.y1, S0: S0, S1: S1, lead: EAT.lead, per: o.water ? LAP : EAT.per, hit: o.water ? 0.3 : EAT.hit };
-    M.dur = EAT.lead + o.N * M.per + (o.water ? 0.35 : 0.25); M.clear = function (u) { const S = {}; for (const k in S0) S[k] = S0[k] + (S1[k] - S0[k]) * u; return clear(S, zc, o.y0 + (o.y1 - o.y0) * u); };
+    const solve = function (y, zc) {
+      let best = null;
+      for (let i = 0; i < 5; i++) { const c = BOW[i]; if (i < 4 && clear({ q: c.q, by: c.by, h: c.h, n: c.hi }, zc, y)[0] > 0.004) continue; const S = bend(c, zc, y); if (S.gap > -0.002) { if (S.n > 0.05) return S; best = S; } break; }
+      for (const c of UP) { const S = bend(c, zc, y), v = S.gap > -0.002; if (!best || (v ? best.gap <= -0.002 || lips(S)[0] < lips(best)[0] : S.gap > best.gap)) best = S; } return best; /* tall food: the head stays up */
+    };
+    let pick = null, first = null; const base = lips(solve(o.y1, 0.8 * g))[1];
+    for (let i = 0; i < 8; i++) { const zc = max(base, foot + 0.05 + 0.22 * g) - 0.1 + i * 0.05, S = solve(o.y1, zc), v = clear(S, zc, o.y1)[1] + abs(lips(S)[1] - zc + 0.02) * 0.22 + max(0, -S.gap) * 6 + max(0, foot + 0.03 + 0.22 * g - zc) * 9; if (!pick || v < pick.v) pick = { v: v, zc: zc, S: S }; }
+    const zc = pick.zc, S1 = pick.S, lean = max(0, min(0.22, 0.42 - (zc - foot - 0.03) / g));
+    /* a full plate is eaten with the head higher, so the lips reach further: the body leans less */
+    for (let i = 0; i < 6; i++) { const z = zc - 0.03 + i * (lean * g + 0.07) / 5, S = solve(o.y0, z), l = lips(S), v = l[0] + abs(l[1] - z + 0.02) * 0.5 + max(0, -S.gap) * 6; if (!first || v < first.v) first = { v: v, z: z, S: S }; }
+    const S0 = first.S, z0 = first.z, M = { N: o.N, reach: zc + lean * g, lean: lean, y0: o.y0, y1: o.y1, S0: S0, S1: S1, lead: EAT.lead, per: o.water ? LAP : EAT.per, hit: o.water ? 0.3 : EAT.hit };
+    M.dur = EAT.lead + o.N * M.per + (o.water ? 0.35 : 0.25); M.clear = function (u) { const S = {}; for (const k in S0) S[k] = S0[k] + (S1[k] - S0[k]) * u; return clear(S, z0 + (zc - z0) * u, o.y0 + (o.y1 - o.y0) * u); }; M.z0 = z0; M.zc = zc;
     /* the paws stop before the bowl and the body leans over it */
-    M.apply = function (P, D, u, W) { const f = function (k) { return S0[k] + (S1[k] - S0[k]) * u; }, up = o.water ? 0.5 : 0.34; P.pitch = f('q') * (0.5 + 0.5 * D); P.by = f('by') * (0.55 + 0.45 * D); P.neckP = f('n') - (1 - D) * up; P.hp = f('h') - (1 - D) * 0.14; P.bz = lean * W; feet(P, 0, -0.02, 0, 0); feet(P, 1, 0.02, 0, -0.01); feet(P, 2, -0.01, 0, max(0, lean - 0.12) * W); feet(P, 3, 0.01, 0, max(0, lean - 0.12) * W); P.chP = 0; P.hipP = 0; P.tailLift = 0.1; };
+    M.apply = function (P, D, u, W) { const f = function (k) { return S0[k] + (S1[k] - S0[k]) * u; }, up = o.water ? 0.5 : 0.34; P.pitch = f('q') * (0.5 + 0.5 * D); P.by = f('by') * (0.55 + 0.45 * D); P.neckP = f('n') - (1 - D) * up; P.hp = f('h') - (1 - D) * 0.14; P.bz = (lean + (zc - z0) / g * (1 - u)) * W; feet(P, 0, -0.02, 0, 0); feet(P, 1, 0.02, 0, -0.01); feet(P, 2, -0.01, 0, max(0, lean - 0.12) * W); feet(P, 3, 0.01, 0, max(0, lean - 0.12) * W); P.chP = 0; P.hipP = 0; P.tailLift = 0.1; };
     return (d.meal = M);
   };
 
@@ -450,6 +459,8 @@
     b.jaw.rotation.x = 0.03 + S.mouth * 0.52; this.tongue.scale.z = this.tongueZ * (0.72 + 0.5 * S.mouth * S.tongue); this.tongue.rotation.x = S.mouth * S.tongue * 0.22;
     const lk = this.RA.lick, lp = sin(this.t * 9); this.tongue.rotation.z = lk * lp * 0.5; if (lk > 0.02) { const u = 0.5 + 0.5 * sin(this.t * 9 * 0.5); this.tongue.rotation.x -= lk * (0.35 + u * 0.75); this.tongue.scale.z *= 1 + lk * (0.25 + u * 0.35); } this.tongue.position.x = lk * lp * 0.02;
     { const e = this.lapNow = (this.lapNow || 0) + ((this.action === 'drink' ? this.lapE || 0 : 0) - (this.lapNow || 0)) * min(1, dt * 30), on = this.lapOn = (this.lapOn || 0) + ((this.action === 'drink' ? 1 : 0) - (this.lapOn || 0)) * min(1, dt * 9); if (on > 0.02) { this.tongue.scale.z *= 1 + on * (0.12 + e * 0.75); this.tongue.rotation.x += on * (0.1 + e * 0.34); this.tongue.scale.x = this.tongueX * (1 - e * 0.12); } else this.tongue.scale.x = this.tongueX; }
+    /* the whiskers fold against the muzzle to fit in a bowl */
+    if (this.whiskers) { const w = this.whiskers.scale; w.x += ((this.action === 'eat' || this.action === 'drink' ? 0.42 : 1) - w.x) * min(1, dt * 7); }
     [b.body, b.hips, b.chest].forEach(function (o) { o.updateMatrix(); if (o.parent.rm) o.rm.multiplyMatrices(o.parent.rm, o.matrix); else o.rm.copy(o.matrix); });
     b.body.getWorldQuaternion(qb); qb.setFromEuler(b.body.rotation);
 

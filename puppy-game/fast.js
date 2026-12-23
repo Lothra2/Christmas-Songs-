@@ -67,7 +67,7 @@
   function free(root) {
     if (root) root.traverse(function (o) {
       if (o.geometry && !o.isSprite) toss(o.geometry); if (o.isInstancedMesh) toss(o); if (o.skeleton) toss(o.skeleton.boneTexture);
-      if (o.material) [].concat(o.material).forEach(function (m) { if (m.map && m.map.own) toss(m.map); toss(m); });
+      if (o.material) [].concat(o.material).forEach(function (m) { if (m.map && m.map.own) toss(m.map); toss(m); }); if (o.customDepthMaterial && o.customDepthMaterial.userData.bite) toss(o.customDepthMaterial);
     }); return root;
   }
   window.Fast = {

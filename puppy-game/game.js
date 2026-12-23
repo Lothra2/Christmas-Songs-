@@ -376,7 +376,7 @@
     $('#banner').classList.remove('on');
     clearTimers(); seq = false; sleeping = false; toys.leave(); wild.leave(); treat.leave(); comp.hide(); health.leave(); free = null; if (home) home.stop(); life.closeShop(true); if (studioOn) closeStudio(true);
     ['bowl', 'tub', 'bed', 'podium', 'ball', 'frisbee', 'bone'].forEach(function (k) { props[k].visible = false; });
-    meal.clear(); falling = null; chomp = null; camTo = null;
+    meal.clear(); falling = null; eater = null; camTo = null;
     bubbles.forEach(function (b) { scene.remove(b.m); }); bubbles.length = 0; parts.forEach(function (p) { scene.remove(p.s); p.s.material.dispose(); }); parts.length = 0; fx.clear(); if (decor) decor.visible = decor.userData.line.visible = false;
     statues.forEach(function (x) { x.dog.dispose(); scene.remove(window.Fast.free(x.g)); }); statues = [];
     scene.add(props.bone); ptr = null;
@@ -573,29 +573,32 @@
   /* ============ the meal ============
      Water and milk are poured from a jug, kibble slides out of a scoop, everything else drops in. The dog waits for it, walks up and
      eats with a pose worked out for its own muzzle, so the lips reach the food and nothing goes through the bowl. */
-  let falling = null, bowlW = 0, chomp = null;
+  let falling = null, bowlW = 0, eater = null; const mouthAt = new T.Vector3(), mouthNow = function () { return dog.point('mouth', mouthAt); };
   const boxH = new T.Box3();
-  /* walks to the bowl (or to a dish on the floor) and eats or drinks. o: { at, food height h, base, rim, r, out, N, water, from, bite(i, k), end } */
+  /* walks to the bowl (or to a dish on the floor) and eats or drinks. o: { at, food height h, base, rim, r, out, N, water, from, bite(i, k), end }
+     model, s, inner: what is eaten, its size and the colour inside. Every bite takes a piece of it, see bite.js. Soup is eaten inside its own bowl and a glass is drunk from the straw */
   /* a thing to eat stands on its plate and is never taller than a puppy can reach. It is measured on its own: on a table or in another corner of the room it has the same size */
   function sizeUp(m, s, top) { const P = m.parent, p0 = m.position.clone(); if (P) P.remove(m); m.position.set(0, 0, 0); m.scale.setScalar(1); m.updateMatrixWorld(true); boxH.setFromObject(m); m.position.copy(p0); if (P) P.add(m); const lo = boxH.min.y > 0.05 ? boxH.min.y : 0, h = boxH.max.y - lo, k = Math.min(s, top / h); m.children.forEach(function (c) { c.position.y -= lo; }); m.scale.setScalar(k); return { s: k, h: h * k, r: Math.max(-boxH.min.x, boxH.max.x, -boxH.min.z, boxH.max.z) * k }; }
   function dine(o) {
-    const at = o.at, wait = o.after || after, M = dog.setMeal({ water: o.water, y0: o.base + Math.min(o.h, 0.54), y1: o.base + (o.water ? o.low : Math.min(o.h, 0.54) * 0.3), rim: o.rim, r: o.r, fr: o.fr, base: o.base, out: o.out, N: o.N }), fx0 = o.from || [-0.35, 0], dx = at.x - fx0[0], dz = at.z - fx0[1], L = Math.hypot(dx, dz) || 1;
-    return { M: M, spot: [at.x - dx / L * M.reach, at.z - dz / L * M.reach], wait: [at.x - dx / L * (M.reach + 0.5), at.z - dz / L * (M.reach + 0.5)],
-      eat: function () { dog.faceTo(at.x, at.z); for (let i = 0; i < o.N; i++) wait(M.lead + (i + M.hit) * M.per, function () { o.bite(i, 1 - (i + 1) / o.N); }); dog.play(o.water ? 'drink' : 'eat', M.dur, o.end); } };
+    const at = o.at, wait = o.after || after, q0 = o.model && o.model.children[0], c = q0 && q0.userData.cup, top = Math.min(o.h, 0.54), sip = c && c.sip ? o.s * c.sip - 0.055 : 0, hi = sip || (c ? o.s * c.top : top), lo = sip || (c ? o.s * c.low : o.water ? o.low : top * 0.3), fx0 = o.from || [-0.35, 0], dx = at.x - fx0[0], dz = at.z - fx0[1], L = Math.hypot(dx, dz) || 1;
+    const M = dog.setMeal(Object.assign({ water: o.water, y0: o.base + hi, y1: o.base + lo, rim: o.rim, r: o.r, fr: Math.max(o.fr || 0, 0.3), base: o.base, out: o.out, foot: o.out, N: o.N }, c && c.rim ? { base: o.base + o.s * 0.1, rim: o.base + o.s * c.rim, r: o.s * c.r, fr: o.s * 0.3, out: o.s * c.out } : null));
+    const E = o.model ? window.Bite(o.model, { h: o.h, r: o.fr, y0: hi, y1: lo, N: o.N, dog: [-dx / L, -dz / L], inner: o.inner }) : null; eater = E;
+    return { M: M, E: E, spot: [at.x - dx / L * M.reach, at.z - dz / L * M.reach], wait: [at.x - dx / L * (M.reach + 0.5), at.z - dz / L * (M.reach + 0.5)],
+      eat: function () { dog.faceTo(at.x, at.z); for (let i = 0; i < o.N; i++) wait(M.lead + (i + M.hit) * M.per, function () { if (E) E.bite(mouthNow); o.bite(i, 1 - (i + 1) / o.N); }); dog.play(o.water ? 'drink' : 'eat', M.dur, o.end); } };
   }
   /* from: where the hand let it go */
   function feed(id, from) {
     const di = typeof id === 'object' ? id : null; if (di && health.block()) return; if (!ready()) return; seq = true; const d = cur(), f = di ? lab.stats(di) : Food.menu[id], full = d.stats.food > 96, wet = f.wet === 1, bp = props.bowl.position, K0 = meal.k, craving = !di && lab.wish(d) === id;
     meal.clear(); meal.plate(!!di); camTo = bp.x * (tall() ? 1.25 : 0.72); const model = wet ? null : di ? Food.dish(di.f, di.g) : Food.serve(id), bits = model ? model.children[0].children.slice() : []; let h0 = 0.14, sc = 1, fr = 1; if (model) { const q = sizeUp(model, di ? 1.08 : 1, di ? 0.5 : 0.4); sc = q.s; h0 = q.h * K0; fr = q.r * K0; props.foodSlot.add(model); }
-    const N = wet ? 13 : id === 'kibble' ? 5 : 4, base = props.foodSlot.position.y * K0, line = dine({ at: bp, water: wet, h: wet ? meal.surface(1) - base : h0, base: base, fr: fr, low: meal.surface(0.3) - base, rim: (di ? 0.062 : meal.RIM) * K0, r: (di ? 0.44 : 0.325) * K0, out: (di ? 0.51 : 0.43) * K0, N: N,
+    const N = wet ? 13 : id === 'kibble' ? 5 : 4, base = props.foodSlot.position.y * K0, line = dine({ at: bp, water: wet, model: id === 'kibble' ? null : model, s: sc * K0, inner: di ? null : Food.inner[id], h: wet ? meal.surface(1) - base : h0, base: base, fr: fr, low: meal.surface(0.3) - base, rim: (di ? 0.062 : meal.RIM) * K0, r: (di ? 0.44 : 0.325) * K0, out: (di ? 0.51 : 0.43) * K0, N: N,
       bite: function (i, k) {
         const m = dog.point('mouth', tmpV).clone(); if (wet) { sfx.lap(); meal.lap(m, 0.3 + 0.7 * k); if (f.milk && i % 3 === 0) meal.drip(m, true); return; }
-        bowlW = 0.3; sfx.munch(); after(0.34, function () { sfx.munch(); const q = dog.point('mouth', tmpV); fx.crumbs({ x: q.x, y: q.y, z: q.z }, 5, { colors: f.c, v: 0.55, up: 0.5, s: 0.017 }); });
-        if (id === 'kibble') for (let j = Math.floor(bits.length * k); j < bits.length; j++) bits[j].visible = false; else chomp = { m: model, to: k, s: sc };
+        const sip = line.E && line.E.wet(); bowlW = sip ? 0.1 : 0.3; if (sip) sfx.lap(); else sfx.munch(); after(sip ? 0.2 : 0.34, function () { if (sip) sfx.lap(); else sfx.munch(); const q = dog.point('mouth', tmpV); fx.crumbs({ x: q.x, y: q.y, z: q.z }, 5, { colors: f.c, v: 0.55, up: 0.5, s: 0.017 }); });
+        if (id === 'kibble') for (let j = Math.floor(bits.length * k); j < bits.length; j++) bits[j].visible = false;
         fx.crumbs({ x: bp.x + (m.x - bp.x) * 0.6, y: Math.max(0.24, m.y), z: bp.z + (m.z - bp.z) * 0.6 }, 7, { colors: f.c, v: 0.9, up: 1.7, s: 0.018 }); if (f.wet) for (let j = 0; j < 4; j++) { const a = Math.random() * TAU; fx.spray({ x: bp.x + Math.cos(a) * 0.12, y: 0.28, z: bp.z + Math.sin(a) * 0.12 }, Math.cos(a) * 0.4, 1, Math.sin(a) * 0.4, 1.4, 0.012); } if (f.like === 'cream' && i === 2) spawn(TEX.star, m.x, m.y + 0.3, m.z + 0.2, { size: 0.3 });
       },
       end: function () {
-        if (model) props.foodSlot.remove(window.Fast.free(model)); chomp = null; camTo = null; frameRoom(); add('food', f.v); add('love', 2); if (!wet) add('clean', -1.5); add('energy', 2); d.n.meals++; d.poo = 1; life.did('eat');
+        if (model) { if (line.E && line.E.cup) model.userData.done = true; else { props.foodSlot.remove(window.Fast.free(model)); eater = null; } } camTo = null; frameRoom(); add('food', f.v); add('love', 2); if (!wet) add('clean', -1.5); add('energy', 2); d.n.meals++; d.poo = 1; life.did('eat');
         const home0 = function () { go(-0.35, 0, 1.8, function () { dog.face(0.45); seq = false; }, 'straight'); };
         if (di) { bowlW = 0.5; dog.react('lick', 1, 1); go(line.wait[0], line.wait[1], 1.6, function () { dog.face(0.3); lab.react(di, function (o) { const pay = o.coins + (o.wish ? 15 : 0); if (pay) life.earn(pay, dog); if (o.res !== 'sick') { gainXp(6); } buildTray(); home0(); }); }, 'straight'); return; }
         if (full) hint('h_full'); lab.learn(d, [id]); const loved = lab.taste(d, id) > 0;
@@ -757,7 +760,7 @@
       if (every('mist', 0.8 / q, dt)) fx.puff({ x: R1(-2.6, 2.6), y: R1(0.2, 1.3), z: R1(-1.6, -0.9) }, { v: [R1(-0.12, 0.12), 0.1, 0], s: 1.0, grow: 1.6, a: 0.36, life: 5, lift: 0.12 }); if (every('bub', 0.65, dt)) fx.bubble({ x: R1(-1, 1), y: 0.5, z: R1(-0.4, 0.6) }, R1(0.02, 0.06), [R1(-0.15, 0.15), R1(0.25, 0.5), 0]); if (every('rip', 0.5, dt)) fx.ripple(R1(-0.8, 0.8), R1(-0.5, 0.6), 0.35); if (every('drip', 5, dt) && !ptr) { sfx.drip(); fx.ripple(R1(-0.7, 0.7), 0.4, 0.9); }
     } else if (bgNow === 'kitchen') {
       const p = potAt(); if (p && every('pot', 0.2 / q, dt)) fx.puff(p, { v: [R1(-0.06, 0.06), R1(0.35, 0.6), 0], s: 0.2, grow: 3, a: 0.55, life: R1(1.6, 2.6), lift: 0.5, c: WARM });
-      if (falling === null && props.foodSlot.children.length && every('hot', 0.16, dt)) fx.puff({ x: props.bowl.position.x + R1(-0.1, 0.1), y: 0.45, z: props.bowl.position.z }, { v: [0, 0.4, 0], s: 0.13, grow: 2.4, a: 0.5, life: 1.2, lift: 0.4 });
+      if (falling === null && props.foodSlot.children.length && !props.foodSlot.children[0].userData.done && every('hot', 0.16, dt)) fx.puff({ x: props.bowl.position.x + R1(-0.1, 0.1), y: 0.45, z: props.bowl.position.z }, { v: [0, 0.4, 0], s: 0.13, grow: 2.4, a: 0.5, life: 1.2, lift: 0.4 });
     } else if (bgNow === 'park' || bgNow === 'beach' || bgNow === 'camp') {
       if (XMAS && bgNow === 'park') { if (every('snow', 0.075 / q, dt)) spawn(Math.random() < 0.25 ? TEX.snow : TEX.spark, x + R1(-4.5, 4.5), R1(2.6, 3.8), z + R1(-3, 2), { vx: R1(-0.2, 0.1), vy: -R1(0.45, 0.8), life: 6, size: R1(0.05, 0.13), wob: 1.4, floor: 0.03 }); }
       if (clock.night > 0.5) { if (every('glowfly', 0.42, dt)) spawn(TEX.spark, x + R1(-3.6, 3.6), R1(0.25, 1.7), z + R1(-2.6, 0.9), { vx: R1(-0.18, 0.18), vy: R1(-0.02, 0.09), life: R1(2.5, 4.5), size: R1(0.07, 0.14), wob: 2.6, color: 0xe8ff8a }); }
@@ -1055,7 +1058,7 @@
     for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; b.m.position.y += b.vy * dt; b.m.position.x += Math.sin(now * 1.5 + b.ph) * 0.25 * dt; const w = 1 + Math.sin(now * 5 + b.ph) * 0.05; b.m.scale.set(b.r * w, b.r / w, b.r); if (b.m.position.y > 3.6) { scene.remove(b.m); bubbles.splice(i, 1); } }
     if (props.tub.visible) { props.duck.position.y = 0.42 + Math.sin(now * 2) * 0.02; props.duck.rotation.z = Math.sin(now * 1.6) * 0.12; }
     if (falling) { const f = falling, k = Math.max(0, 1 - (f.t += dt) / f.T); f.v -= 12 * dt; f.m.position.set(f.x * k, f.m.position.y + f.v * dt, f.z * k); f.m.rotation.y += dt * 2; if (f.m.position.y <= 0) { f.m.position.y = 0; f.hit(f.n === 0); f.n++; if (f.n > 2) { falling = null; } else f.v = [2.4, 1.1][f.n - 1]; } }
-    if (chomp) { const q = chomp, k = Math.min(1, dt * 16), c = q.m.scale; c.x += (q.s * (0.4 + 0.6 * q.to) - c.x) * k; c.z = c.x; c.y += (q.s * (0.18 + 0.82 * q.to) - c.y) * k; }
+    if (eater) eater.step(dt);
     if (meal.rattle) { bowlW = Math.max(bowlW, meal.rattle); meal.rattle = 0; }
     if (bowlW > 0.01) { bowlW *= Math.exp(-dt * 5); props.bowl.rotation.set(Math.sin(now * 31) * 0.11 * bowlW, 0, Math.cos(now * 27) * 0.12 * bowlW); }
     if (popping) { const u = popping.userData; u.pop += dt * 2.6; const k = u.pop >= 1 ? 1 : 1 + Math.sin(u.pop * 13) * Math.exp(-u.pop * 4) * 0.45 - Math.exp(-u.pop * 12) * 0.9; popping.children.forEach(function (c) { c.scale.setScalar(k); }); if (u.pop >= 1) popping = null; }

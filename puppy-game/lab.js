@@ -105,9 +105,9 @@
       };
       const serve = function (n) {
         phase = 'serve'; clear(); G.comp.calm(); const di = { n: n, f: form, g: ids.slice(), r: {} }, d = G.dog(); sfx.whoosh(); vy = 2.4; fallY = holder.position.y; shrink = G.sizeUp(dish, 1.05, 0.5); dish.scale.setScalar(1.25); const pl = G.meal.dish(); pl.position.y = -0.028; holder.add(pl); G.banner(n, 2200); table.visible = false; for (let i = 0; i < 12; i++) fx.puff(V(P.x + rnd(-0.4, 0.4), rnd(0.1, 0.6), P.z), { v: [rnd(-0.6, 0.6), 0.4, 0.2], s: 0.3, a: 0.6, life: 0.7 });
-        d.setHold('idle'); H.wait(1.2, function () { const S = lab.stats(di), Q = shrink, line = G.dine({ at: P, from: [-0.4, -0.2], h: Q.h, fr: Q.r, base: 0.03, rim: 0.062, r: 0.44, out: 0.51, N: 5, after: H.wait,
-          bite: function (i, k) { sfx.munch(); shakeK = 0.35; Q.to = k; const m = d.point('mouth', V(0, 0, 0)); fx.crumbs(m, 10, { colors: S.c, v: 1.2, up: 2.0, s: 0.02 }); H.wait(0.34, function () { sfx.munch(); }); if (S.wet) for (let j = 0; j < 4; j++) { const a = Math.random() * 6.28; fx.spray(V(P.x, 0.3, P.z), Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5, 1.5, 0.013); } },
-          end: H.safe(function () { dish.visible = false; d.react('lick', 1, 1); G.go(line.wait[0], line.wait[1], 1.8, H.safe(function () { holder.visible = false; d.face(0.25); G.add('food', S.v); G.cur().n.meals++; G.cur().poo = 1; lab.save(di); lab.react(di, H.safe(function (o) { result(di, o); })); }), 'straight'); }) });
+        d.setHold('idle'); H.wait(1.2, function () { const S = lab.stats(di), Q = shrink, line = G.dine({ at: P, from: [-0.4, -0.2], model: dish, s: Q.s, h: Q.h, fr: Q.r, base: 0.012, rim: 0.044, r: 0.44, out: 0.51, N: 5, after: H.wait,
+          bite: function (i) { const sip = line.E.wet(), eat = sip ? sfx.lap : sfx.munch; eat(); shakeK = sip ? 0.12 : 0.35; const m = d.point('mouth', V(0, 0, 0)); fx.crumbs(m, 10, { colors: S.c, v: 1.2, up: 2.0, s: 0.02 }); H.wait(sip ? 0.2 : 0.34, eat); if (S.wet) for (let j = 0; j < 4; j++) { const a = Math.random() * 6.28; fx.spray(V(P.x, 0.3, P.z), Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5, 1.5, 0.013); } },
+          end: H.safe(function () { if (!line.E.cup) dish.visible = false; d.react('lick', 1, 1); G.go(line.wait[0], line.wait[1], 1.8, H.safe(function () { holder.visible = false; d.face(0.25); G.add('food', S.v); G.cur().n.meals++; G.cur().poo = 1; lab.save(di); lab.react(di, H.safe(function (o) { result(di, o); })); }), 'straight'); }) });
           G.go(line.spot[0], line.spot[1], 2.6, line.eat, 'free'); });
       };
       const result = function (di, o) {
@@ -131,7 +131,7 @@
           const t = G.time(); shakeK *= Math.exp(-dt * 3.4); holder.rotation.set(Math.sin(t * 31) * 0.07 * shakeK, phase === 'fill' || phase === 'name' ? t * 0.5 : holder.rotation.y, Math.cos(t * 27) * 0.08 * shakeK); const sq = 1 + Math.sin(t * 24) * 0.05 * shakeK; holder.scale.set(1 / sq, sq, 1 / sq);
           if (drop) { drop.t += dt; const u = Math.min(1, drop.t / 0.36); drop.o.position.y = drop.y + (1 - u * u) * 0.95; if (u >= 1) { sfx.pop(); shakeK = 0.7; fx.crumbs(V(P.x, TOP + 0.35, P.z), 7, { colors: [window.Food.tint[drop.k], 0xffffff], v: 0.9, up: 1.6, s: 0.016 }); drop = null; } }
           if (dish) { const u = dish.children[0].userData; if (u.top && !drop) u.top.position.y += (u.top.userData.y - u.top.position.y) * Math.min(1, dt * 9); if ((phase === 'name' || phase === 'wait') && Math.random() < dt * 5) G.spawn(TEX.star, P.x + rnd(-0.5, 0.5), TOP + rnd(0.1, 0.8), P.z + 0.2, { vy: 0.3, life: 0.9, size: rnd(0.08, 0.18) }); }
-          if (shrink && dish) { const q = shrink, k = Math.min(1, dt * 14), c = dish.scale, e = q.to === undefined ? 1 : q.to; c.x += (q.s * (0.4 + 0.6 * e) - c.x) * k; c.z = c.x; c.y += (q.s * (0.18 + 0.82 * e) - c.y) * k; }
+          if (shrink && dish) { dish.scale.setScalar(dish.scale.x + (shrink.s - dish.scale.x) * Math.min(1, dt * 14)); }
           if (fallY !== null) { vy -= 9 * dt; holder.position.y += vy * dt; if (holder.position.y < 0.01) { holder.position.y = 0.01; if (vy < -1.2) { sfx.plate(); shakeK = 0.9; vy = -vy * 0.3; } else { vy = 0; fallY = null; } } }
         },
       };

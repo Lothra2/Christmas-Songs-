@@ -22,6 +22,7 @@ A 3D puppy game for iPad and phones. Plain scripts, no build step: serve this fo
 | `flora.js` | Living grass and leaves: grown from the simple blades of each set, moved by wind, parted by the dog |
 | `accessories.js`, `icons.js`, `food.js` | Models for clothes, icons and food |
 | `meal.js` | Serving food and pouring water into the bowl |
+| `bite.js` | Eating: every bite takes a piece of the dish, soup goes down in its bowl and a shake in its glass |
 | `avatar.js` | The player: sculpted face, hair and body, twelve costumes, outfit colour and hood |
 | `ui.js`, `uisheet.js`, `art/ui.webp` | Interface helpers and the baked picture sheet |
 | `sounds.js`, `snd/` | Sound engine, effects, music and narration (es, en) |
