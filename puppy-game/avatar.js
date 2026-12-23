@@ -84,7 +84,9 @@
     };
     q.customProgramCacheKey = function () { return 'av6' + kind; }; return q;
   }
-  const mesh = function (g, geo, mt) { const o = new T.Mesh(geo, mt); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+  /* big pieces cast their shadow with a light copy of their triangles */
+  const lean = function (geo) { if (!geo.index || geo.index.count < 4500) return null; const u = geo.userData; return u.lean || (u.lean = window.Fast.split(geo, 0.12)); };
+  const mesh = function (g, geo, mt) { const l = lean(geo), o = new T.Mesh(l || geo, mt); if (l) window.Fast.cheapShadow(o); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
   /* a tube that gets thinner towards both ends, or one */
   function tube(pts, r, ends) { const c = new T.CatmullRomCurve3(pts), n = 30, k = 10, g = new T.TubeGeometry(c, n, r, k), p = g.attributes.position; for (let i = 0; i <= n; i++) { const u = i / n, q = c.getPointAt(u), s = ends === 1 ? Math.pow(1 - u, 0.7) : ends === 3 ? 1 - u * 0.5 : Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, u * 0.94 + 0.03))), 0.6); for (let j = 0; j <= k; j++) { const o = i * (k + 1) + j; p.setXYZ(o, q.x + (p.getX(o) - q.x) * s, q.y + (p.getY(o) - q.y) * s, q.z + (p.getZ(o) - q.z) * s); } } g.computeVertexNormals(); return g; }
 
@@ -167,7 +169,7 @@
     return { P: P, belly: belly, arm: arm, c: c, o: o };
   }
   function dress(g, id, o, f, bust, bones) {
-    const W = wearer(o), hands = [], sk = mat('skin', SKIN[f.skin]), cl = mat('cloth'), top = bones.top; SK = true; const cl2 = mat('cloth'), sk2 = mat('skin', SKIN[f.skin]); SK = false; const bend = function (geo, mt) { const q = new T.SkinnedMesh(geo, mt); q.castShadow = q.receiveShadow = true; q.frustumCulled = false; g.add(q); g.updateMatrixWorld(true); q.bind(bones.skel, new T.Matrix4()); return q; };
+    const W = wearer(o), hands = [], sk = mat('skin', SKIN[f.skin]), cl = mat('cloth'), top = bones.top; SK = true; const cl2 = mat('cloth'), sk2 = mat('skin', SKIN[f.skin]); SK = false; const bend = function (geo, mt) { const l = lean(geo), q = new T.SkinnedMesh(l || geo, mt); if (l) window.Fast.cheapShadow(q); q.castShadow = q.receiveShadow = true; q.frustumCulled = false; g.add(q); g.updateMatrixWorld(true); q.bind(bones.skel, new T.Matrix4()); return q; };
     const geo = keep('suit' + id + f.tint + (bust ? 'b' : ''), function () { return sculpt(W.P, o.neg || [], [-1.75, bust ? -1.62 : -2.58, -1.75], [1.75, o.top || 1.5, 1.35], bust ? 0.036 : 0.033, { rig: { skirt: !!o.skirt }, ao: 0.5, blend: 0.01, paint: function (x, y, z, nx, ny, nz, c, best) {
       if (W.belly && z > 0 && y < -0.98 && best && best.col === W.c) { const q = Math.hypot(x / 0.3, (y + 1.42) / 0.37), t = sm(1.04, 0.96, q); c[0] += (W.belly.r - c[0]) * t; c[1] += (W.belly.g - c[1]) * t; c[2] += (W.belly.b - c[2]) * t; }
       if (o.paint) o.paint(x, y, z, c, best, nz); } }); });

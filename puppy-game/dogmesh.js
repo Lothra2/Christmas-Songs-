@@ -353,28 +353,32 @@
           #ifdef LOCKS
           normal = normalize(vNormal); geometryNormal = normal; /* both faces of a lock take the light of the coat under it */
           #endif`).replace('#include <color_fragment>', `#include <color_fragment>
-          bool dressed = vSuit > 0.52;
-          float shortF = 1.0 - smoothstep(0.009, 0.016, vFur); vec3 rr = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6) * mat3(0.6, 0.0, 0.8, 0.0, 1.0, 0.0, -0.8, 0.0, 0.6) * vRest; float fq = mix(mix(128.0, 82.0, uCurl), 215.0, step(0.5, shortF)); vec3 rq = rr * fq + 40.0 + 0.45 * sin(rr.yzx * fq * 0.37) + 0.3 * sin(rr.zxy * fq * 0.83); vec3 id = floor(rq); vec3 fp = fract(rq) - 0.5;
-          float hh = h31(id), clump = n3(vRest * 21.0), lock1 = n3(vRest * vec3(34.0, 15.0, 15.0) + 7.0);
-          /* hairs in a lock share a height, so the coat breaks into tufts and not into static */
-          float hl = clamp(0.3 + 0.25 * uUnder + 0.4 * h31(id + 17.0) + 0.42 * lock1, 0.2, 1.0), cover = 1.0;
+          bool dressed = vSuit > 0.52; float cover = 1.0, hh, clump, lock1, shortF = 1.0 - smoothstep(0.009, 0.016, vFur);
+          /* the cheap questions go first: most points of a shell are empty and end here */
           #ifdef LOCKS
-          float hY = vLock.x; if (dressed || vFur < 0.006) discard;
+          if (dressed || vFur < 0.006) discard;
+          float hY = vLock.x;
           { float un = (vLock.y * 0.5 + 0.5) * 3.0, si = floor(min(un, 2.99)), f = fract(un) - 0.5; vec2 key = vec2(si, vLock.z * 91.0 + vLock.w * 37.0); float a = h31(vec3(key, 1.0)), b2 = h31(vec3(key, 7.0)); hh = a;
             float mid = 1.0 - abs(si - 1.0) * mix(0.2, 0.08, uCurl), top = mid * (0.78 + 0.22 * a), wd = 0.66 * (1.0 - pow(clamp(hY / top, 0.0, 1.0), mix(2.0, 3.2, uCurl))); float dd = abs(f + (b2 - 0.5) * 0.3 * hY), aw = max(fwidth(un) * 0.75, 0.03);
             if (hY > top) discard; cover = clamp((wd - dd) / aw + 0.5, 0.0, 1.0) * smoothstep(0.0, 0.10, hY + 0.05); if (cover < (uA2C > 0.5 ? 0.08 : 0.45)) discard; }
+          lock1 = n3(vRest * vec3(34.0, 15.0, 15.0) + 7.0);
           #else
-          float hY = uShell;
-          if (uShell > 0.001 && !dressed) {
-            if (vFur < 0.0025) discard;
-            float th = mix(0.78, 1.05, uUnder) * (1.0 - uShell / hl * 0.8), dd = length(fp + (vec3(hh, fract(hh * 7.31), fract(hh * 13.7)) - 0.5) * 0.42), aw = max(fwidth(dd), 0.02);
-            if (uShell > hl) discard;
+          float hY = uShell; bool hair = uShell > 0.001 && !dressed;
+          vec3 rr = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6) * mat3(0.6, 0.0, 0.8, 0.0, 1.0, 0.0, -0.8, 0.0, 0.6) * vRest; float fq = mix(mix(128.0, 82.0, uCurl), 215.0, step(0.5, shortF)); vec3 rq = rr * fq + 40.0 + 0.45 * sin(rr.yzx * fq * 0.37) + 0.3 * sin(rr.zxy * fq * 0.83), rw = fwidth(rq);
+          if (hair && vFur < 0.0025) discard;
+          vec3 id = floor(rq), fp = fract(rq) - 0.5; hh = h31(id);
+          if (hair) {
+            /* hairs in a lock share a height, so the coat breaks into tufts and not into static */
+            float hb = 0.3 + 0.25 * uUnder + 0.4 * h31(id + 17.0); if (uShell > hb + 0.42) discard;
+            lock1 = n3(vRest * vec3(34.0, 15.0, 15.0) + 7.0); float hl = clamp(hb + 0.42 * lock1, 0.2, 1.0); if (uShell > hl) discard;
+            vec3 at = fp + (vec3(hh, fract(hh * 7.31), fract(hh * 13.7)) - 0.5) * 0.42; float dd = length(at), th = mix(0.78, 1.05, uUnder) * (1.0 - uShell / hl * 0.8), aw = max(fwidth(dd), 0.02);
             cover = smoothstep(th + aw * 0.6, th - aw * 0.6, dd);
             if (cover < (uA2C > 0.5 ? 0.06 : 0.5)) discard;
-          }
+          } else lock1 = n3(vRest * vec3(34.0, 15.0, 15.0) + 7.0);
           /* far away single hairs melt into the coat instead of turning into sand */
-          float farF = smoothstep(0.35, 1.1, fwidth(rq.x) + fwidth(rq.y) + fwidth(rq.z)); hh = mix(hh, 0.6, farF);
+          float farF = smoothstep(0.35, 1.1, rw.x + rw.y + rw.z); hh = mix(hh, 0.6, farF);
           #endif
+          clump = n3(vRest * 21.0);
           diffuseColor.a = uA2C > 0.5 ? cover : 1.0;
           float ao = mix(1.0, mix(mix(mix(0.42, 0.66, uUnder), 0.85, shortF), 1.1, pow(hY, 0.75)), smoothstep(0.0025, 0.009, vFur)); /* where the hair ends, by the eyes and lips, the skin has the colour of the coat */
           #ifdef LOCKS
@@ -384,8 +388,7 @@
           /* sun-bleached tips over a warmer undercoat */
           diffuseColor.rgb = mix(diffuseColor.rgb * mix(vec3(1.0), vec3(1.06, 0.95, 0.84), 1.0 - hY), diffuseColor.rgb + vec3(0.05, 0.042, 0.03), hY * hY * (1.0 - shortF) * 0.8);
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.55, 0.53, 0.55), uWet * 0.75);
-          float mud = smoothstep(0.78 - uDirt * 0.3, 0.84 - uDirt * 0.3, n3(vRest * 8.5 + 3.0)) * step(0.01, uDirt);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.115, 0.055) * (0.75 + 0.5 * hh), mud * 0.85);
+          if (uDirt > 0.01) { float mud = smoothstep(0.78 - uDirt * 0.3, 0.84 - uDirt * 0.3, n3(vRest * 8.5 + 3.0)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.115, 0.055) * (0.75 + 0.5 * hh), mud * 0.85); }
           if (dressed) diffuseColor.rgb = cloth(vRest) * (1.0 - 0.35 * max(uWet, 0.0));
           diffuseColor.rgb = mix(diffuseColor.rgb, uGlowC, uGold);`)
           .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
@@ -408,7 +411,7 @@
           gl_FragColor = vec4( outgoingLight, diffuseColor.a );`);
     };
     m.alphaToCoverage = shell > 0; if (locks) { m.side = T.DoubleSide; m.defines = Object.assign(m.defines || {}, { LOCKS: '' }); }
-    m.customProgramCacheKey = function () { return locks ? 'lock6' : 'fur12'; };
+    m.customProgramCacheKey = function () { return locks ? 'lock7' : 'fur13'; };
     return m;
   }
   /* ready-made designs for the studio */

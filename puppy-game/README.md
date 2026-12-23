@@ -12,7 +12,9 @@ A 3D puppy game for iPad and phones. Plain scripts, no build step: serve this fo
 | `dog.js`, `dogmesh.js` | The dog: skeleton, fur, faces, actions, reactions |
 | `fx.js` | Water, foam, bubbles, steam, crumbs, puddles, drops on the glass |
 | `sets.js`, `worlds.js`, `light/` | The 3D rooms, their baked light and the time of day (from the clock of the device) |
-| `postfx.js` | The film camera: blurred backgrounds, soft glow, colour grade. Turns itself off step by step on slow devices, and is skipped without WebGL 2 |
+| `postfx.js` | The film camera: blurred backgrounds, soft glow, colour grade. Skipped without WebGL 2 |
+| `fast.js` | The same picture for less work: studio light by formula, soft shadows that only look twice at the edges, light copies of big meshes for the shadow pass, still pieces welded together |
+| `pace.js` | Watches the frame times and picks how fine the picture is. Gives way when the device suffers, climbs back at a room change, remembers the answer |
 | `xmas.js` | The Christmas tree and the string lights of the living room |
 | `flora.js` | Living grass and leaves: grown from the simple blades of each set, moved by wind, parted by the dog |
 | `accessories.js`, `icons.js`, `food.js` | Models for clothes, icons and food |

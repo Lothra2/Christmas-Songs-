@@ -86,9 +86,9 @@
     const shells = this.opts.gold ? 0 : Math.min(look.fur >= 0.2 ? 8 : 11, this.opts.shells === undefined ? 14 : this.opts.shells); /* long coats get their looks from the locks */
     for (let i = 0; i <= shells; i++) {
       const m = furMaterial(i / Math.max(1, shells), this.U); if (this.opts.gold) { m.metalness = 0.85; m.roughness = 0.28; m.envMapIntensity = 1.4; }
-      const s = new T.SkinnedMesh(r.geo, m); s.frustumCulled = false; s.castShadow = i === 0; s.receiveShadow = i > 0 || !!this.opts.gold; s.renderOrder = i; s.bind(skel, new T.Matrix4()); this.rig.add(s); mats.push(m); this.shellMeshes.push(s);
+      const s = new T.SkinnedMesh(i ? r.geo : r.skin || (r.skin = window.Fast.split(r.geo, 0.07)), m); if (!i) window.Fast.cheapShadow(s); s.frustumCulled = false; s.castShadow = i === 0; s.receiveShadow = i > 0 || !!this.opts.gold; s.renderOrder = i ? -i - 2 : -1; /* the tips first and the skin last: what the tips cover is never painted */ s.bind(skel, new T.Matrix4()); this.rig.add(s); mats.push(m); this.shellMeshes.push(s);
     }
-    this.locks = null; this.U.uUnder.value = shells && look.fur >= 0.2 ? 1 : 0; if (this.U.uUnder.value) { const lg = r.locks || (r.locks = sculptLocks(r.geo, look, Math.round(5600 + look.fur * 3400))), lm = furMaterial(0.5, this.U, true), ls = new T.SkinnedMesh(lg, lm); ls.frustumCulled = false; ls.receiveShadow = true; ls.renderOrder = shells + 1; ls.bind(skel, new T.Matrix4()); this.rig.add(ls); mats.push(lm); this.locks = ls; }
+    this.locks = null; this.U.uUnder.value = shells && look.fur >= 0.2 ? 1 : 0; if (this.U.uUnder.value) { const lg = r.locks || (r.locks = sculptLocks(r.geo, look, Math.round(5600 + look.fur * 3400))), lm = furMaterial(0.5, this.U, true), ls = new T.SkinnedMesh(lg, lm); ls.frustumCulled = false; ls.receiveShadow = true; ls.renderOrder = -shells - 3; ls.bind(skel, new T.Matrix4()); this.rig.add(ls); mats.push(lm); this.locks = ls; }
     if (par) par.add(this.root); this.root.position.copy(px); this.root.rotation.y = ry;
     this.buildFace(r.geo); this.buildExtras(); this.buildContact(); this.setGrowth(this.growth, this.headScale);
     for (const s in this.acc) this.setAccessory(s, this.acc[s]);
@@ -127,7 +127,7 @@
     const tm = gold || phys(0xfffaf0, 0.25, 0.5); [-1, 1].forEach(function (x) { const u = new T.Mesh(new T.ConeGeometry(0.011, 0.03, 8), tm); u.rotation.x = Math.PI; u.position.fromArray(at(x * 0.066 * mw, A.hy - 0.178, A.hz + 0.26 + s * 0.17)); h.add(u); });
     /* whiskers and brow hairs */
     if (!gold) { const wm = new T.MeshBasicMaterial({ color: lin(k.marks === 'mask' || k.marks === 'boxer' ? 0x3a2c2a : 0xffffff), transparent: true, opacity: 0.5 }), hair = function (a, b, c1) { const q = new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(a, b, c1), 8, 0.0016, 4), wm); h.add(q); };
-      [-1, 1].forEach(function (x) { for (let i = 0; i < 4; i++) { const p = new V3().fromArray(at(x * (0.1 + jowl(k) * 0.018), A.hy - 0.1 - i * 0.02, A.hz + A.fz + 0.03 - i * 0.012)); hair(p, p.clone().add(new V3(x * 0.1, 0.02 - i * 0.012, 0.02)), p.clone().add(new V3(x * 0.2, -0.004 - i * 0.032, -0.01))); } });
+      [-1, 1].forEach(function (x) { for (let i = 0; i < 4; i++) { const p = new V3().fromArray(at(x * (0.1 + jowl(k) * 0.018), A.hy - 0.1 - i * 0.02, A.hz + A.fz + 0.03 - i * 0.012)); hair(p, p.clone().add(new V3(x * 0.1, 0.02 - i * 0.012, 0.02)), p.clone().add(new V3(x * 0.2, -0.004 - i * 0.032, -0.01))); } }); window.Fast.weld(h, h.children.filter(function (q) { return q.material === wm; }));
     }
     /* slots */
     const sl = this.slots = { head: new T.Group(), eyes: new T.Group(), neck: new T.Group(), back: new T.Group() };
@@ -138,8 +138,8 @@
     const bo = this.b.chest.abs; sl.back.position.set(0, A.H + 0.24 - bo.y + k.fur * 0.04, 0.02 - bo.z); sl.back.scale.setScalar(0.72); this.b.chest.add(sl.back);
     this.mouthSlot = new T.Group(); this.mouthSlot.position.fromArray(at(0, A.hy - 0.185, A.hz + 0.3 + s * 0.18)); h.add(this.mouthSlot); this.wings = null;
     /* touch targets */
-    const hm = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); this.hits = [];
-    const h1 = new T.Mesh(SPH, hm); h1.scale.set(0.42, 0.42, 0.62); this.b.body.add(h1); const h2 = new T.Mesh(SPH, hm); h2.scale.set(0.46, 0.46, 0.5); h2.position.set(0, 0.14, 0.12); h.add(h2); this.hits.push(h1, h2);
+    const hm = new T.MeshBasicMaterial(); this.hits = []; /* never drawn: a ray finds them all the same */
+    const h1 = new T.Mesh(SPH, hm); h1.scale.set(0.42, 0.42, 0.62); this.b.body.add(h1); const h2 = new T.Mesh(SPH, hm); h2.scale.set(0.46, 0.46, 0.5); h2.position.set(0, 0.14, 0.12); h.add(h2); h1.visible = h2.visible = false; this.hits.push(h1, h2);
   };
   Dog.prototype.buildExtras = function () {
     /* points spread evenly over the coat: foam grows on them, fingers find the fur through them */

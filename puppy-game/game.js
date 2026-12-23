@@ -147,7 +147,7 @@
   const camera = new T.PerspectiveCamera(32, 1, 0.1, 100);
   const hemi = new T.HemisphereLight(0xffffff, 0xffd9b8, 0.52); scene.add(hemi);
   const sun = new T.DirectionalLight(0xfff4e0, 0.72); sun.position.set(3.5, 7, 5); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.left = -3.4; sun.shadow.camera.right = 3.4; sun.shadow.camera.top = 3.4; sun.shadow.camera.bottom = -3.4; sun.shadow.camera.far = 25; sun.shadow.radius = 3.6; sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03;
+  sun.shadow.mapSize.set(1024, 1024); sun.shadow.camera.left = -3.4; sun.shadow.camera.right = 3.4; sun.shadow.camera.top = 3.4; sun.shadow.camera.bottom = -3.4; sun.shadow.camera.far = 25; sun.shadow.radius = 1.8; sun.shadow.bias = -0.0012; sun.shadow.normalBias = 0.035;
   scene.add(sun);
   const rim = new T.DirectionalLight(0xffd6ec, 0.6); rim.position.set(-4, 4, -5); scene.add(rim);
   const ground = new T.Mesh(new T.PlaneGeometry(60, 60), new T.ShadowMaterial({ opacity: 0.5, color: 0x2a1236 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
@@ -187,12 +187,12 @@
     const play = mode === 'game' && adv && !adv.active() && !home.active(), w = wantFx; w.tone = TONE[state.room]; w.focus = dog ? camera.position.distanceTo(dog.root.position) : 8;
     w.blur = play || mode === 'title' ? (BLUR[state.room] || 0.55) * (studioOn ? 1.5 : handsOn ? 1.35 : 1) : 0; w.glow = play ? (state.room === 'bedroom' ? 0.34 : state.room === 'bath' ? 0.12 : 0.2) : 0.18; return w;
   }
-  let studioOn = false, dprCap = 2, camDist = 7.4, camLook = 0.62, camLookNow = 0.62, camSide = 0, camSideNow = 0;
-  const tall = function () { return camera.aspect < 1; };
+  let studioOn = false, camDist = 7.4, camLook = 0.62, camLookNow = 0.62, camSide = 0, camSideNow = 0;
+  const tall = function () { return camera.aspect < 1; }, view = { w: 1, h: 1 };
   function frameRoom() { const q = SHOT[state.room] || SHOT.living; near = q[0]; camLook = q[1] + (tall() ? 0.02 : 0); }
   function resize() {
-    const w = canvas.clientWidth, hgt = canvas.clientHeight; if (!w || !hgt) return;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap)); renderer.setSize(w, hgt, false); worlds.height(hgt * renderer.getPixelRatio());
+    const w = canvas.clientWidth, hgt = canvas.clientHeight; if (!w || !hgt) return; view.w = w; view.h = hgt;
+    renderer.setPixelRatio(pace.ratio(w * hgt)); renderer.setSize(w, hgt, false); worlds.height(hgt * renderer.getPixelRatio());
     camera.aspect = w / hgt; camDist = 7.4 * Math.max(1, Math.pow(1.15 / camera.aspect, 0.6)); document.documentElement.style.setProperty('--jw', ($('#joy').clientWidth || 440) + 'px');
     if (adv && adv.active()) { camera.updateProjectionMatrix(); return; } if (mode === 'game') frameRoom(); placeCam(); camera.updateProjectionMatrix();
   }
@@ -275,7 +275,10 @@
   function clearTimers() { timers.length = 0; }
 
   /* ============ the dog in the world ============ */
-  let quality = 1, statues = [], adv = null, home = null, life = null, comp = null, lab = null, health = null;
+  let quality = 1;
+  /* how fine the picture is, chosen by pace.js. Menus lose their live blur only on the lighter steps */
+  const pace = window.Pace(function (s, n) { quality = s.fur; if (dog) dog.setQuality(quality); if (post && post.depth) post.level(s.lens); worlds.quality(quality); fx.quality(s.fx); document.body.classList.toggle('lowfx', n > 3); resize(); });
+  let statues = [], adv = null, home = null, life = null, comp = null, lab = null, health = null;
   let dog = null, dogKey = '', mode = 'boot', seq = false, sleeping = false, tool = 'hand', toy = 'ball', livingTab = 'toys';
   /* the bath: stage 0 needs soap, 1 has foam to rinse, 2 is wet and needs the towel. The tool in the hand only changes when the child taps another one */
   const freshBath = function () { return { stage: 0, soap: 0, rinse: 0, dry: 0, top: 0, shake: false, nag: 0 }; }; let bath = freshBath(), bathKeep = null;
@@ -304,7 +307,7 @@
   function setBg(name) {
     if (bgNow === name) return; bgNow = name || ''; rig.want = 0; ground.visible = !name;
     if (!name) { worlds.hide(); return; }
-    const f = $('#fade'), n = ++fadeN; f.classList.add('on'); f.offsetWidth; const w = worlds.show(name), t0 = performance.now();
+    const f = $('#fade'), n = ++fadeN; f.classList.add('on'); f.offsetWidth; pace.curtain(); const w = worlds.show(name), t0 = performance.now();
     const open = function () { requestAnimationFrame(function () { requestAnimationFrame(function () { if (n === fadeN) f.classList.remove('on'); }); }); };
     Promise.race([w.ready, new Promise(function (ok) { setTimeout(ok, 2500); })]).then(function () { setTimeout(open, Math.max(0, 120 - (performance.now() - t0))); });
   }
@@ -360,7 +363,7 @@
   }
   /* in December there is a tree in the living room and snow in the park */
   let decor = null, decorTick = null, snowT = 0;
-  function hangDecor() { if (!XMAS) return; if (!decor) { const tree = window.Xmas.tree(), line = window.Xmas.swag(3.4, 4, 0.17); decor = tree; line.position.set(0, 1.63, -3.47); decorTick = function (t) { tree.userData.anim(t); line.userData.anim(t); }; const g = new T.Group(); g.add(decor); decor = g; scene.add(g); g.userData.line = line; scene.add(line); [[-0.62, 0.55, 'gift', 0.5], [0.6, 0.5, 'gift', 0.4]].forEach(function (q) { const p = window.Icons(q[2]), bb = new T.Box3().setFromObject(p), kk = q[3] / (bb.max.y - bb.min.y); p.scale.setScalar(kk); p.position.set(q[0], -bb.min.y * kk, q[1]); p.rotation.y = q[0]; p.traverse(function (o) { if (o.isMesh) o.castShadow = true; }); g.add(p); }); } decor.visible = decor.userData.line.visible = true; decor.position.set(tall() ? 1.05 : 1.95, 0, tall() ? -1.5 : -1.1); }
+  function hangDecor() { if (!XMAS) return; if (!decor) { const tree = window.Xmas.tree(), line = window.Xmas.swag(3.4, 4, 0.17); decor = tree; line.position.set(0, 1.63, -3.47); decorTick = function (t) { tree.userData.anim(t); line.userData.anim(t); }; const g = new T.Group(); g.add(decor); decor = g; scene.add(g); g.userData.line = line; scene.add(line); [[-0.62, 0.55, 'gift', 0.5], [0.6, 0.5, 'gift', 0.4]].forEach(function (q) { const p = window.Icons(q[2]), bb = new T.Box3().setFromObject(p), kk = q[3] / (bb.max.y - bb.min.y); p.scale.setScalar(kk); p.position.set(q[0], -bb.min.y * kk, q[1]); p.rotation.y = q[0]; p.traverse(function (o) { if (o.isMesh) o.castShadow = true; }); g.add(window.Fast.weld(p)); }); } decor.visible = decor.userData.line.visible = true; decor.position.set(tall() ? 1.05 : 1.95, 0, tall() ? -1.5 : -1.1); }
   /* leaving in the middle of a bath does not lose it: foam and water are still there when they come back */
   function keepBath() { if (state.room !== 'bath' || !dog) return; const on = bath.stage || bath.soap > 0.05 || dog.wetT > 0.3; bathKeep = on ? { id: cur().id, bath: Object.assign({}, bath, { shake: false }), wet: dog.wetT, tool: tool, foam: dog.points.map(function (o) { return o.t || 0; }) } : null; }
   function backToBath() { const k = bathKeep; bathKeep = null; if (!k || k.id !== cur().id || k.foam.length !== dog.points.length) return null; bath = k.bath; dog.setWet(k.wet); dog.points.forEach(function (o, i) { o.t = k.foam[i]; }); return k.tool; }
@@ -782,7 +785,7 @@
     }
     if (!el.hidden) {
       dog.point('head', tmpV); tmpV.y += 0.5 * dog.growth; tmpV.x += (tall() ? 0.3 : 0.5) * dog.growth; tmpV.project(camera);
-      const r = canvas.getBoundingClientRect(); el.style.left = clamp((tmpV.x + 1) / 2 * r.width, 60, r.width - 60) + 'px'; el.style.top = ((1 - tmpV.y) / 2 * r.height) + 'px';
+      el.style.left = clamp((tmpV.x + 1) / 2 * view.w, 60, view.w - 60).toFixed(1) + 'px'; el.style.top = ((1 - tmpV.y) / 2 * view.h).toFixed(1) + 'px';
     }
   }
   $('#think').addEventListener('click', function () { initAudio(); $('#think').hidden = true; thinkT = 9; if (thinkRoom) { if (thinkNeed !== 'wish') snd.say(thinkNeed === 'sick' ? 'sick' : 'n_' + thinkNeed); const w = thinkNeed === 'wish' ? lab.wish(cur()) : null; if (w && state.room === 'kitchen') { feed(w); return; } if (thinkRoom !== state.room) enterRoom(thinkRoom); if (w) { hint('h_wish', { f: tr('f_' + w).toLowerCase() }); guide.rest(0.4); } } });
@@ -903,7 +906,7 @@
   let model = null, modelKey = '', studioSet = null;
   function takePhoto() {
     const q = photoQ.shift(); if (!q) return; const N = q.n || (q.look && !q.pose ? 256 : 160);
-    if (!studioSet) { const sc = new T.Scene(), c = new T.PerspectiveCamera(24, 1, 0.1, 40); sc.environment = scene.environment; sc.add(new T.HemisphereLight(0xffffff, 0xb89080, 0.38)); const l = new T.DirectionalLight(0xfff0dc, 0.72); l.position.set(2, 4, 5); sc.add(l); const r2 = new T.DirectionalLight(0xffd0ee, 0.35); r2.position.set(-4, 3, -4); sc.add(r2); studioSet = { sc: sc, c: c }; }
+    if (!studioSet) { const sc = new T.Scene(), c = new T.PerspectiveCamera(24, 1, 0.1, 40); sc.environment = scene.environment; sc.add(new T.HemisphereLight(0xffffff, 0xb89080, 0.38)); const l = new T.DirectionalLight(0xfff0dc, 0.72); l.position.set(2, 4, 5); sc.add(l); { const w = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); w.needsUpdate = true; l.castShadow = true; l.shadow.autoUpdate = false; l.shadow.map = { texture: w, dispose: function () {} }; } /* a blank shadow: with the same kind of lights as the rooms, the shaders are built once */ const r2 = new T.DirectionalLight(0xffd0ee, 0.35); r2.position.set(-4, 3, -4); sc.add(r2); studioSet = { sc: sc, c: c }; }
     const sc = studioSet.sc, c = studioSet.c; let obj;
     if (q.look) {
       const mk = JSON.stringify(q.look); if (mk !== modelKey) { if (model) model.dispose(); model = new Dog(q.look, { shells: 8, cell: 0.03 }); modelKey = mk; model.mood = 0.9; model.setGrowth(1, 1.18); }
@@ -962,7 +965,7 @@
   document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
 
   /* ============ loop ============ */
-  let handsOn = false, last = performance.now(), tick = 0, zz = 0, fpsT = 0, fpsN = 0, settle = 1, frameN = 0;
+  let handsOn = false, last = performance.now(), tick = 0, zz = 0, frameN = 0; const modalEl = $('#modal');
   function frame(tm) {
     requestAnimationFrame(frame);
     const raw = (tm - last) / 1000, dt = Math.min(0.05, raw); last = tm; now += dt;
@@ -998,16 +1001,17 @@
     fx.update(dt); meal.update(dt); updateParts(dt);
     if (adv.active()) { adv.update(dt); if (dog && dog.root.visible) aura(dt, dog, dog.acc.aura); }
     else { if (mode === 'game' && !home.active()) wander(dt); placeCam(dt); }
-    if ((clock.t += dt) > 15) { clock.t = 0; const p = clock.part; readClock(); if (p !== clock.part && mode === 'game' && !adv.active() && !home.active()) { greet(); soundscape(); } } worlds.update(dt, now); if (decor && decor.visible) decorTick(now);
-    /* keep it smooth on older tablets: the blur goes first, then some fur, then the pixels */
-    if (raw < 0.2) { fpsT += raw; fpsN++; if (fpsT > 3) { const f = fpsN / fpsT; fpsT = fpsN = 0; if (f < 42 && settle-- <= 0) { if (!document.body.classList.contains('lowfx')) document.body.classList.add('lowfx'); else if (post && post.depth && post.level() < 1) post.level(1); else if (dprCap > 1.5) { dprCap = 1.5; resize(); } else if (quality < 3) { quality++; if (dog) dog.setQuality(quality); worlds.quality(quality); fx.quality(quality === 2 ? 0.7 : 0.5); } else if (post && post.level() < 2) post.level(2); else if (dprCap > 1) { dprCap = Math.max(1, dprCap - 0.25); resize(); } settle = 1; } } }
+    if ((clock.t += dt) > 15) { clock.t = 0; const p = clock.part; readClock(); if (p !== clock.part && mode === 'game' && !adv.active() && !home.active()) { greet(); soundscape(); } } worlds.update(dt, now, camera); if (decor && decor.visible) decorTick(now);
+    /* behind a menu the scene is blurred and dark: a quarter of the frames is enough there, and the device rests */
+    const veil = !modalEl.hidden && mode === 'game'; if (veil || photoQ.length) pace.rest(0.4); else pace.tick(raw * 1000);
     if (photoQ.length && (frameN++ % 3) === 0) takePhoto(); else frameN++;
+    if (veil && frameN & 3) return;
     if (post) post.render(scene, camera, dt, lens()); else renderer.render(scene, camera);
   }
 
   /* ============ boot ============ */
   function start(hot) {
-    load(hot); readClock(true); resize(); applyLang(); setSound(store.sound); goTitle();
+    load(hot); readClock(true); pace.start(); applyLang(); setSound(store.sound); goTitle();
     requestAnimationFrame(frame);
     const off = function () { const l = $('#loading'); if (!l) return; l.style.opacity = 0; setTimeout(function () { l.remove(); }, 500); }; worlds.now().ready.then(function () { requestAnimationFrame(function () { requestAnimationFrame(off); }); });
     /* fetch the baked light early, then build the room the player will see first */

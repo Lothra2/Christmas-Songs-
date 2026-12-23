@@ -37,8 +37,11 @@
   const U = { uT: { value: 0 }, uMul: { value: new T.Color(1, 1, 1) }, uHaze: { value: new T.Color(0.8, 0.92, 1) }, uHazeK: { value: 0 }, uShade: { value: new T.Color(0.42, 0.36, 0.52) },
     /* the time of day: what is behind the windows, how dark the room was made on purpose, and up to three lamps that are on */
     uOut: { value: new T.Color(1, 1, 1) }, uDim: { value: new T.Color(1, 1, 1) }, uNite: { value: 0 }, uWall: { value: new T.Vector2(-99, -99) }, uLamp: { value: [new T.Vector4(0, 9, 0, 0), new T.Vector4(0, 9, 0, 0), new T.Vector4(0, 9, 0, 0)] }, uLampC: { value: new T.Color(0, 0, 0) } };
-  const LAMPLIGHT = 'uniform vec4 uLamp[3]; uniform vec3 uLampC; vec3 lamps(vec3 w, vec3 n){ float s = 0.0; for (int i = 0; i < 3; i++) { vec3 d = uLamp[i].xyz - w; float q = length(d); s += uLamp[i].w * (0.4 + 0.6 * max(0.0, dot(n, d / q))) / (1.0 + q * q * 0.3); } return uLampC * s; }';
+  const LAMPLIGHT = 'uniform vec4 uLamp[3]; uniform vec3 uLampC; vec3 lamps(vec3 w, vec3 n){ if (uLampC.r <= 0.0) return vec3(0.0); float s = 0.0; for (int i = 0; i < 3; i++) { vec3 d = uLamp[i].xyz - w; float q = length(d); s += uLamp[i].w * (0.4 + 0.6 * max(0.0, dot(n, d / q))) / (1.0 + q * q * 0.3); } return uLampC * s; }';
   window.LAMPLIGHT = LAMPLIGHT;
+  /* the light of a set is painted in, so its shaders skip the lamps of the scene and keep only the soft reflections */
+  const NOLAMPS = 'GeometricContext geometry; geometry.position = - vViewPosition; geometry.normal = normal; geometry.viewDir = normalize( vViewPosition ); vec3 iblIrradiance = vec3( 0.0 ), irradiance = vec3( 0.0 ), radiance = vec3( 0.0 ), clearcoatRadiance = vec3( 0.0 );';
+  window.NOLAMPS = NOLAMPS;
   const mats = {};
   function material(k) {
     if (mats[k]) return mats[k]; const d = window.SET_MATS[k], tx = d[3] && tex(d[3]), glow = d[6] || 0;
@@ -48,6 +51,7 @@
       Object.assign(s.uniforms, U); s.uniforms.uGlow = { value: glow };
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 bake; attribute float sway; varying vec3 vBake, vWp; uniform float uT;').replace('#include <project_vertex>', '#include <project_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBake = bake * bake * 2.0; { float ph = position.x * 0.8 + position.z * 0.6; float g = sin(uT * 1.6 + ph) + 0.5 * sin(uT * 3.7 + ph * 2.3); transformed.x += g * 0.035 * sway; transformed.z += cos(uT * 1.3 + ph) * 0.02 * sway; transformed.y += sin(uT * 2.9 + ph * 3.0) * 0.008 * sway; }');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBake, vWp; uniform vec3 uMul, uOut, uDim, uHaze, uShade; uniform vec2 uWall; uniform float uHazeK, uGlow, uNite;' + LAMPLIGHT).replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
+        .replace('#include <lights_fragment_begin>', NOLAMPS)
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float sh = getShadowMask(); float ot = max(step(vWp.x, uWall.x), step(vWp.z, uWall.y)); vec3 mu = mix(uMul, uOut, ot); vec3 lit = (vBake * mu + lamps(vWp, inverseTransformDirection(normal, viewMatrix)) * (0.35 + 0.65 * min(1.0, dot(vBake, vec3(0.6))))) * mix(uShade, vec3(1.0), sh); float lum = clamp(dot(vBake, vec3(0.33)), 0.0, 1.0); reflectedLight.directDiffuse = vec3(0.0); reflectedLight.indirectDiffuse = material.diffuseColor * lit; reflectedLight.directSpecular = vec3(0.0); reflectedLight.indirectSpecular *= (0.25 + 0.75 * lum) * mu; if (uGlow > 0.0) { reflectedLight.indirectDiffuse = diffuseColor.rgb * (0.8 + uGlow * 0.35); reflectedLight.indirectSpecular = vec3(0.0); } }')
         .replace('#include <tonemapping_fragment>', 'if (uGlow < 0.5) { float nk = uNite * max(step(vWp.x, uWall.x), step(vWp.z, uWall.y)); gl_FragColor.rgb = mix(gl_FragColor.rgb, dot(gl_FragColor.rgb, vec3(0.3, 0.59, 0.11)) * vec3(0.55, 0.85, 1.7), nk * 0.45); }\ngl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze * uDim, uHazeK * smoothstep(13.0, 62.0, length(vViewPosition)));\n#include <tonemapping_fragment>');
     };
@@ -74,7 +78,7 @@
         gl_FragColor = vec4(k * uDim, 1.0);
         #include <encodings_fragment>
       }` }));
-  dome.renderOrder = -10; dome.frustumCulled = false;
+  dome.renderOrder = 90; /* after everything solid, so it only paints the pixels that are still empty */ dome.frustumCulled = false;
 
   /* ---------- water ---------- */
   function water(sea) {
@@ -157,7 +161,8 @@
       prefetch: function (names) { names.forEach(light); },
       dim: function (r, g, b, snap) { dimTo.setRGB(r, g, b); if (snap) paint(true); },
       hop: function (id) { if (now && now.dyn[id]) now.hop[id] = 0; },
-      update: function (dt, t) {
+      update: function (dt, t, camera) {
+        if (now && now.flora && camera) now.flora.cull(camera);
         U.uT.value = t; { const k = Math.min(1, dt * 3); U.uMul.value.lerp(tc.copy(base).multiply(dimTo), k); U.uOut.value.lerp(tc.copy(outB).multiply(dimTo), k); U.uDim.value.lerp(dimTo, k); U.uLampC.value.lerp(tc.setRGB(1.0, 0.68, 0.38).multiplyScalar(sw.v).multiply(dimTo), k); } if (!now) return; const d = now.dyn;
         ['c1', 'c2', 'c3'].forEach(function (k, i) { const c = d[k]; if (c) c.position.x = c.userData.home.x + Math.sin(t * 0.02 + i * 2) * 5; });
         if (d.duckA) { [d.duckA, d.duckB].forEach(function (q, i) { const a = t * (0.16 + i * 0.05) + i * 2.5; q.position.set(4.6 + Math.cos(a) * (1.6 - i * 0.5), -0.12 + Math.sin(t * 2 + i) * 0.02, -8.6 + Math.sin(a) * 0.8); q.rotation.y = -a - 0.4; }); }
