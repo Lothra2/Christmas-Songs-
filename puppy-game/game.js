@@ -971,12 +971,12 @@
       body.scrollTop = top;
     }
     draw();
-    closeStudio = function (quiet) { closeStudio = function () {}; box.hidden = true; $('#hud').classList.remove('dim'); studioOn = false; camSide = 0; camLook = was[0]; near = was[1]; clearTimeout(timer); dog.setLook(Object.assign({}, look)); fx.foam.attach(dog); if (quiet) return; if (mode === 'adopt') $('#adopt').hidden = false; sfx.win(); if (!dog.busy()) dog.play('spin', 1); onDone(); };
+    closeStudio = function (quiet) { closeStudio = function () {}; box.hidden = true; $('#hud').classList.remove('dim'); studioOn = false; comp.aside(false); camSide = 0; camLook = was[0]; near = was[1]; clearTimeout(timer); dog.setLook(Object.assign({}, look)); fx.foam.attach(dog); if (quiet) return; if (mode === 'adopt') $('#adopt').hidden = false; sfx.win(); if (!dog.busy()) dog.play('spin', 1); onDone(); };
     box.append(tabsEl, body, h('button', { class: 'btn', text: '{i:check}' + tr('ready'), on: { click: function () { closeStudio(); } } }));
   }
   let closeStudio = function () {};
   /* leaves room for a panel: on the right when the screen is wide, below when it is tall */
-  function sideView(on) { if (!on) { camSide = 0; if (mode === 'game') frameRoom(); return; } near = tall() ? 0.9 : 0.86; camLook = tall() ? -0.45 : 0.72; camSide = tall() ? 0 : 0.82; }
+  function sideView(on) { comp.aside(on); if (!on) { camSide = 0; if (mode === 'game') frameRoom(); return; } near = tall() ? 0.9 : 0.86; camLook = tall() ? -0.45 : 0.72; camSide = tall() ? 0 : 0.82; }
 
   /* ============ portraits: photos of any dog, one per frame at most ============ */
   const photos = {}, photoQ = [], photoRT = {};

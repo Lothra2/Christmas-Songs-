@@ -171,6 +171,8 @@
       },
       /* nearest thing under a ray that answers to a tap */
       tap: function (ray) { if (!now) return null; let best = null, bd = 1e9; const s = new T.Sphere(), p = new T.Vector3(); now.taps.forEach(function (q) { s.center.set(q.x, q.y, q.z); s.radius = q.r; if (ray.intersectSphere(s, p)) { const d = p.distanceTo(ray.origin); if (d < bd) { bd = d; best = q; } } }); return best; },
+      /* how much room there is around a place: less than nothing inside the furniture or outside */
+      space: function (x, z) { if (!now) return 9; const B = now.def.bounds; let m = Math.min(x - B[0], B[1] - x, z - B[2], B[3] - z); now.blocks.concat(now.extra || []).forEach(function (c) { m = Math.min(m, Math.hypot(x - c[0], z - c[1]) - c[2]); }); return m; },
       /* a walk from a to b that goes around the furniture and never leaves the place. A straight line when it is free, else the shortest way on a grid with its corners cut */
       route: function (ax, az, bx, bz, pad) {
         if (!now) return [[bx, bz]]; const B = now.def.bounds, bl = now.blocks.concat(now.extra || []), S = 0.2, nx = Math.floor((B[1] - B[0]) / S) + 1, nz = Math.floor((B[3] - B[2]) / S) + 1;

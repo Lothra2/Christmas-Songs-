@@ -58,7 +58,7 @@
       pal = G.comp.on(); if (pal && !own) G.comp.person().watch = X.at; if (!d.busy() || own) d.play('eager', 0); G.after(own ? 0.05 : 0.14, function () { if (me === job) chase(me); });
     }
     function chase(me) {
-      const d = G.dog(), g = d.growth, p = d.root.position; plan = meet(); const dx = plan.x - p.x, dz = plan.z - p.z, L = Math.hypot(dx, dz) || 1, near = (plan.air ? 0.3 : 0.62) * g;
+      const d = G.dog(), g = d.growth, p = d.root.position; plan = meet(); const dx = plan.x - p.x, dz = plan.z - p.z, L = Math.hypot(dx, dz) || 1, near = (plan.air ? 0.3 : 0.62) * g; if (pal) G.comp.clear(plan);
       const x = plan.x - dx / L * Math.min(near, L), z = plan.z - dz / L * Math.min(near, L); plan.here = false; plan.me = me;
       if (L < near + 0.12) { plan.here = true; d.faceTo(plan.x, plan.z); } else G.go(x, z, own ? 3.6 : 4.7, function () { if (me !== job) return; plan.here = true; if (plan.air) d.faceTo(from.x, from.z); else d.faceTo(plan.x, plan.z); d.play('eager', 0); });
     }
@@ -75,7 +75,7 @@
     };
     function bring(me) {
       /* in front of the player, next to the place where the toy will wait once the camera is back */
-      const d = G.dog(), q = (REST[room] || REST.park)[G.tall() ? 1 : 0], x0 = clamp(d.root.position.x * 0.3, -0.6, 0.6) + q[0]; G.go(x0 + (q[0] > 0 ? -0.74 : 0.74), Math.min(0.72, q[1] - 0.3), own ? 2.4 : 4.4, function () { if (me !== job) return; const h = home(); d.faceTo(h[0], h[1] + 0.4); G.after(0.3, function () { if (me === job) drop(me); }); });
+      const d = G.dog(), q = (REST[room] || REST.park)[G.tall() ? 1 : 0], x0 = clamp(d.root.position.x * 0.3, -0.6, 0.6) + q[0], bx = x0 + (q[0] > 0 ? -0.74 : 0.74), bz = Math.min(0.72, q[1] - 0.3); if (pal) G.comp.clear({ x: bx, z: bz }); G.go(bx, bz, own ? 2.4 : 4.4, function () { if (me !== job) return; const h = home(); d.faceTo(h[0], h[1] + 0.4); G.after(0.3, function () { if (me === job) drop(me); }); });
     }
     function drop(me) {
       const d = G.dog(), h = home(), mine = own; toRoom(); path = fly(obj.position, V((h[0] - obj.position.x) * 0.85, 0.8, (h[1] - obj.position.z) * 0.85), kind); path.hit = 0; t = 0; st = 'roll'; own = false; job++; G.frameRoom(); if (G.comp.on()) G.comp.reset(); void me;
