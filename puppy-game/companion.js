@@ -5,7 +5,7 @@
   const T = THREE, TAU = Math.PI * 2, S = 0.42, V = function (x, y, z) { return new T.Vector3(x, y || 0, z || 0); }, pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
   /* where the character waits in each room: wide screens first, then tall ones */
   const SPOT = { living: [-1.4, -0.3], kitchen: [-1.85, -0.35], bath: [-1.8, -0.75], salon: [-1.85, -0.45], park: [1.2, 0.95], bedroom: [1.8, -0.5], vet: [-1.8, -0.3] };
-  const TALL = { living: [-0.98, -0.65], kitchen: [-1.12, -0.75], bath: [-1.12, -1.25], salon: [-0.98, -1.1], park: [0.8, 0.85], bedroom: [-1.12, -1.2], vet: [-1.15, -0.7] };
+  const TALL = { living: [-0.98, -0.65], kitchen: [-1.12, -0.75], bath: [-1.12, -1.25], salon: [-0.98, -1.1], park: [-0.92, 0.45], bedroom: [-1.12, -1.2], vet: [-1.15, -0.7] };
   /* a person made by avatar.js that can walk and look at things. The doctor is one too */
   window.Person = function (G, root, size) {
     const g = new T.Group(), D = root.userData, p = g.position, X = { g: g, D: D, yaw: 0, want: 0, path: [], speed: 1.5, cb: null, size: size, t: Math.random() * 9, watch: null, stay: null };
@@ -15,6 +15,7 @@
     X.at = function (x, z, yaw) { p.set(x, 0, z); X.path = []; X.cb = null; D.speed = 0; X.yaw = X.want = yaw === undefined ? X.yaw : yaw; g.rotation.y = X.yaw; };
     X.go = function (x, z, speed, cb) { X.path = G.worlds.route(p.x, p.z, x, z, 0.24); X.speed = speed || 1.6; X.cb = cb || null; X.stay = null; };
     X.walking = function () { return X.path.length > 0; };
+    X.arrive = function () { X.path = []; D.speed = 0; const f = X.cb; X.cb = null; if (f) f(); };
     X.face = function (x, z) { X.stay = Math.atan2(x - p.x, z - p.z); };
     X.play = function (n) { D.play(n); return D.lasts(n); };
     X.hand = function (i, out) { out = out || V(); D.arms[i].H.localToWorld(out.set(0, -0.15, 0.02)); return out; };
@@ -43,6 +44,15 @@
     };
     const spot = function (r) { return (G.tall() ? TALL : SPOT)[r]; };
     X.home = function () { return spot(room); };
+    /* two bodies, never one inside the other: the head, the snout and the trunk of the dog against the head and the trunk of the character.
+       Whoever is too close steps back, the character first and the dog when there is no room left on the screen */
+    const A = V(), B = V(), push = [0, 0]; let blocked = 0;
+    const gap = function (ax, ay, az, ra, b, rb) { const dy = ay - b.y, need = (ra + rb) * (ra + rb) - dy * dy; if (need <= 0) return; let x = ax + push[0] - b.x, z = az + push[1] - b.z, l = Math.hypot(x, z); const o = Math.sqrt(need) - l; if (o <= 0) return; if (l < 0.02) { x = ax < 0 ? -1 : 1; z = 0; l = 1; } push[0] += x / l * o; push[1] += z / l * o; };
+    X.apart = function (dt) {
+      const d = G.dog(); if (!d || !d.root.visible || !P.shown()) return 0; const p = P.g.position, q = d.root.position, g = d.growth || 1, hs = g * (d.headScale || 1), wide = P.D.wide || 1.04; push[0] = push[1] = 0; P.D.head.getWorldPosition(A);
+      for (let i = 0; i < 2; i++) { gap(A.x, A.y, A.z, S * wide, d.point('head', B), 0.375 * hs); gap(A.x, A.y, A.z, S * wide, d.point('mouth', B), 0.17 * hs); gap(A.x, A.y, A.z, S * wide, d.point('body', B), 0.29 * g); gap(p.x, 0.42, p.z, 0.19, d.point('body', B), 0.3 * g); gap(p.x, 0.42, p.z, 0.19, d.point('chest', B), 0.3 * g); }
+      const l = Math.hypot(push[0], push[1]); if (l < 0.004) return 0; const k = Math.min(1, (1.1 + l * 5) * dt / l), lim = G.tall() ? 1.02 : 2.3, x0 = p.x; p.x += push[0] * k; p.z += push[1] * k; const x1 = Math.max(-lim, Math.min(lim, p.x)); if (Math.abs(x0) <= lim && x1 !== p.x) { if (!d.move) q.x -= p.x - x1; p.x = x1; } return l;
+    };
     X.place = function (r) { if (!P) return; X.reset(); room = r; job = false; hug = 0; P.D.loop = null; const q = spot(r); if (!q) { P.show(false); return; } P.stay = null; P.at(q[0], q[1], 0); P.show(true); idle = 5; };
     /* during the games at home the character watches from the side, or leaves the room free for the ones that need all of it */
     X.reset = function () { if (!P) return; P.watch = watch; P.stay = null; P.hold = null; P.D.loop = null; };
@@ -59,12 +69,12 @@
       }; if (Math.hypot(P.g.position.x - q[0], P.g.position.z - q[1]) > 0.5) P.go(q[0], q[1], 2.4, throwIt); else throwIt();
     };
     /* where the dog brings the toy back */
-    X.beside = function () { const p = P.g.position, s = p.x > 0 ? -1 : 1; return [p.x + s * (G.tall() ? 0.72 : 0.85), p.z - 0.12]; };
+    X.beside = function () { const p = P.g.position, s = p.x > 0 ? -1 : 1; return [p.x + s * (G.tall() ? 1.1 : 1.2), p.z - 0.12]; };
     /* goes to the dog, kneels and gives love. kind: pet, hug or five */
     X.pet = function (kind, cb) {
       const d = G.dog(); if (!X.on() || job || d.busy() || !d.root.visible) return false; job = true; const p = P.g.position, q = d.root.position, s = p.x < q.x ? -1 : 1, W = G.worlds.now(), was = W && W.extra; if (W) W.extra = []; G.busy(true);
-      const front = kind === 'five', x = q.x + s * (front ? 0.62 : 0.6) * Math.max(0.9, d.growth), z = q.z + (front ? 0.4 : 0.1) * d.growth; P.go(x, z, 1.9, function () {
-        P.face(q.x, q.z + (front ? 0.1 : 0.16)); d.face(front ? s * 1.1 : s * 0.4); if (front) { d.setHold('sit'); G.after(0.25, function () { d.play('paw', 1.5); }); }
+      const front = kind === 'five', x = q.x + s * (front ? 1.04 : 0.74) * Math.max(0.9, d.growth), z = q.z + (front ? 0.36 : -0.16) * d.growth; P.go(x, z, 1.9, function () {
+        P.face(q.x, q.z + (front ? 0.1 : 0.16)); d.face(front ? s * 1.05 : s * 0.12); if (front) { d.setHold('sit'); G.after(0.25, function () { d.play('paw', 1.5); }); }
         G.after(0.3, function () {
           const len = P.play(kind), n = front ? 1 : 6; hug = front ? 0 : len; if (front) G.after(0.55, function () { sfx.ok(); G.burst3(G.TEX.star, P.hand(1), 9, { size: 0.24, spread: 0.3 }); });
           for (let i = 0; i < n; i++) G.after(0.4 + i * 0.42, function () { G.burst3(G.TEX.heart, d.point('head'), front ? 4 : 2, { size: 0.26 }); sfx.heart(); });
@@ -76,9 +86,11 @@
     X.touch = function (free) { if (!X.on() || job) return; sfx.pop(); G.burst3(G.TEX.star, V(P.g.position.x, 1.3, P.g.position.z), 6, { size: 0.2 }); const k = ['pet', 'sig', 'five', 'dance', 'hug'][touchN++ % 5]; if (free && /pet|five|hug/.test(k) && X.pet(k)) return; if (k === 'dance' && free) { P.play('dance'); const d = G.dog(); if (!d.busy()) { d.play('dance', 3.2, function () { G.celebrate(2); }); sfx.note(1); G.after(0.4, function () { sfx.note(3); }); G.after(0.8, function () { sfx.note(5); }); } return; } if (k === 'sig') P.D.sig(); else P.play(pick(['wave', 'cheer', 'laugh', 'twirl'])); };
     X.update = function (dt, free) {
       if (!X.on()) return; const d = G.dog(); if (P.hold) P.hold(dt); if (hug > 0) { hug -= dt; if (d) { d.petting = 0.3; d.react('lean', P.g.position.x < d.root.position.x ? -1 : 1, 0.2); } }
-      P.update(dt); if (!d || job || P.walking()) return;
+      P.update(dt); const near = X.apart(dt); if (P.walking()) { const e = P.path[P.path.length - 1]; blocked = near > 0.02 && Math.hypot(e[0] - P.g.position.x, e[1] - P.g.position.z) < 0.7 ? blocked + dt : Math.max(0, blocked - dt * 0.3); if (blocked > 0.25) { blocked = 0; P.arrive(); } } else blocked = 0;
+      if (!d || job || P.walking()) return;
       /* keeps the dog company: a stroll when it goes far away */
-      if (room === 'living' || room === 'park' && G.state().toy === 'walk') { const p = P.g.position, q = d.root.position, far = Math.hypot(p.x - q.x, p.z - q.z), h = spot(room); if (far > 2.35 || far < 0.62) { const s = p.x < q.x ? -1 : 1, tx = room === 'park' ? q.x + s * 0.95 : far < 0.62 ? h[0] : Math.max(h[0] - 0.6, Math.min(-h[0] + 0.2, q.x + s * 1.1)); P.stay = null; P.go(tx, q.z - 0.35, far > 3.4 ? 2.6 : 1.5); return; } }
+      if (room === 'living' || room === 'park' && G.state().toy === 'walk') { const p = P.g.position, q = d.root.position, far = Math.hypot(p.x - q.x, p.z - q.z), h = spot(room); if (far > 2.35 || far < 0.5) { const s = p.x < q.x ? -1 : 1, tx = room === 'park' ? q.x + s * 0.95 : far < 0.62 ? h[0] : Math.max(h[0] - 0.6, Math.min(-h[0] + 0.2, q.x + s * 1.1)); P.stay = null; P.go(tx, q.z - 0.35, far > 3.4 ? 2.6 : 1.5); return; } }
+      { const h = spot(room), p = P.g.position, q = d.root.position; if (h && room !== 'living' && !(room === 'park' && G.state().toy === 'walk') && !near && !d.move && !P.D.acting() && Math.hypot(p.x - h[0], p.z - h[1]) > 0.3 && Math.hypot(q.x - h[0], q.z - h[1]) > 1.5) { P.stay = null; P.go(h[0], h[1], 1.3); return; } }
       if (free && (idle -= dt) < 0) { idle = 11 + Math.random() * 9; if (G.cur().sick) { P.play(pick(['worry', 'worry', 'look'])); return; } const r = Math.random(); if (r < 0.4 && /living|park|kitchen/.test(room) && X.pet(pick(['pet', 'pet', 'hug', 'five']))) return; P.play(pick(['wave', 'clap', 'look', 'laugh', 'dance'])); }
     };
     return X;

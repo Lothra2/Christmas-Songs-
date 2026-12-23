@@ -202,7 +202,7 @@
   Dog.prototype.moveTo = function (x, z, speed, cb) { this.move = { x: x, z: z, speed: speed || 2.2, cb: cb || null }; };
   Dog.prototype.face = function (y) { this.targetYaw = y; };
   Dog.prototype.faceTo = function (x, z) { this.targetYaw = Math.atan2(x - this.root.position.x, z - this.root.position.z); };
-  Dog.prototype.point = function (w, out) { out = out || new V3(); if (w === 'head') this.b.head.getWorldPosition(out), out.y += 0.14 * this.growth; else if (w === 'mouth') this.mouthSlot.getWorldPosition(out); else this.b.body.getWorldPosition(out); return out; };
+  Dog.prototype.point = function (w, out) { out = out || new V3(); if (w === 'head') this.b.head.getWorldPosition(out), out.y += 0.14 * this.growth; else if (w === 'mouth') this.mouthSlot.getWorldPosition(out); else if (w === 'chest') this.b.chest.getWorldPosition(out); else this.b.body.getWorldPosition(out); return out; };
 
   /* ---------- poses ---------- */
   const ease = function (x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, sin = Math.sin, cos = Math.cos, abs = Math.abs, max = Math.max, min = Math.min;
