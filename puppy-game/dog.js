@@ -15,9 +15,11 @@
   function phys(c, rough, coat) { return new T.MeshPhysicalMaterial({ color: lin(c), roughness: rough, clearcoat: coat || 0, clearcoatRoughness: 0.06 }); }
   function ball(m, sx, sy, sz, x, y, z) { const o = new T.Mesh(SPH, m); o.scale.set(sx, sy, sz); o.position.set(x || 0, y || 0, z || 0); return o; }
   /* the iris is a painted disc that sits behind the cornea. The shader looks through the cornea and bends the view, so the eye has depth from every side */
+  /* the ten colours that were used last stay. An older one leaves the memory of the card, and comes back by itself if somebody still has those eyes */
   const irisCache = {};
   function irisTex(hex) {
-    if (irisCache[hex]) return irisCache[hex];
+    const seen = irisCache[hex]; if (seen) { delete irisCache[hex]; return (irisCache[hex] = seen); }
+    const all = Object.keys(irisCache); if (all.length > 9) { window.Fast.toss(irisCache[all[0]]); delete irisCache[all[0]]; }
     const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'), cx = 256, cy = 256, R = 256, q = new T.Color(hex), hs = q.getHSL({});
     const css = function (l, sat, a) { const k = new T.Color().setHSL(hs.h + (l > 0.5 ? 0.018 : 0), Math.min(1, hs.s * sat), l); return 'rgba(' + Math.round(k.r * 255) + ',' + Math.round(k.g * 255) + ',' + Math.round(k.b * 255) + ',' + (a === undefined ? 1 : a) + ')'; }, L = Math.max(0.2, Math.min(0.5, hs.l));
     let g = x.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, css(L * 0.62, 1.05)); g.addColorStop(0.5, css(L * 1.35, 1.15)); g.addColorStop(0.82, css(Math.min(0.7, L * 2.5), 1.3)); g.addColorStop(1, css(Math.min(0.76, L * 2.8), 1.3)); x.fillStyle = g; x.fillRect(0, 0, 512, 512);
