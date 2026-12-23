@@ -10,9 +10,10 @@
   const STYLES = ['fleco', 'colitas', 'rizos', 'corto', 'largo'];
   const C = [['unicorn', [1, 3, 1, 1]], ['cat', [2, 1, 0, 2]], ['fox', [0, 5, 0, 2]], ['panda', [1, 0, 3, 0]], ['bunny', [3, 0, 1, 0]], ['butterfly', [1, 2, 4, 3]], ['rainbow', [4, 0, 2, 0]], ['astro', [2, 0, 3, 1]], ['frog', [5, 0, 2, 0]], ['lion', [1, 2, 0, 2]], ['octopus', [0, 6, 4, 3]], ['flower', [3, 1, 4, 0]]];
 
+  let RES = 1; /* the copy that walks around the rooms is sculpted with fewer points: it is seen from far away */
   /* ---------- sculpting: shapes melt together, each brings its own colour ---------- */
   function sculpt(P, N, lo, hi, cs, o) {
-    o = o || {}; const M = S.polygonise(P, N, lo, hi, cs, true), VV = M.V, nv = VV.length / 3, nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), comb = o.comb ? new Float32Array(nv * 3) : null, tail = o.rig ? new Float32Array(nv) : null, W = new T.Color(1, 1, 1), c = [0, 0, 0], bl = o.blend || 0.012;
+    o = o || {}; const M = S.polygonise(P, N, lo, hi, cs * RES, true), VV = M.V, nv = VV.length / 3, nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), comb = o.comb ? new Float32Array(nv * 3) : null, tail = o.rig ? new Float32Array(nv) : null, W = new T.Color(1, 1, 1), c = [0, 0, 0], bl = o.blend || 0.012;
     for (let i = 0; i < nv; i++) {
       const x = VV[i * 3], y = VV[i * 3 + 1], z = VV[i * 3 + 2], e = 0.008, near = P.filter(function (p) { if (p.t === 2 && !p.mid) return true; if (!p.mid) { p.mid = p.t ? [(p.a[0] + p.b[0]) / 2, (p.a[1] + p.b[1]) / 2, (p.a[2] + p.b[2]) / 2] : p.c; p.far = 0.3 + (p.t ? Math.hypot(p.a[0] - p.b[0], p.a[1] - p.b[1], p.a[2] - p.b[2]) / 2 + Math.max(p.ra, p.rb) : p.rad); } const dx = x - p.mid[0], dy = y - p.mid[1], dz = z - p.mid[2]; return dx * dx + dy * dy + dz * dz < p.far * p.far; });
       const ds = near.map(function (p) { return S.dist(p, x, y, z); }), dm = Math.min.apply(null, ds), cl = near.filter(function (p, q) { return ds[q] < dm + p.k * 1.5 + 0.03; }), cn = N.filter(function (q) { return S.dist(q, x, y, z) < q.k * 1.5 + 0.04; });
@@ -45,7 +46,7 @@
     pts.forEach(function (q) { for (let j = 0; j < 3; j++) c[j] += q[j] / (n + 1); }); p.mid = c; p.far = 0; pts.forEach(function (q, i) { p.far = Math.max(p.far, Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]) + rad(i / n)); }); p.far += 0.3; return p;
   }
   const curve = function (pts, n) { return new T.CatmullRomCurve3(pts.map(function (p) { return V(p[0], p[1], p[2]); })).getPoints(n).map(function (p) { return [p.x, p.y, p.z]; }); };
-  const cache = new Map(); function keep(k, f) { let g = cache.get(k); if (!g) { g = f(); cache.set(k, g); if (cache.size > 40) cache.delete(cache.keys().next().value); } return g; }
+  const cache = new Map(); function keep(k, f) { if (RES !== 1) k += '~' + RES; let g = cache.get(k); if (!g) { g = f(); cache.set(k, g); if (cache.size > 60) cache.delete(cache.keys().next().value); } return g; }
 
   /* ---------- three materials: skin that glows at the edge of the light, brushed hair, soft fleece ---------- */
   const NOISE = 'float ah(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); } float an(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(ah(i), ah(i + vec3(1,0,0)), f.x), mix(ah(i + vec3(0,1,0)), ah(i + vec3(1,1,0)), f.x), f.y), mix(mix(ah(i + vec3(0,0,1)), ah(i + vec3(1,0,1)), f.x), mix(ah(i + vec3(0,1,1)), ah(i + vec3(1,1,1)), f.x), f.y), f.z); }\n';
@@ -250,16 +251,21 @@
   };
   X.unicorn.more = function (e, k) { RB.slice(0, 5).forEach(function (c, i) { const x = (i - 2) * 0.09; chain(k, [[x * 0.4, -1.55, -0.34], [x * 1.4, -1.5, -0.68], [x * 2.4, -1.85, -0.86], [x * 2.0, -2.15, -0.74]], [0.07, 0.11, 0.1, 0.03], lin(c), { k: 0.02 }); }); };
 
+  X.doctor = { c: '#ffffff', skirt: '#ffffff', arm: '#ffffff', leg: '#2fa79b', shoe: '#ffffff', cuff: '#e6f4f2', paint: function (x, y, z, c, q) { if (z > 0.05 && y > -1.3 && Math.abs(x) < 0.04 + (y + 1.3) * 0.42) { const l = lin('#3fc0b0'); c[0] = l.r; c[1] = l.g; c[2] = l.b; } }, extra: function (H, g) {
+    const s = m('#4a4456', 0.35), si = m('#dfe8f0', 0.2, { metalness: 0.7 }), wr = m('#ff6f9a', 0.3); LR.forEach(function (x) { mesh(H, tube([V(x * 0.06, 0.02, 1.0), V(x * 0.11, 0.03, 1.01)], 0.018), wr); a(H, tor(0.215, 0.02), wr, x * EX, EY, 0.965, 0, x * 0.16, 0); mesh(g, tube([V(x * 0.27, -0.88, -0.16), V(x * 0.3, -0.96, 0.14), V(x * 0.2, -1.15, 0.37), V(0, -1.3, 0.43)], 0.027, 3), s); b(g, m('#ffc84a', 0.3), 0.028, 0.028, 0.02, 0.0, -1.5 - (x + 1) * 0.08, 0.5); });
+    mesh(g, tube([V(0, -1.3, 0.43), V(0.05, -1.4, 0.47), V(0.16, -1.44, 0.48)], 0.024, 3), s); a(g, cyl(0.075, 0.075, 0.04), si, 0.18, -1.45, 0.49, Math.PI / 2 - 0.15); K.star(g, 0.001, 0, -9, 0, 0xffffff); b(g, m('#ff4f7f', 0.3), 0.075, 0.06, 0.03, -0.2, -1.2, 0.36);
+    const bd = a(H, tor(0.9, 0.05, Math.PI), m('#ffffff', 0.5), 0, 0.12, 0.12, -0.18); bd.scale.set(0.99, 0.97, 1); a(H, cyl(0.17, 0.17, 0.05), si, 0, 0.93, 0.38, Math.PI / 2 - 0.75); b(H, m('#ff4f6a', 0.25), 0.075, 0.075, 0.03, 0, 0.955, 0.41); } };
+  const DOC = ['doctor', [2, 1, 1, 0]];
   const BAND = { cat: 1, fox: 1, panda: 1, bunny: 1, lion: 1 }, LOOSE = { lion: 1, frog: 1, octopus: 1, flower: 1 };
   function build(i, f, opt) {
-    i = C[i] ? i : 0; f = norm(i, f); opt = opt || {}; const id = C[i][0], o = X[id], g = new T.Group(), A = {}, H = new T.Group(), up1 = !!o.hood && !f.hood; g.add(H); swap = {};
+    const E0 = i === 'doctor' ? DOC : C[i] || C[0]; i = i === 'doctor' ? i : C[i] ? i : 0; f = norm(i, f); opt = opt || {}; const id = E0[0], o = X[id], g = new T.Group(), A = {}, H = new T.Group(), up1 = !!o.hood && !f.hood; g.add(H); swap = {};
     if (f.tint) { const to = TINT[f.tint]; if (id === 'rainbow') swap['#4a68c8'] = to; else if (id === 'butterfly') swap[o.skirt] = to; else { swap[o.c] = to; if (o.hood && id !== 'flower') swap[o.hood.c] = to; } }
-    CU = newU(); const U = CU, bone = function (p, x, y) { const q = new T.Bone(); q.position.set(x, y, 0); p.add(q); return q; };
+    RES = opt.lite || 1; CU = newU(); const U = CU, bone = function (p, x, y) { const q = new T.Bone(); q.position.set(x, y, 0); p.add(q); return q; };
     const hips = bone(g, 0, -1.72), chest = bone(hips, 0, 0.17), legs = LR.map(function (x) { const l = bone(hips, x * 0.22, -0.02); return { x: x, l: l, k: bone(l, x * 0.01, -0.32) }; }), top = new T.Group(), neck = new T.Group(); top.position.y = 1.55; chest.add(top); neck.position.y = -0.82; top.add(neck); H.position.y = 0.82; neck.add(H); g.updateMatrixWorld(true);
     const bones = { top: top, skel: new T.Skeleton([hips, chest, legs[0].l, legs[0].k, legs[1].l, legs[1].k]) };
     HD = 1; const F = face(H, f); if (up1) hoodOf(o.hood, id + f.tint, H, o.ears); else if (o.hood && BAND[id]) hoodOf(o.hood, id + f.tint, H, o.ears, true); hair(H, f, up1);
     if (o.extra) { const hx = new T.Group(); H.add(hx); o.extra(hx, top, A); if (!up1 && LOOSE[id]) hx.visible = false; } HD = 0; const arms = dress(g, id, o, f, opt.bust, bones); swap = {}; CU = null;
-    const root = new T.Group(); root.add(g); perform(root, { g: g, U: U, hips: hips, chest: chest, legs: legs, neck: neck, arms: arms, F: F, A: A, sig: SIG[id] }); return root;
+    const root = new T.Group(); root.add(g); perform(root, { g: g, U: U, hips: hips, chest: chest, legs: legs, neck: neck, arms: arms, H: H, F: F, A: A, sig: SIG[id] || 'wave' }); RES = 1; return root;
   }
 
   /* ---------- acting ---------- */
@@ -284,10 +290,22 @@
     flutter: [3.6, function (P, t, m) { m(P, { hy: 0.42 + Math.sin(t * 4) * 0.07, hx: Math.sin(t * 2.4) * 0.12, hr: -Math.sin(t * 2.4) * 0.1, cx: 0.1, nx: -0.14, ab0: 1.25 + Math.sin(t * 8) * 0.15, ab1: 1.25 + Math.sin(t * 8) * 0.15, yw0: 0.2, yw1: 0.2, el0: 0.35, el1: 0.35, lr0: 0.35, lr1: 0.2, kn0: 0.6, kn1: 0.9, wg: 1, sm: 0.25, br: 0.6 }); }],
     float: [4.2, function (P, t, m) { m(P, { hy: 0.42 + Math.sin(t * 1.7) * 0.1, hr: Math.sin(t * 1.1) * 0.22, hry: Math.sin(t * 0.9) * 0.45, cx: 0.08, ab0: 1.2 + Math.sin(t * 1.5) * 0.25, ab1: 1.2 - Math.sin(t * 1.5) * 0.25, yw0: 0.35, yw1: 0.35, el0: 0.4, el1: 0.4, lr0: -0.35 + Math.sin(t * 1.8) * 0.4, lr1: -0.35 - Math.sin(t * 1.8) * 0.4, kn0: 0.7, kn1: 0.7, nx: -0.1, br: 0.9 }); }],
     wiggle: [3.4, function (P, t, m) { const s = Math.sin(t * 6), c = Math.cos(t * 6); m(P, { hx: s * 0.1, hy: -0.05 + c * 0.05, hr: s * 0.1, hry: c * 0.25, cz: -s * 0.18, nz: s * 0.14, ab0: 1.1 + Math.sin(t * 6 - 1) * 0.45, ab1: 1.1 + Math.sin(t * 6 + 1) * 0.45, el0: 0.4 + Math.sin(t * 6 - 2) * 0.6, el1: 0.4 + Math.sin(t * 6) * 0.6, yw0: 0.4, yw1: 0.4, tw0: 0.6, tw1: 0.6, ta: 1.9, sm: 0.2, br: 0.6 }); }],
+    /* playing with the dog */
+    toss: [1.15, function (P, t, m) { const w = sm(0, 0.34, t) * sm(0.52, 0.38, t), r = sm(0.38, 0.5, t) * sm(1.1, 0.75, t); m(P, { cy: 0.55 * w - 0.6 * r, cx: -0.16 * w + 0.3 * r, hx: -0.08 * w + 0.12 * r, fw1: 0.9 * w - 2.0 * r, ab1: 0.9 * w + 0.35 * r, el1: 0.35 * w, ef1: -0.9 * w - 0.1 * r, tw1: 0, ab0: 0.95, el0: 0.2, fw0: -0.55 * w + 0.4 * r, lr0: -0.5 * w, kn0: 0.7 * w, lr1: 0.35 * r, nx: -0.1 * w, br: 0.8, sm: 0.25 }); }],
+    pet: [3.4, function (P, t, m) { const s = Math.sin(t * 5.2); m(P, { hy: -0.3, cx: 0.34, nx: 0.05, nz: 0.12 + s * 0.04, hx: 0.03, fw1: -1.15 + s * 0.16, ab1: 0.28 + s * 0.14, el1: 0.05, ef1: -0.15 - s * 0.12, tw1: -0.5, fw0: -0.75 - s * 0.1, ab0: 0.3 - s * 0.1, ef0: -0.35, sm: 0.5, br: 0.5 }); }],
+    hug: [3.2, function (P, t, m) { const s = Math.sin(t * 2.6); m(P, { hy: -0.3, cx: 0.3, cz: s * 0.08, nz: 0.26 + s * 0.05, nx: 0.05, fw0: -1.25, fw1: -1.25, ab0: 0.5, ab1: 0.5, yw0: 0, yw1: 0, ef0: -0.35, ef1: -0.35, el0: -0.5, el1: -0.5, tw0: -0.4, tw1: -0.4, sm: 0.8, br: 0.2 }); }],
+    five: [1.8, function (P, t, m) { const k = sm(0.3, 0.55, t); m(P, { hy: -0.24, cx: 0.2, fw1: -1.45 - k * 0.15, ab1: 0.35, el1: 0, ef1: -0.2 + k * 0.15, tw1: 0.85, ab0: 0.7, el0: -0.7, sm: 0.4, br: 1 }); }],
+    stir: [3.4, function (P, t, m) { const a = t * 6.4; m(P, { cx: 0.16, nx: 0.14, fw1: -1.0 + Math.sin(a) * 0.22, ab1: 0.12 + Math.cos(a) * 0.24, ef1: -0.55, el1: -0.1, fw0: -0.85, ab0: 0.35, ef0: -0.5, hx: Math.cos(a) * 0.05, cy: Math.cos(a) * 0.1, hr: Math.cos(a) * 0.03, sm: 0.3, br: 0.4 }); }],
+    laugh: [2.4, function (P, t, m) { const s = bnc(t * 9); m(P, { cx: 0.12 + s * 0.08, nx: -0.18 + s * 0.1, hy: -0.05 + s * 0.04, fw0: -0.6, fw1: -0.6, ab0: 0.1, ab1: 0.1, ef0: -0.95, ef1: -0.95, el0: -0.75, el1: -0.75, sm: 0.9, br: 0.8 }); }],
+    worry: [2.8, function (P, t, m) { const s = Math.sin(t * 3); m(P, { cx: 0.08, nx: 0.08, nz: s * 0.1, fw0: -1.15, fw1: -1.15, ab0: -0.02, ab1: -0.02, ef0: -1.0, ef1: -1.0, el0: -0.45, el1: -0.45, tw0: 0.4, tw1: 0.4, hx: s * 0.05, br: 1.1 }); }],
+    yuck: [2.0, function (P, t, m) { m(P, { cx: -0.16, nx: -0.1, ny: Math.sin(t * 9) * 0.35, ab1: 1.3, yw1: 0.8, el1: 0.9, fw1: -0.3, tw1: 0.9, ab0: 0.7, hx: -0.05, br: -0.9 }); }],
+    offer: [2.6, function (P, t, m) { m(P, { cx: 0.14, fw0: -1.2, fw1: -1.2, ab0: 0.05, ab1: 0.05, ef0: -0.3, ef1: -0.3, tw0: -1.2, tw1: -1.2, nz: Math.sin(t * 3) * 0.08, sm: 0.4, br: 0.8 }); }],
+    treat: [2.2, function (P, t, m) { const s = Math.sin(t * 6); m(P, { cx: 0.22, nx: 0.1, fw1: -1.35 + s * 0.06, ab1: 0.15, ef1: -0.1, tw1: 0, ab0: 0.6, el0: -0.6, sm: 0.3, br: 0.5 }); }],
+    night: [3.0, function (P, t, m) { m(P, { nz: 0.3, nx: 0.12, fw0: -1.35, fw1: -1.35, ab0: 0.2, ab1: 0.2, ef0: -0.95, ef1: -0.95, el0: -0.35, el1: -0.35, sm: 1, br: 0 }); }],
     bloom: [3.6, function (P, t, m) { const o = sm(0.7, 1.4, t); m(P, { hy: -0.2 * (1 - o), cx: 0.2 * (1 - o) - 0.1 * o, nx: 0.35 * (1 - o) - 0.2 * o, cz: Math.sin(t * 2.4) * 0.12 * o, nz: Math.sin(t * 2.4 - 0.6) * 0.14 * o, fw0: -0.5 * (1 - o), fw1: -0.5 * (1 - o), ab0: 0.1 + o * 1.55, ab1: 0.1 + o * 1.55, yw0: o * 0.7, yw1: o * 0.7, el0: o * 0.6, el1: o * 0.6, tw0: 0.85 * o, tw1: 0.85 * o, sm: 0.5, fl: o * 0.6, br: 0.6 }); }],
   };
   function perform(root, B) {
-    const S1 = {}, V1 = {}, lag = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }; let act = null, at = 0, next = 2.6, bl = 1.6, bt = -1, seen = -1, gaze = 0, gz = 0, gt = 0;
+    const S1 = {}, V1 = {}, lag = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }; let act = null, at = 0, next = 2.6, bl = 1.6, bt = -1, seen = -1, gaze = 0, gz = 0, gt = 0, wk = 0, ph = 0;
     const REST = { hx: 0, hy: 0, hr: 0, hry: 0, cx: 0, cy: 0, cz: 0, nx: 0, ny: 0, nz: 0, ey: 0, sq: 0, br: 0, sm: 0, fl: 0, wg: 0, ta: 0 }; both(REST, { ab: 0.5, fw: 0, yw: 0, el: -0.22, ef: -0.12, tw: -0.55, lr: 0, lz: 0, kn: 0 }); for (const k in REST) { S1[k] = REST[k]; V1[k] = 0; }
     const lids = function (k, sm1) { B.F.eyes.forEach(function (e) { e.low.rotation.x = 1.05 - 0.62 * Math.max(0, Math.min(1, (sm1 || 0) * 2.2)); e.lid.rotation.x = -0.78 + 1.4 * Math.min(1, k); }); };
     function apply(t, turn) {
@@ -299,14 +317,17 @@
       if (B.A.wings) B.A.wings.forEach(function (w) { w[0].rotation.y = -w[1] * (0.25 + 0.35 * (0.5 + 0.5 * Math.sin(t * 4)) * (1 - s.wg) + s.wg * (0.2 + 0.75 * (0.5 + 0.5 * Math.sin(t * 24)))); });
     }
     const start = function (n) { act = MOVES[n] ? n : 'wave'; at = 0; next = 99; };
-    apply(0, 0); lids(0); const D = root.userData; D.play = start; D.wave = function () { start('wave'); }; D.sig = function () { start(B.sig); }; D.moves = Object.keys(MOVES); D.acting = function () { return act; };
+    apply(0, 0); lids(0); const D = root.userData; D.play = start; D.wave = function () { start('wave'); }; D.sig = function () { start(B.sig); }; D.moves = Object.keys(MOVES); D.acting = function () { return act; }; D.quit = function () { if (act) at = Math.max(at, MOVES[act][0] - 0.3); }; D.arms = B.arms; D.head = B.H; D.lasts = function (n) { return MOVES[n] ? MOVES[n][0] : 0; };
     D.anim = function (t, dt) {
       dt = Math.min(dt, 0.1); const P = Object.assign({}, REST), w = Math.sin(t * 0.75), br = Math.sin(t * 2); let turn = 0;
       /* standing: the weight goes from foot to foot, the chest breathes, the eyes wander */
       P.hx = w * 0.05; P.hr = w * 0.035; P.cz = -w * 0.05; P.cy = Math.sin(t * 0.5) * 0.05; P.cx = br * 0.012; P.nz = w * 0.045 + Math.sin(t * 1.1) * 0.02; P.nx = Math.sin(t * 0.9) * 0.03; P.ny = gaze * 0.5; P.sq = br * 0.006; P.ab0 += br * 0.03 - w * 0.05; P.ab1 += br * 0.03 + w * 0.05; P.kn0 = Math.max(0, w) * 0.12; P.kn1 = Math.max(0, -w) * 0.12; P.lr0 = -P.kn0 * 0.5; P.lr1 = -P.kn1 * 0.5;
       gt -= dt; if (gt < 0) { gt = 1.2 + Math.random() * 2.4; gaze = Math.random() < 0.45 ? 0 : (Math.random() - 0.5) * 0.5; } gz += (gaze - gz) * Math.min(1, dt * 9);
-      next -= dt; if (!act && next < 0) { const l = ['dance', 'clap', 'look', 'twirl', 'cheer', 'wave', B.sig, B.sig, B.sig].filter(function (n) { return n !== seen; }); start(l[Math.floor(Math.random() * l.length)]); }
-      if (act) { const mv = MOVES[act]; at += dt; const e = env(at, mv[0], 0.22, 0.3); P.turn = 0; mv[1](P, at, function (p, o) { for (const k in o) p[k] += (o[k] - p[k]) * e; }); turn = P.turn; delete P.turn; if (at >= mv[0]) { seen = act; act = null; next = 2.2 + Math.random() * 2.4; } }
+      /* on the way somewhere: hips, knees and arms swing with the step */
+      wk += ((D.speed || 0) - wk) * Math.min(1, dt * 8); if (wk > 0.03) { const run = Math.min(1, Math.max(0, wk - 1.6) / 1.4), k = Math.min(1, wk / 0.7); ph += dt * (4.6 + wk * 2.5); const s = Math.sin(ph), c = Math.cos(ph), am = k * (0.6 + run * 0.35); P.lr0 = -s * am - 0.1 * run; P.lr1 = s * am - 0.1 * run; P.kn0 = Math.max(0, c) * (0.8 + run * 0.7) * k; P.kn1 = Math.max(0, -c) * (0.8 + run * 0.7) * k; P.fw0 = s * am * 0.9; P.fw1 = -s * am * 0.9; P.ef0 = P.ef1 = -0.3 - run * 0.9; P.ab0 = P.ab1 = 0.32 + run * 0.15; P.hy = 0.03 + Math.abs(c) * (0.035 + run * 0.09) * k; P.hr = c * 0.04 * k; P.hx = 0; P.cy = s * 0.14 * k; P.cx = 0.05 + run * 0.12; P.cz = 0; P.nz = c * 0.04; P.ny = 0; P.ta = 0.8; P.sm = 0.2; if (act && act !== 'toss') act = null; next = Math.max(next, 1.2); }
+      if (D.look !== undefined && D.look !== null) { P.ny += Math.max(-0.85, Math.min(0.85, D.look)); P.nx += D.lookY || 0; }
+      next -= dt; if (!act && next < 0) { const l = D.calm ? ['look', 'look', 'wave', B.sig] : ['dance', 'clap', 'look', 'twirl', 'cheer', 'wave', B.sig, B.sig, B.sig].filter(function (n) { return n !== seen; }); start(l[Math.floor(Math.random() * l.length)]); }
+      if (act) { const mv = MOVES[act]; at += dt; if (D.loop === act && at > mv[0] - 0.35) at -= Math.max(0.5, mv[0] - 0.75); const e = env(at, mv[0], 0.22, 0.3); P.turn = 0; mv[1](P, at, function (p, o) { for (const k in o) p[k] += (o[k] - p[k]) * e; }); turn = P.turn; delete P.turn; if (at >= mv[0]) { seen = act; act = null; next = (D.calm ? 9 : 2.2) + Math.random() * (D.calm ? 9 : 2.4); } }
       /* springs: every joint arrives a little late and settles, so nothing moves like a robot */
       const n = Math.max(1, Math.ceil(dt / 0.016)), h = dt / n; for (let i = 0; i < n; i++) for (const k in P) { const q = k === 'hy' || k === 'sq' ? 260 : 150, c = k === 'hy' ? 26 : 17; V1[k] += ((P[k] - S1[k]) * q - V1[k] * c) * h; S1[k] += V1[k] * h; }
       /* follow-through of hair, ears, mane and tail */
@@ -315,6 +336,6 @@
       bl -= dt; if (bl < 0) { bl = 1.5 + Math.random() * 2.8; bt = 0; } let k = 0; if (bt >= 0) { bt += dt; k = Math.max(k, Math.sin(Math.min(1, bt / 0.18) * Math.PI)); if (bt > 0.18) bt = -1; } lids(k, S1.sm); apply(t, turn);
     };
   }
-  const norm = function (i, f) { const d = C[i][1]; f = f || {}; const n = function (v, k, len) { return typeof v === 'number' && v >= 0 && v < len ? v | 0 : d[k]; }; return { skin: n(f.skin, 0, SKIN.length), hair: n(f.hair, 1, HAIR.length), style: n(f.style, 2, STYLES.length), eye: n(f.eye, 3, EYE.length), tint: typeof f.tint === 'number' && TINT[f.tint] ? f.tint : 0, hood: f.hood ? 1 : 0 }; };
+  const norm = function (i, f) { const d = (i === 'doctor' ? DOC : C[i])[1]; f = f || {}; const n = function (v, k, len) { return typeof v === 'number' && v >= 0 && v < len ? v | 0 : d[k]; }; return { skin: n(f.skin, 0, SKIN.length), hair: n(f.hair, 1, HAIR.length), style: n(f.style, 2, STYLES.length), eye: n(f.eye, 3, EYE.length), tint: typeof f.tint === 'number' && TINT[f.tint] ? f.tint : 0, hood: f.hood ? 1 : 0 }; };
   window.Avatar = { FRAME: [[1.16, 0.16], [1, 0], [1.03, 0.05], [1, 0], [1.26, 0.3], [1.2, 0.2], [1.02, 0], [1.1, 0.1], [1.02, 0.05], [1.4, 0], [1.02, 0.05], [1.4, 0]], /* how much room each costume needs in a portrait */ TINT: TINT, SIG: C.map(function (c) { return SIG[c[0]]; }), base: C.map(function (c) { const o = X[c[0]]; return c[0] === 'rainbow' ? o.leg : o.skirt || o.c; }), hooded: C.map(function (c) { return !!X[c[0]].hood; }), SKIN: SKIN, HAIR: HAIR, EYE: EYE, STYLES: STYLES, count: C.length, norm: function (i, f) { return norm(C[i] ? i : 0, f); }, build: build };
 })();

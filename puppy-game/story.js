@@ -7,6 +7,9 @@
     pet: { i: 'hand', r: 'living', t: ['Hazle cariñitos', 'Give cuddles'] },
     eat: { i: 'bowl', r: 'kitchen', t: ['Dale de comer', 'Serve a meal'] },
     cook: { i: 'pot', r: 'kitchen', t: ['Inventen un plato loco', 'Invent a crazy dish'] },
+    create: { i: 'chefhat', r: 'kitchen', t: ['Inventa un plato nuevo', 'Create a new dish'] },
+    vet: { i: 'steth', r: 'vet', t: ['Revisión con la doctora', 'Checkup with the doctor'] },
+    poop: { i: 'bag', r: 'park', t: ['Recoge la popó del parque', 'Pick up the poop at the park'] },
     bath: { i: 'tub', r: 'bath', t: ['Dale un baño completo', 'Give a full bath'] },
     brush: { i: 'brush', r: 'salon', t: ['Cepíllalo hasta que brille', 'Brush until it shines'] },
     throw: { i: 'ball', r: 'park', t: ['Lánzale la pelota', 'Throw the ball'] },
@@ -27,7 +30,7 @@
     { t: ['El poder de la amistad', 'The power of friendship'], m: [['win', 1], ['home', 2], ['cook', 2]], coins: 150 },
     { t: ['La noche de la Estrella', 'The night of the Star'], m: [['win', 3], ['train', 3], ['bath', 2]], coins: 300, gift: ['aura', 'north'] },
   ];
-  window.DAILY = [['pet', 2], ['eat', 2], ['bath', 1], ['brush', 1], ['throw', 3], ['trick', 3], ['sleep', 1], ['touch', 4], ['home', 2], ['train', 1], ['win', 1], ['wear', 1], ['cook', 1]];
+  window.DAILY = [['pet', 2], ['eat', 2], ['bath', 1], ['brush', 1], ['throw', 3], ['trick', 3], ['sleep', 1], ['touch', 4], ['home', 2], ['train', 1], ['win', 1], ['wear', 1], ['cook', 1], ['create', 1], ['create', 2], ['vet', 1], ['poop', 1]];
   window.VOICE = {
     intro1: ['En lo más alto del cielo vive la Estrella Polar. Cuando alguien cuida a un amigo con cariño, ella brilla y le regala un deseo.', 'High up in the sky lives the North Star. When someone cares for a friend with love, she shines and grants a wish.'],
     intro2: ['Una noche, un viento travieso le hizo cosquillas en la nariz. La Estrella estornudó, y se rompió en seis chispas brillantes.', 'One night, a cheeky wind tickled her nose. The Star sneezed, and broke into six bright sparks.'],
@@ -55,6 +58,11 @@
     g_race: ['Desliza el dedo para esquivar. Hacia arriba para saltar.', 'Swipe to dodge. Swipe up to jump.'], g_tug: ['Toca cuando la patita esté en lo verde.', 'Tap when the paw is on green.'], g_rain: ['Arrastra a tu perrito y atrapa las estrellas.', 'Drag your puppy and catch the stars.'], g_battle: ['Elige un poder, y toca cuando los círculos se junten.', 'Choose a power, and tap when the circles meet.'],
     cook: ['¡Cocina loca! Echa tres ingredientes en la olla y revuelve muy rápido.', 'Crazy kitchen! Drop three things in the pot, and stir really fast.'], cook2: ['¡Receta nueva! ¿Qué le va a pasar a tu perrito?', 'A new recipe! What will happen to your puppy?'],
     p1: ['¡Muy bien!', 'Well done!'], p2: ['¡Increíble!', 'Amazing!'], p3: ['¡Qué gran equipo!', 'What a great team!'], p4: ['¡Casi! Otra vez.', 'So close! Try again.'],
+    r_vet: ['Ella es la doctora Lupita. Va a cuidar mucho a tu perrito.', 'This is Doctor Lupita. She will take great care of your puppy.'], sick: ['Tu perrito no se siente bien. ¡Vamos con la doctora!', "Your puppy doesn't feel well. Let's go see the doctor!"],
+    vet1: ['Primero, el termómetro. Ponlo en su boquita.', 'First, the thermometer. Put it in the mouth.'], vet2: ['Ahora busca su corazón. ¿Lo escuchas?', 'Now find the heart. Can you hear it?'], vet3: ['¡Magia! Con los rayos equis vemos por dentro.', 'Magic! With the x-ray we can see inside.'],
+    cured: ['¡Ya está curado! Fue muy valiente.', 'All better now! What a brave puppy.'], healthy: ['¡Está sanísimo! Lo cuidas muy bien.', 'Healthy as can be! You take such good care.'],
+    g_chef: ['Eres el chef. Elige una forma, échale lo que quieras, y ponle un nombre.', 'You are the chef. Pick a shape, add anything you like, and give it a name.'], yuck: ['¡Guácala! Ese plato no le gustó.', "Yuck! Your puppy didn't like that one."], yum: ['¡Le encantó! ¡Eres un gran chef!', 'Your puppy loved it! You are a great chef!'],
+    toxic: ['¡Cuidado! Eso le hace daño a los perritos de verdad.', 'Careful! That food can hurt real dogs.'], poop: ['¡Ups! Hizo popó. Toca para recogerla, y el parque queda limpio.', 'Oops! Poop! Tap to pick it up, and keep the park clean.'],
     bye: ['Tu perrito te quiere mucho.', 'Your puppy loves you very much.'],
   };
 })();

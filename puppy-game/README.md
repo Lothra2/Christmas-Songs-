@@ -18,6 +18,12 @@ A 3D puppy game for iPad and phones. Plain scripts, no build step: serve this fo
 | `ui.js`, `uisheet.js`, `art/ui.webp` | Interface helpers and the baked picture sheet |
 | `sounds.js`, `snd/` | Sound engine, effects, music and narration (es, en) |
 
+## Real pet (v7)
+- `companion.js`: the child's character lives in the rooms, throws the ball, pets, hugs and cheers.
+- `lab.js`: dishes invented by the child (form, up to 5 ingredients, name). Every dog has its own tastes. Chocolate, onion and grapes always upset the tummy, with a note about real dogs.
+- `health.js`: cold, tummy ache, thorn and fleas, the clinic with thermometer, stethoscope, x-ray and treatment, the sticker album, and the park clean-up. Illness never gets worse and costs nothing.
+- Bath rule: the tool in the hand changes only when the child taps another one. The next step blinks and waits.
+
 ## Tools
 - `node tools/sheet.js path/to/three.min.js` draws `art/ui.webp` again after a change to an icon, food, accessory or character.
 - `python3 tools/sound.py <folder with the CC0 sounds>` makes the music, the dog's voice and the effects.

@@ -65,7 +65,7 @@
       const box = h('button', { class: 'giftbox', 'aria-label': L('Abrir regalo', 'Open present'), on: { click: function () { if (D.gift === today()) return; D.gift = today(); D.streak++; G.save(); sfx.gift(); G.confetti(); box.textContent = ''; box.append(ic('coin')); row.replaceWith(h('div', { class: 'gain', text: '+' + GIFTS[i] + ' {i:coin}' })); s.append(h('button', { class: 'btn', text: L('¡Gracias!', 'Thank you!'), on: { click: function () { G.closeModal(); X.earn(GIFTS[i]); G.after(1.6, page); } } })); void S; } } }, ic('gift'));
       s.append(h('h2', { text: L('¡Un regalo para ti!', 'A present for you!') }), box, row);
     }
-    X.hello = function (first) { G.after(first ? 1.2 : 1.6, function () { if (G.mode() !== 'game' || $('#hud').hidden || !$('#modal').hidden) return; if (daily().gift !== today()) gift(); else page(); }); };
+    X.hello = function (first) { G.after(first ? 1.2 : 1.6, function () { if (G.mode() !== 'game' || $('#hud').hidden || !$('#modal').hidden) return; if (G.playing()) { G.after(6, function () { X.hello(); }); return; } if (daily().gift !== today()) gift(); else page(); }); };
 
     /* ---------- the boutique, which is also the wardrobe ---------- */
     const TAB = { head: 'hat', eyes: 'glasses', neck: 'collar', back: 'cape', body: 'shirt', paws: 'boot', aura: 'sparkle' }, box = $('#shop'); let tab = G.XMAS ? 'xmas' : 'head', trying = null, open = false;

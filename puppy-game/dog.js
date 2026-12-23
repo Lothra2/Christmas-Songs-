@@ -167,6 +167,8 @@
     if (A.snap > 0.01) { const s = max(0, sin(t * 13)); P.hp -= (0.3 + s * 0.12) * A.snap; P.mouth = max(P.mouth, s * 0.95 * A.snap); P.neckP -= 0.12 * A.snap; }
     if (A.lick > 0.01) P.mouth = max(P.mouth, (0.3 + 0.12 * sin(t * 9)) * A.lick);
     if (A.kick > 0.05 && this.S.air < 0.1) { const w = sin(t * 31); P.f3y += (0.09 + w * 0.04) * A.kick; P.f3z += (0.06 + w * 0.05) * A.kick; P.f3p -= 0.5 * A.kick; P.roll -= 0.08 * A.kick; P.mouth = max(P.mouth, 0.5 * A.kick); }
+    /* not feeling well: ears down, sleepy eyes, slow tail. A thorn also keeps that paw off the floor */
+    if (this.ill && this.S.air < 0.1 && !/shake|flip|roll|sleep|happy|eat/.test(this.action)) { P.wagAmp *= 0.35; P.wagSpeed *= 0.6; P.ear += 0.3; P.hp += 0.14; P.eye = min(P.eye, 0.66); P.tailLift -= 0.5; if (this.ill !== 'thorn') P.mouth *= 0.35; else if (this.action !== 'sit' || this.move) { const w = this.move ? 0.05 * abs(sin(this.gait)) : 0.012 * sin(t * 6); P.f1y = 0.14 + w; P.f1z = 0.05; P.f1p = 0.7; P.f1t = 0.6; P.roll -= 0.05; P.bx -= 0.02; if (this.move) P.by += 0.035 * abs(sin(this.gait)); } else { P.f1y = 0.1 + 0.012 * sin(t * 5); P.f1p = 0.6; P.f1t = 0.7; } }
     if (A.joy > 0.01) { P.wagAmp = max(P.wagAmp, 0.85 * A.joy); P.wagSpeed = max(P.wagSpeed, 22 * A.joy); P.mouth = max(P.mouth, 0.55 * A.joy); }
   };
   Dog.prototype.play = function (name, dur, cb) { this.action = name; this.actionStart = this.t; this.actionDur = dur || 0; this.onDone = cb || null; this.D.hop = this.D.spin = this.D.roll = this.D.flip = 0; };
@@ -224,6 +226,11 @@
     chase: function (d, t, P) { d.D.spin = -t * 6.5; gait(d, P, 0.11, 0.09, t * 20, TROT); P.chY = -0.42; P.hy = -0.7; P.roll = -0.1; P.yaw = 0; P.mouth = 0.9; P.wagAmp = 0.7; P.wagSpeed = 20; if (t > d.actionDur - 0.12) d.D.spin = Math.round(d.D.spin / TAU) * TAU; },
     tilt: function (d, t, P) { const u = sin(min(1, t / d.actionDur) * Math.PI); breathe(d, P); P.hr = 0.48 * min(1, u * 1.6) * (d.tiltDir || 1); P.ear = -0.25 * u; P.wagAmp = 0.25; },
     beg: function (d, t, P) { sit(d, P); P.pitch -= 0.5; P.by += 0.08; P.neckP += 0.2; const w = sin(t * 8) * 0.04; feet(P, 0, 0, 0.34 + w, 0.1, 0.7, 0.8); feet(P, 1, 0, 0.34 - w, 0.1, 0.7, 0.8); P.mouth = 0.7; P.wagAmp = 0.5; P.wagSpeed = 15; },
+    /* real pet moves: the park corner, saying no, and spitting it out */
+    squat: function (d, t, P) { const k = min(1, t * 3) * min(1, max(0, (d.actionDur - t) * 3)); sit(d, P); P.pitch *= 0.72; P.by = -(d.A.H * 0.36) * k; P.neckP = -0.1; P.hp = 0.1 + sin(t * 24) * 0.02 * k; P.hy = sin(t * 1.4) * 0.45; P.eye = 0.45 + 0.4 * abs(sin(t * 1.4)); P.ear = 0.25; P.tailLift = 0.55; P.wagAmp = 0; P.squash = -0.03 * abs(sin(t * 5)) * k; feet(P, 0, 0, 0, 0.0); feet(P, 1, 0, 0, 0.0); feet(P, 2, -0.09, 0, 0.12, -0.3); feet(P, 3, 0.09, 0, 0.12, -0.3); },
+    refuse: function (d, t, P) { if (d.hold === 'sit') sit(d, P); const k = min(1, t * 5) * min(1, max(0, (d.actionDur - t) * 4)); P.hy = (d.tiltDir || 1) * 0.95 * k + sin(t * 13) * 0.14 * k; P.hp += -0.28 * k; P.neckP += -0.16 * k; P.bz = -0.07 * k; P.eye = min(P.eye, 1 - 0.78 * k); P.ear = 0.4 * k; P.mouth = 0; P.wagAmp = 0.05; P.mad = 0.35 * k; },
+    spit: function (d, t, P) { const u = t / d.actionDur, a = ease(u * 3), b = u > 0.42 ? 1 - ease((u - 0.46) / 0.4) : 0; P.neckP = -0.22 * a * (1 - b) + 0.28 * b; P.hp = -0.2 * a * (1 - b) + 0.18 * b; P.hr = sin(t * 28) * 0.12 * (b > 0 ? b : 0.3); P.eye = 0.12; P.mad = 0.6; P.mouth = b > 0 ? 1 : 0.2; P.tongue = 1.3; P.ear = 0.55; P.bz = -0.06 * a + 0.05 * b; P.squash = 0.03 * a; P.wagAmp = 0.03; if (u > 0.6) d.react('lick', 1, 0.3); },
+    faint: function (d, t, P) { lie(d, P); breathe(d, P, 0.03); P.neckP = 0.45; P.hp = 0.16; P.hr = 0.2 + sin(t * 2) * 0.05; P.eye = 0.35; P.ear = 0.4; P.wagAmp = 0.03; P.mouth = 0.12; },
     /* adventure moves */
     ready: function (d, t, P) { const b = sin(d.t * 5); P.by = -0.05 + b * 0.012; P.pitch = 0.05; P.chP = 0.04; P.neckP = -0.12; P.hp = 0.02; feet(P, 0, -0.035, 0, 0.07); feet(P, 1, 0.035, 0, 0.02); feet(P, 2, -0.04, 0, -0.06); feet(P, 3, 0.04, 0, -0.02); P.mad = 0.55; P.mouth = 0.18; P.tongue = 0.2; P.wagAmp = 0.35; P.wagSpeed = 10; P.tailLift = 0.15; P.bx = sin(d.t * 2.5) * 0.02; },
     dash: function (d, t, P) { gait(d, P, 0.28, 0.16, t * 30, GALLOP); const s = sin(t * 30); P.pitch = s * 0.12; P.hipP = -s * 0.25; P.hp = -0.1; P.by = -0.05; P.mad = 0.6; P.mouth = 0.6; P.tailLift = -0.6; P.ear = 0.3; },
@@ -245,7 +252,7 @@
     this.t += dt; const P = this.P, S = this.S, D = this.D, b = this.b, A = this.A; for (const k of KEYS) P[k] = POSE0[k];
     let t = this.t - this.actionStart;
     if (this.actionDur > 0 && t >= this.actionDur) { const cb = this.onDone; this.play(this.hold, 0); t = 0; if (cb) cb(); }
-    if (this.autoIdle && !this.busy() && this.action === 'idle' && this.petting <= 0) {
+    if (this.autoIdle && !this.ill && !this.busy() && this.action === 'idle' && this.petting <= 0) {
       this.idleNext -= dt;
       if (this.idleNext <= 0) { this.idleNext = 4.5 + Math.random() * 5; const bit = BITS[Math.floor(Math.random() * BITS.length)]; if (this.mood > 0.35 || bit[0] === 'yawn' || bit[0] === 'scratch') { this.tiltDir = Math.random() < 0.5 ? -1 : 1; this.play(bit[0], bit[1]); if (this.onIdleBit) this.onIdleBit(bit[0]); } }
     }

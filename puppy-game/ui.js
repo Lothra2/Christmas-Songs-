@@ -22,6 +22,7 @@
     return el;
   }
   /* the same pictures as textures, for things that float in the 3D world */
+  document.documentElement.style.setProperty('--sheet', S.cols * 100 + '% ' + S.rows * 100 + '%');
   const sheet = new Image(), waiting = [], texs = {}; sheet.onload = function () { sheet.ok = true; waiting.splice(0).forEach(function (f) { f(); }); }; sheet.src = S.src;
   function tex(name) {
     if (texs[name]) return texs[name]; const c = document.createElement('canvas'); c.width = c.height = 128; const t = texs[name] = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;

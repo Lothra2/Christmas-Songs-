@@ -5,7 +5,7 @@
   window.HomeGames = function (G) {
     const T = THREE, L = G.L, h = G.h, ic = G.ic, UI = G.UI, sfx = G.sfx, fx = G.fx, TEX = G.TEX, TAU = Math.PI * 2, box = document.querySelector('#play'), K = window.Icons.kit, V = function (x, y, z) { return new T.Vector3(x, y, z); }, rnd = function (a, b) { return a + Math.random() * (b - a); }, pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
     let cur = null, stuff = null, run = 0, best = 0; const X = {}, tmp = V(0, 0, 0);
-    const safe = function (f) { const r = run; return function () { if (r === run && cur) f(); }; }, wait = function (s, f) { G.after(s, safe(f)); };
+    const safe = function (f) { const r = run; return function (o) { if (r === run && cur) f(o); }; }, wait = function (s, f) { G.after(s, safe(f)); };
     const put = function (o) { stuff.add(o); o.traverse(function (q) { if (q.isMesh) { q.castShadow = true; } }); return o; };
     const scr = function (p) { const q = tmp.copy(p).project(G.camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; };
     let pillN = null, tipE = null;
@@ -16,13 +16,13 @@
     X.start = function (name) {
       X.stop(); run++; cur = GAMES[name](); cur.name = name; stuff = new T.Group(); G.scene.add(stuff); G.busy(true); G.guide.hide(); document.querySelector('#hud').classList.add('dim'); box.hidden = false; box.textContent = '';
       pillN = h('div', { class: 'pill glass' }); tipE = h('div', { class: 'ptip glass', hidden: '' }); box.append(h('div', { class: 'ptop' }, pillN, h('button', { class: 'round glass x', 'aria-label': L('Salir', 'Leave'), on: { click: function () { sfx.tap(); const r = G.state().room; X.stop(); G.enterRoom(r, true); } } }, ic('close'))), tipE);
-      const d = G.dog(); d.move = null; d.play('idle', 0); d.autoIdle = false; d.lookX = d.lookY = 0; sfx.go(); if (G.first('g_' + name) || Math.random() < 0.25) G.say(name === 'cook' ? 'cook' : 'g_' + name, 0.4); cur.begin();
+      const d = G.dog(); d.move = null; d.play('idle', 0); d.autoIdle = false; d.lookX = d.lookY = 0; sfx.go(); if (G.first('g_' + name) || Math.random() < 0.25) { if (!cur.quiet) G.say(name === 'cook' ? 'cook' : 'g_' + name, 0.4); } G.comp.game(name); cur.begin();
     };
     X.down = function (r, e) { if (cur && cur.down) cur.down(r, e); }; X.move = function (r, e) { if (cur && cur.move) cur.move(r, e); }; X.up = function (e) { if (cur && cur.up) cur.up(e); };
     X.update = function (dt) { mad(dt); if (cur && cur.update) cur.update(dt); };
     /* every game ends well: stars, coins and one more go */
     function finish(stars, coins, extra) {
-      const name = cur.name, d = G.dog(), c = G.cur(); G.add('fun', 14 + stars * 3); G.add('love', 5); G.add('energy', -3); d.setHold('idle'); d.play('dance', 3); G.did('home'); c.best[name] = Math.max(c.best[name] || 0, stars); if (stars > 1) { G.confetti(); sfx.win(); sfx.applause(); } else sfx.good(); G.say(stars > 2 ? pick(['p2', 'p3']) : 'p1', 0.3); void best;
+      const name = cur.name, d = G.dog(), c = G.cur(); G.add('fun', 14 + stars * 3); G.add('love', 5); G.add('energy', -3); d.setHold('idle'); d.play('dance', 3); G.comp.cheer(true); G.did('home'); c.best[name] = Math.max(c.best[name] || 0, stars); if (stars > 1) { G.confetti(); sfx.win(); sfx.applause(); } else sfx.good(); G.say(stars > 2 ? pick(['p2', 'p3']) : 'p1', 0.3); void best;
       wait(1.1, function () {
         const row = h('div', { class: 'stars3' }); for (let i = 0; i < 3; i++) row.append(h('span', { class: i < stars ? 'on' : '', style: 'animation-delay:' + i * 0.18 + 's' }, ic('star'))); const leave = function (again) { G.closeModal(); const r = G.state().room; X.stop(); if (again) { G.enterRoom(r, true); X.start(name); } else G.enterRoom(r, true); G.after(0.4, function () { G.earn(coins); G.gainXp(6 + stars * 4); }); };
         const s = G.modal('', true); s.append(h('h2', { text: L('¡Qué bien jugaron!', 'Great game!') }), row, extra ? h('p', { text: extra }) : null, h('div', { class: 'gain', text: '+' + coins + ' {i:coin}' }), h('div', { class: 'rowbtns' }, h('button', { class: 'btn ghost', text: L('Listo', 'Done'), on: { click: function () { sfx.tap(); leave(false); } } }), h('button', { class: 'btn', text: L('¡Otra vez!', 'Again!'), on: { click: function () { sfx.pop(); leave(true); } } })));
@@ -185,6 +185,9 @@
       if (m.id === 'jump') { if (d.action !== 'happy') d.play('happy', 0); const k = Math.abs(Math.sin(t * 4.2)); d.root.position.y = k * 0.7 * e; if (beat(Math.PI / 4.2)) { sfx.boing(); fx.puff({ x: body.x, y: 0.08, z: body.z }, { s: 0.3, a: 0.5, life: 0.5 }); } d.targetYaw = Math.sin(t * 2) * 0.9; }
       if (t >= m.d) { stopMad(); if (m.cb) m.cb(); }
     }
+    /* the bigger games live in their own files (lab.js, health.js) and use the same helpers */
+    const H = { G: G, X: X, box: box, put: put, wait: wait, safe: safe, tip: tip, score: score, model: model, scr: scr, V: V, K: K, rnd: rnd, pick: pick, nearest: nearest, drop: function (o) { if (stuff) stuff.remove(o); }, pill: function (t) { UI.set(pillN, t); pillN.hidden = !t; }, tipAt: function (css) { tipE.style.cssText = css || ''; }, mad: startMad, leave: function (again) { const r = G.state().room, n = cur && cur.name; X.stop(); G.enterRoom(r, true); if (again) X.start(n); } };
+    (window.HOMEGAMES || []).forEach(function (f) { Object.assign(GAMES, f(H)); });
     X.recipe = recipe; X.mad = startMad; X.calm = stopMad; X.dishes = DISH; return X;
   };
 })();
