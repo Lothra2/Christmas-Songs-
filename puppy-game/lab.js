@@ -39,14 +39,14 @@
       const d = G.cur(), dog = G.dog(), res = X.judge(d, di.g), C = G.comp, P = function () { return dog.point('mouth', V(0, 0, 0)); }, w = VERD[res]; const wish = X.wish(d); di.r = di.r || {}; di.r[d.id] = res; const fresh = X.learn(d, di.g), out = { res: res, fresh: fresh, coins: 0, wish: 0 };
       if (wish && di.g.indexOf(wish) >= 0 && /love|like|meh/.test(res)) { d.wish.ok = 1; out.wish = 1; }
       const end = function (s) { G.after(s, function () { G.save(); cb(out); }); };
-      if (res === 'love') { out.coins = 8; dog.react('joy', 1, 5); G.banner(L(w[1], w[2])); sfx.star(); G.say('yum', 0.3); C.cheer(true); for (let i = 0; i < 12; i++) G.after(i * 0.12, function () { G.burst3(TEX.heart, dog.point('head', V(0, 0, 0)), 2, { size: 0.34, spread: 1.2 }); }); dog.play('spin', 1.1, function () { sfx.happy(G.pitch()); dog.play('dance', 2.4, function () { dog.play('happy', 0.84); }); }); end(4.2); }
-      else if (res === 'like') { out.coins = 5; dog.react('lick', 1, 1.6); G.banner(L(w[1], w[2])); sfx.good(); C.cheer(); G.burst3(TEX.heart, dog.point('head', V(0, 0, 0)), 7, { size: 0.3 }); dog.play('happy', 1.26, function () { sfx.bark(G.pitch()); }); end(2.4); }
-      else if (res === 'meh') { out.coins = 3; G.banner(L(w[1], w[2])); sfx.whine(G.pitch()); dog.play('tilt', 1.4, function () { sfx.burp(); dog.play('sniff', 1.2); }); C.play('look'); end(2.8); }
+      if (res === 'love') { out.coins = 8; dog.react('joy', 1, 5); G.banner(L(w[1], w[2]), 0, 'low'); sfx.star(); G.say('yum', 0.3); C.cheer(true); for (let i = 0; i < 12; i++) G.after(i * 0.12, function () { G.burst3(TEX.heart, dog.point('head', V(0, 0, 0)), 2, { size: 0.34, spread: 1.2 }); }); dog.play('spin', 1.1, function () { sfx.happy(G.pitch()); dog.play('dance', 2.4, function () { dog.play('happy', 0.84); }); }); end(4.2); }
+      else if (res === 'like') { out.coins = 5; dog.react('lick', 1, 1.6); G.banner(L(w[1], w[2]), 0, 'low'); sfx.good(); C.cheer(); G.burst3(TEX.heart, dog.point('head', V(0, 0, 0)), 7, { size: 0.3 }); dog.play('happy', 1.26, function () { sfx.bark(G.pitch()); }); end(2.4); }
+      else if (res === 'meh') { out.coins = 3; G.banner(L(w[1], w[2]), 0, 'low'); sfx.whine(G.pitch()); dog.play('tilt', 1.4, function () { sfx.burp(); dog.play('sniff', 1.2); }); C.play('look'); end(2.8); }
       else {
         const hot = di.g.indexOf('chili') >= 0, soap = di.g.indexOf('soapbar') >= 0, S = X.stats(di);
         dog.play('chew', 0.9, function () {
           sfx.gulp(); dog.tiltDir = -1; dog.play('spit', 1.7); G.after(0.75, function () { sfx.splat(); G.shake(0.12); const m = P(); fx.crumbs(m, 34, { colors: S.c, v: 2.6, up: 2.2, s: 0.03, dz: 2.2 }); fx.lens(3); for (let i = 0; i < 6; i++) fx.puff(m, { v: [Math.random() - 0.5, 0.3, 1.2], s: 0.2, a: 0.5, life: 0.8, c: new T.Color(window.Food.mix(di.g)) }); C.play(res === 'sick' ? 'worry' : Math.random() < 0.5 ? 'yuck' : 'laugh'); });
-          G.after(1.1, function () { G.banner(L(w[1], w[2])); if (res === 'spit') { G.say('yuck', 0.2); sfx.oops(); } });
+          G.after(1.1, function () { G.banner(L(w[1], w[2]), 0, 'low'); if (res === 'spit') { G.say('yuck', 0.2); sfx.oops(); } });
           if (res === 'sick') { G.after(2.0, function () { G.health.fall('tummy', X.culprit(di.g), true); }); out.coins = 2; end(4.6); return; }
           out.coins = 3; G.after(1.9, function () { if (hot || soap) { dog.play('idle', 0); G.mad(hot ? 'fire' : 'burp', 4.2, function () { cb2(); }); } else dog.play('refuse', 1.3, cb2); });
         });
@@ -59,7 +59,7 @@
     X.items = function (put, item, serve) {
       put(item('chefhat', L('Crear plato', 'New dish'), function () { G.play('chef'); }, { id: 'b_chef' }));
       put(item('book', L('Sus gustos', 'Tastes'), X.book, { id: 'b_book' }));
-      (G.state().dishes || []).slice().reverse().forEach(function (di) { const r = di.r && di.r[G.cur().id], b = item('bowl', di.n, function () { serve(di); }, {}); b.classList.add('own'); b.replaceChild(X.picture(di), b.firstChild); if (r) b.append(ic(VERD[r][0], 'verdict')); put(b); });
+      (G.state().dishes || []).slice().reverse().forEach(function (di) { const r = di.r && di.r[G.cur().id], b = item('bowl', di.n, function () { serve(di); }, { lift: serve.lift(di) }); b.classList.add('own'); b.replaceChild(X.picture(di), b.firstChild); if (r) b.append(ic(VERD[r][0], 'verdict')); put(b); });
     };
     X.book = function () {
       const d = G.cur(), k = d.know || {}, s = G.modal('wide'), g = h('div', { class: 'tiles taste' }), n = Object.keys(k).length; sfx.page(); s.append(h('h2', { text: L('Los gustos de ' + d.name, d.name + "'s tastes") }), h('p', { text: L('Dale platos distintos y descubre qué le encanta. ', 'Try different dishes to find the favorites. ') + n + '/' + ING.length }));

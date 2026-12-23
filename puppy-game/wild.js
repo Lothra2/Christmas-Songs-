@@ -80,6 +80,7 @@
     const span = function () { return Math.tan(cam.fov * Math.PI / 360) * cam.position.distanceTo(v2.set(rig.x, 0.7, rig.z)) * cam.aspect; }, wide = function () { return Math.min(2.0, span() * (G.tall() ? 0.72 : 0.62)); };
     X.at = function () { return c ? pos.copy(c.p) : null; };
     X.gaze = function () { return c && (gaze || c.st === 'joy' || mine) ? pos.copy(c.p) : null; };
+    X.near = function () { return !!c || !!tre && /dig|out/.test(tre.st); };
     X.state = function () { return { kind: c && c.k, st: c && c.st, wait: wait, mound: tre && tre.st, job: job }; };
 
     /* ---------- who comes today ---------- */

@@ -72,9 +72,11 @@
 
     /* ---------- the hand ---------- */
     X.down = function (x, y) { if (!obj || !obj.visible || !/^(rest|demo)$/.test(st) || !G.canPlay()) return false; const s = G.toys.screen(obj.position); if (Math.hypot(s.x - x, s.y - y) > Math.max(56, s.px * 0.34)) return false; return X.grab(x, y); };
-    X.grab = function (x, y) {
-      if (!obj || !/^(rest|demo|next)$/.test(st) || !G.canPlay()) return false; if (G.health.block()) return false; if (!G.ready()) return false; if (st === 'next') place(true); const d = G.dog(); job++; demo = null; own = false; calmDown(); st = 'hold'; t = late = 0; pop = 1; held = { x: x, y: y, t: 0, far: 0, log: [[performance.now(), x, y]] }; was.copy(obj.position); obj.glow.visible = false; sfx.tap(); sfx.yip(G.pitch()); d.watch = X.at; d.play('eager', 0); G.guide.rest(14); G.unhint(); return true;
+    X.grab = function (x, y, now) {
+      if (!obj || !/^(rest|demo|next)$/.test(st) || !G.canPlay()) return false; if (G.health.block()) return false; if (!G.ready()) return false; if (st === 'next') place(true); const d = G.dog(); job++; demo = null; own = false; calmDown(); st = 'hold'; t = late = 0; pop = 1; held = { x: x, y: y, t: 0, far: 0, log: [[performance.now(), x, y]] }; if (now) aim(x, y, 0, true); was.copy(obj.position); obj.glow.visible = false; sfx.tap(); sfx.yip(G.pitch()); d.watch = X.at; d.play('eager', 0); G.guide.rest(14); G.unhint(); return true;
     };
+    /* while it leaves the tray its picture is enough */
+    X.veil = function (v) { if (obj && /hold|rest/.test(st)) obj.visible = !v; };
     X.move = function (x, y) { if (!held) return; held.far += Math.hypot(x - held.x, y - held.y); held.x = x; held.y = y; held.log.push([performance.now(), x, y]); if (held.log.length > 40) held.log.shift(); };
     X.up = function (cancel) {
       if (st !== 'hold' || !held) return; const q = held, Lg = q.log, m = Lg.length - 1, now = performance.now(), H = G.canvas.getBoundingClientRect().height || 1; held = null; if (cancel) { stand(); place(); return; } let i = m; while (i > 0 && now - Lg[i - 1][0] < 130) i--;

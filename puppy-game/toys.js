@@ -87,10 +87,13 @@
     X.down = function (x, y) {
       if (!obj || !obj.visible || (st !== 'rest' && st !== 'roll') || !G.canPlay()) return false; const s = X.screen(obj.position), r = Math.max(46, s.px * (kind === 'ball' ? 0.3 : 0.4)); if (Math.hypot(s.x - x, s.y - y) > r) return false; return X.grab(x, y);
     };
-    X.grab = function (x, y) {
+    /* now: it comes from the tray and it is already under the finger */
+    X.grab = function (x, y, now) {
       if (!obj || !/^(rest|roll)$/.test(st) || !G.canPlay()) return false; const s = X.screen(obj.position);
-      if (G.health.block()) return true; const d = G.dog(); if (!G.ready()) return false; job++; own = false; st = 'hold'; held = { x: x, y: y, x0: x, y0: y, d: s.d * 0.86, log: [[performance.now(), x, y]], t: 0, far: 0 }; sfx.squeak(); d.move = null; d.play('eager', 0); d.face(clamp((obj.position.x - d.root.position.x) * 0.5, -0.7, 0.7)); G.guide.rest(12); return true;
+      if (G.health.block()) return !now; const d = G.dog(); if (!G.ready()) return false; job++; own = false; st = 'hold'; held = { x: x, y: y, x0: x, y0: y, d: s.d * 0.86, log: [[performance.now(), x, y]], t: 0, far: 0 }; sfx.squeak(); d.move = null; d.play('eager', 0); if (now) { inRoom(x, y - 34, held.d, obj.position); obj.position.y = Math.max(0.2, obj.position.y); } d.face(clamp((obj.position.x - d.root.position.x) * 0.5, -0.7, 0.7)); G.guide.rest(12); return true;
     };
+    /* while it leaves the tray its picture is enough */
+    X.veil = function (v) { if (obj && st !== 'away' && st !== 'off') obj.visible = !v; };
     X.move = function (x, y) { if (!held) return; held.far += Math.hypot(x - held.x, y - held.y); held.x = x; held.y = y; held.log.push([performance.now(), x, y]); if (held.log.length > 40) held.log.shift(); };
     X.up = function (cancel) {
       if (st !== 'hold' || !held) return; const q = held, L = q.log, n = L.length - 1, now = performance.now(), H = canvas.getBoundingClientRect().height || 1; held = null; let i = n; while (i > 0 && now - L[i - 1][0] < 130) i--; const dt = Math.max(0.016, (L[n][0] - L[i][0]) / 1000), late = now - L[n][0] > 110; let vx = i < n && !late ? (L[n][1] - L[i][1]) / dt / H : 0, vy = i < n && !late ? (L[i][2] - L[n][2]) / dt / H : 0;

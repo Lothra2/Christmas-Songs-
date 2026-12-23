@@ -4,7 +4,7 @@ A 3D puppy game for iPad and phones. Plain scripts, no build step: serve this fo
 
 | File | What it does |
 |---|---|
-| `game.js` | Rooms, camera, HUD, care tools (soap, shower, towel, brush), living ambience, screens, main loop |
+| `game.js` | Rooms, camera, HUD, care tools (soap, shower, towel, brush), living ambience, screens, main loop. A dish, a toy or a tool can be tapped or pulled out of the tray with the finger, and a helping hand shows how. When nobody plays, the dog comes for a kiss or taps its empty bowl. The camera measures the bars and the tray, so the face stays in sight on any screen and with any size of dog. |
 | `life.js` | Coins, story chapters, daily missions and present, boutique, character maker |
 | `toys.js` | The ball and the frisbee: flick to throw, bounces and rolling, where the dog can catch them, and which part of the dog is under a finger |
 | `wild.js` | Butterflies, a dragonfly, fireflies, a robin in December and a crab at the beach. The dog follows them with its eyes, stalks them and lets them rest on its nose. A tap adds them to the album. Also the buried treasures that the dog digs out. |

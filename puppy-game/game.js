@@ -190,11 +190,24 @@
   let studioOn = false, camDist = 7.4, camLook = 0.62, camLookNow = 0.62, camSide = 0, camSideNow = 0;
   const tall = function () { return camera.aspect < 1; }, view = { w: 1, h: 1 };
   /* the picture opens or closes until everything between two heights fits between the bars and the tray */
+  const edge = function (q, k, d) { const e = $(q), b = e && !e.hidden && e.getBoundingClientRect(); return b && b.height ? b[k] : d; }, trayTop = function () { return edge('#tabs', 'top', edge('#tray', 'top', view.h - 100)); };
   function fit(y0, y1) {
-    const px = function (q, k, d) { const e = $(q), b = e && !e.hidden && e.getBoundingClientRect(); return b && b.height ? b[k] : d; }, a = px('.stats', 'bottom', 90) + (tall() ? 56 : 8), z = px('#tabs', 'top', px('#tray', 'top', view.h - 100)) - (tall() ? 10 : 58), f = 2 * Math.tan(camera.fov * Math.PI / 360) * camDist, q = SHOT[state.room] || SHOT.living;
+    const a = edge('.stats', 'bottom', 90) + (tall() ? 56 : 8), z = trayTop() - (tall() ? 10 : 58), f = 2 * Math.tan(camera.fov * Math.PI / 360) * camDist, q = SHOT[state.room] || SHOT.living;
     near = clamp((y1 - y0) * view.h / Math.max(120, z - a) / f, q[0] * 0.92, 1.6); camLook = y1 - (view.h / 2 - a) / view.h * f * near;
   }
-  function frameRoom() { const q = SHOT[state.room] || SHOT.living; near = q[0]; camLook = q[1] + (tall() ? 0.02 : 0); }
+  /* where the head ends in each room: height, how much of it grows with the puppy, how far to the front; and what must stay in sight below: height, depth */
+  const HEAD = { living: [0.26, 1.27, 0.5, 0, 0.45], kitchen: [0.26, 1.27, 0.5, 0, 1.15], park: [0.26, 1.27, 0.66, 0, 0.6], bath: [0.43, 1.24, 0.27, 0.1, 0.75], salon: [0.43, 1.24, 0.5, 0, 0.8], bedroom: [0.46, 1.04, 0.43, 0.1, 0.8], vet: [0.72, 1.24, 0.28, 0.5, 0.5] }; let nearRoom = 1;
+  /* the pixel where a point of the room falls when the camera is n away and looks at that height */
+  function pixel(y, z, n, look) { const cy = 1.1 + 0.6 * n, D = camDist * n, dy = look - cy, a = y - cy, b = D - z; return view.h / 2 * (1 - (a * D - b * dy) / (a * dy + b * D) / Math.tan(camera.fov * Math.PI / 360)); }
+  /* the height to look at so the bars do not cover the face */
+  function lookFor(n) {
+    const q = SHOT[state.room] || SHOT.living, H = HEAD[state.room] || HEAD.living, g = dog ? dog.growth : 1, l0 = q[1] + (tall() ? 0.02 : 0), a = edge('.stats', 'bottom', 90) + (tall() ? 34 : 4), top = function (l) { return pixel(H[0] + H[1] * g, H[2] * g, n, l); }; if (top(l0) >= a) return l0;
+    let lo = l0, hi = l0 + 1.8; for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (top(m) < a) lo = m; else hi = m; } return hi;
+  }
+  /* any screen, any size of puppy: the bars leave the face free and the tray leaves the paws. Only what does not fit moves the camera back */
+  function frameRoom() {
+    const q = SHOT[state.room] || SHOT.living, H = HEAD[state.room] || HEAD.living; near = q[0]; camLook = lookFor(near); const z = trayTop() - 6; for (let i = 0; i < 22 && pixel(H[3], H[4], near, camLook) > z; i++) { near *= 1.02; camLook = lookFor(near); } nearRoom = near;
+  }
   function resize() {
     const w = canvas.clientWidth, hgt = canvas.clientHeight; if (!w || !hgt) return; view.w = w; view.h = hgt;
     renderer.setPixelRatio(pace.ratio(w * hgt)); renderer.setSize(w, hgt, false); worlds.height(hgt * renderer.getPixelRatio());
@@ -329,9 +342,10 @@
     const w = worlds.now(), p = dog.root.position; if (w) w.extra = free ? [] : things();
     const path = free === 'straight' ? [[x, z]] : worlds.route(p.x, p.z, x, z, 0.32 + 0.16 * dog.growth), next = function () { const q = path.shift(); if (!q) { if (cb) cb(); return; } dog.moveTo(q[0], q[1], speed, next, path.length > 0); }; next();
   }
+  const canPlay = function () { return mode === 'game' && !seq && !sleeping && !studioOn && !home.active() && !adv.active() && !life.shopOpen(); };
   /* idle gestures and strolls give way at once to whatever the player asks for */
-  let tricking = false;
-  function ready() { if (seq || (tricking && dog.busy())) return false; tricking = false; idleT = 0; toys.yield(); wild.yield(); treat.yield(); if (dog.busy()) { dog.move = null; dog.play(dog.hold, 0); } return true; }
+  let tricking = false, lifted = null, visit = null, visitT = 26;
+  function ready() { if (seq || (tricking && dog.busy())) return false; tricking = false; idleT = 0; if (visit) { visit = null; frameRoom(); } toys.yield(); wild.yield(); treat.yield(); if (dog.busy()) { dog.move = null; dog.play(dog.hold, 0); } return true; }
   function offBed() { if (state.room === 'bedroom' && dog.hold === 'lie') { dog.hold = 'idle'; dog.play('idle', 0); dog.autoIdle = true; } }
   function walkTo(x, z, look) {
     if (sleeping || !ready()) return;
@@ -351,6 +365,7 @@
     ringT += dt; const u = Math.min(1, ringT / 0.7); ring.visible = u < 1; ring.scale.setScalar(0.18 + u * 0.4); ring.material.opacity = (1 - u) * 0.9;
     if (state.room === 'bedroom') { const k = props.bed.scale.x, d = Math.hypot(dog.root.position.x, dog.root.position.z), q = clamp((1.42 * k - d) / (0.4 * k), 0, 1), e = q * q * (3 - 2 * q); dog.root.position.y = 0.16 * k * e; dog.floorY = 0.235 * k * e; }
     if (!WALK[state.room] || seq || sleeping || ptr || dog.busy() || dog.hold === 'lie' || !$('#modal').hidden || studioOn || bubbles.length || treat.on()) { idleT = 0; return; }
+    if (!visit && (visitT -= dt) < 0) { visitT = 34 + Math.random() * 26; if (state.room !== 'bedroom' && (state.room !== 'kitchen' || cur().stats.food < 75) && !wild.near() && drops()) return; }
     if ((idleT += dt) > 9) { idleT = -Math.random() * 6; const h0 = WALK[state.room], a = Math.random() * TAU, R = state.room === 'park' ? 2.4 : 1.7; const x = h0[0] + Math.cos(a) * R, z = h0[1] - 0.3 + Math.sin(a) * R * 0.7; if (state.room === 'bedroom' && Math.hypot(x, z) < 1.5) return; go(x, z, 1.3, function () { dog.face(0.45); if (Math.random() < 0.4) dog.play('tilt', 0.9); }); }
   }
   function hint(key, vars, sticky) {
@@ -366,7 +381,7 @@
     statues.forEach(function (x) { x.dog.dispose(); scene.remove(window.Fast.free(x.g)); }); statues = [];
     scene.add(props.bone); ptr = null;
     tricking = false; if (dog) { dog.root.visible = true; dog.move = null; dog.floorY = 0; dog.root.position.set(0, 0, 0); dog.setHold('idle'); dog.play('idle', 0); dog.still(); dog.face(0.45); dog.autoIdle = true; dog.lookX = dog.lookY = 0; }
-    bath = freshBath(); worlds.dim(1, 1, 1); ringT = 9; idleT = 0; rig.want = 0; camSide = 0; guide.hide();
+    bath = freshBath(); worlds.dim(1, 1, 1); ringT = 9; idleT = 0; visit = null; visitT = Math.max(visitT, 16); rig.want = 0; camSide = 0; guide.hide(); if (lifted) lifted.done = true;
   }
   /* in December there is a tree in the living room and snow in the park */
   let decor = null, decorTick = null, snowT = 0;
@@ -391,7 +406,7 @@
     if (id === 'bedroom') { setBg('bedroom'); lights = 'bedroom'; props.bed.visible = true; const k = 0.7 + 0.3 * dog.growth; props.bed.scale.setScalar(k); dog.root.position.set(0, 0.16 * k, 0); dog.floorY = 0.235 * k; dog.setHold('lie'); dog.autoIdle = false; hint('h_bedroom'); hangPortrait(); }
     if (id === 'vet') { setBg('clinic'); health.enter(); hint('h_vet'); }
     $('#hud').dataset.room = id; comp.place(id); toys.enter(id, id === 'living' ? 'ball' : toy === 'walk' ? '' : toy); wild.enter(id); if (id === 'park') health.walk();
-    setLights(lights); applyLook(d); buildTray(); buildNav(); if (!quiet) sfx.whoosh(); soundscape(); guide.rest(first ? 1.4 : 7);
+    setLights(lights); applyLook(d); buildTray(); buildNav(); frameRoom(); if (!quiet) sfx.whoosh(); soundscape(); guide.rest(first ? 1.4 : 7);
     if (first) { state.seen['r_' + id] = 1; if (!$('#modal').hidden || quiet === 'mute') delete state.seen['r_' + id]; else snd.say('r_' + id, null, 0.6); } else if (!quiet) snd.hush(); save();
   }
 
@@ -416,10 +431,10 @@
   }
   function levelUp(d) {
     const before = stageOf(d.level - 1), stg = stageOf(d.level);
-    sfx.level(); snd.say('level', null, 0.9); confetti(); banner(stg !== before ? tr('grew', { n: d.name }) : tr('levelUp', { l: d.level }));
+    sfx.level(); snd.say('level', null, 0.9); confetti(); banner(stg !== before ? tr('grew', { n: d.name }) : tr('levelUp', { l: d.level }), 0, 'low');
     if (stg !== before) { const st = STAGES[stg]; dog.setGrowth(st.scale, st.head); if (state.room === 'bath' || state.room === 'bedroom') enterRoom(state.room, true); }
     const nt = TRICKS.filter(function (t) { return t[1] === d.level; })[0];
-    if (nt) after(2.2, function () { banner(tr('newTrick', { t: tr('t_' + nt[0]) })); sfx.win(); buildTray(); });
+    if (nt) after(2.2, function () { banner(tr('newTrick', { t: tr('t_' + nt[0]) }), 0, 'low'); sfx.win(); buildTray(); });
     if (!seq && !dog.busy() && !sleeping) dog.play('happy', 1.26);
     buildTray(); save();
   }
@@ -454,7 +469,7 @@
   }
   function takeJoy() {
     if (!joyReady()) { sfx.tap(); snd.say('n_' + (lowNeed() || 'love')); guide.rest(0.1); return; }
-    state.joyAt = Date.now(); confetti(); banner(tr('j_super', { n: cur().name })); snd.say('bye', null, 0.7); sfx.gift(); life.earn(20, $('#joyGift')); if (!seq && !dog.busy() && !sleeping) dog.play('happy', 1.26); for (let i = 0; i < 14; i++) after(i * 0.06, function () { burst(TEX.heart, dog.point('body', tmpV), 1, { size: 0.34, vy: 1.4, spread: 1.4 }); }); refreshHud();
+    state.joyAt = Date.now(); confetti(); banner(tr('j_super', { n: cur().name }), 0, 'low'); snd.say('bye', null, 0.7); sfx.gift(); life.earn(20, $('#joyGift')); if (!seq && !dog.busy() && !sleeping) dog.play('happy', 1.26); for (let i = 0; i < 14; i++) after(i * 0.06, function () { burst(TEX.heart, dog.point('body', tmpV), 1, { size: 0.34, vy: 1.4, spread: 1.4 }); }); refreshHud();
   }
   function buildNav() {
     const nav = $('#nav'); nav.textContent = '';
@@ -465,7 +480,7 @@
   function avatarPic(el, p) { const k = 'av:' + p.avatar + JSON.stringify(p.face || 0); if (el.dataset.k === k) return; el.dataset.k = k; el.textContent = ''; const e = ic('av_' + p.avatar); el.append(e); const f = window.Avatar.norm(p.avatar), g = window.Avatar.norm(p.avatar, p.face); if (JSON.stringify(f) === JSON.stringify(g)) return; photoOf(k, { n: 200, tilt: 0.02, flat: 1, frame: 3.0 * window.Avatar.FRAME[p.avatar][0], lift: window.Avatar.FRAME[p.avatar][1], make: function () { return window.Avatar.build(p.avatar, p.face, { bust: true }); } }, function (u) { if (el.dataset.k !== k) return; e.className = 'e photo'; e.style.background = 'url(' + u + ') center/contain no-repeat'; }); }
   function item(pic, label, onClick, o) {
     o = o || {}; const b = h('button', { class: 'item' + (o.on ? ' on' : '') + (o.lock ? ' locked' : '') + (o.big ? ' big' : '') + (o.step ? ' step' : ''), on: { click: function () { initAudio(); guide.rest(); onClick(); } } }, o.pose ? poseIcon(o.pose) : ic(pic), h('span', { class: 'l', text: label }));
-    if (o.id) b.id = o.id; if (o.lock) b.append(h('span', { class: 'lock', text: '{i:lock}' + o.lock })); return b;
+    if (o.lift) { b.lift = o.lift; b.classList.add('pull'); } if (o.id) b.id = o.id; if (o.lock) b.append(h('span', { class: 'lock', text: '{i:lock}' + o.lock })); return b;
   }
   function tabs(list, curTab, onPick) {
     const box = $('#tabs'); box.textContent = ''; box.hidden = !list; $('#hud').classList.toggle('tabbed', !!list); const P = { tricks: 'pose', toys: 'cups' };
@@ -474,19 +489,20 @@
   /* games start here: a dog that feels sick would rather see the doctor */
   function play(n) { if (!/vet|xray/.test(n) && health.block()) return; if (ready()) home.start(n); }
   function buildTray() {
+    /* the button under the finger has to live until the finger is up */ if (lifted && !lifted.done) { lifted.late = true; return; }
     const tray = $('#tray'), d = cur(), r = state.room; tray.textContent = ''; tabs(null); const put = function (e) { tray.append(e); }; if (!d) return;
     if (r === 'living') {
       tabs(['toys', 'tricks'], livingTab, function (t) { livingTab = t; if (treat.on()) treat.hide(); buildTray(); tray.scrollLeft = 0; });
       if (livingTab === 'tricks') TRICKS.forEach(function (t) { const lock = d.level < t[1]; put(item('', tr('t_' + t[0]), function () { if (lock) { hint('h_locked', { l: t[1] }); sfx.tap(); } else doTrick(t); }, { lock: lock ? t[1] : 0, pose: t[0] })); });
       else if (treat.on()) treat.tray(put, item);
-      else { put(item('f_cookie', tr('toy_treat'), function () { treat.show(); }, { id: 'tr_treat' })); [['cups', 'cups'], ['catch', 'treat'], ['simon', 'pose'], ['hide', 'hide']].forEach(function (q) { put(item(q[1], tr('g_' + q[0]), function () { play(q[0]); })); }); put(item('bone', tr('toy_bone'), playBone)); put(item('bubbles', tr('toy_bubbles'), blowBubbles)); }
+      else { put(item('f_cookie', tr('toy_treat'), function () { treat.show(); }, { id: 'tr_treat', lift: function (x, y) { return treat.show(true) && treat.grab(x, y, true) ? treat : null; } })); [['cups', 'cups'], ['catch', 'treat'], ['simon', 'pose'], ['hide', 'hide']].forEach(function (q) { put(item(q[1], tr('g_' + q[0]), function () { play(q[0]); })); }); put(item('bone', tr('toy_bone'), playBone)); put(item('bubbles', tr('toy_bubbles'), blowBubbles)); }
     }
-    if (r === 'kitchen') { lab.items(put, item, feed); const w = lab.wish(d); if (w) { const b = item('f_' + w, tr('f_' + w), function () { feed(w); }, { id: 'fd_w' }); b.classList.add('wish'); b.append(ic('star', 'verdict')); tray.prepend(b); } ['kibble', 'water', 'milk'].concat(Food.ids.filter(function (f) { return !/kibble|water|milk/.test(f); })).forEach(function (f) { if (f !== w) put(item('f_' + f, tr('f_' + f), function () { feed(f); }, { id: 'fd_' + Food.ids.indexOf(f) })); }); put(item('pot', tr('g_cook'), function () { play('cook'); }, { id: 'b_cook' })); }
+    if (r === 'kitchen') { lab.items(put, item, feed); const w = lab.wish(d); if (w) { const b = item('f_' + w, tr('f_' + w), function () { feed(w); }, { id: 'fd_w', lift: feed.lift(w) }); b.classList.add('wish'); b.append(ic('star', 'verdict')); tray.prepend(b); } ['kibble', 'water', 'milk'].concat(Food.ids.filter(function (f) { return !/kibble|water|milk/.test(f); })).forEach(function (f) { if (f !== w) put(item('f_' + f, tr('f_' + f), function () { feed(f); }, { id: 'fd_' + Food.ids.indexOf(f), lift: feed.lift(f) })); }); put(item('pot', tr('g_cook'), function () { play('cook'); }, { id: 'b_cook' })); }
     if (r === 'vet') health.tray(put, item);
-    if (r === 'bath') { BATHTOOL.forEach(function (t, i) { const b = item(t, tr('tool_' + t), function () { tool = t; wetTry = 0; sfx.pop(); buildTray(); bathHint(); }, { on: tool === t, big: 1, step: 1, id: 'step_' + t }); if (bath.stage > i) b.append(ic('check', 'tick')); if (bath.stage === i && tool !== t && (i || d.stats.clean < 96)) b.classList.add('next'); put(b); }); bathRings(true); }
-    if (r === 'salon') { put(item('brush', tr('tool_brush'), function () { tool = 'brush'; sfx.pop(); buildTray(); hint('h_salon', null, true); }, { on: tool === 'brush', big: 1 })); put(item('hat', tr('wardrobe'), function () { life.openShop(); }, { big: 1 })); put(item('palette', tr('studio'), function () { if (!ready()) return; sfx.pop(); studio(d.look, function () { save(); refreshHud(); }); }, { big: 1 })); }
+    if (r === 'bath') { BATHTOOL.forEach(function (t, i) { const b = item(t, tr('tool_' + t), function () { tool = t; wetTry = 0; sfx.pop(); buildTray(); bathHint(); }, { on: tool === t, big: 1, step: 1, id: 'step_' + t, lift: function () { return takeTool(t); } }); if (bath.stage > i) b.append(ic('check', 'tick')); if (bath.stage === i && tool !== t && (i || d.stats.clean < 96)) b.classList.add('next'); put(b); }); bathRings(true); }
+    if (r === 'salon') { put(item('brush', tr('tool_brush'), function () { tool = 'brush'; sfx.pop(); buildTray(); hint('h_salon', null, true); }, { on: tool === 'brush', big: 1, id: 'step_brush', lift: function () { return takeTool('brush'); } })); put(item('hat', tr('wardrobe'), function () { life.openShop(); }, { big: 1 })); put(item('palette', tr('studio'), function () { if (!ready()) return; sfx.pop(); studio(d.look, function () { save(); refreshHud(); }); }, { big: 1 })); }
     if (r === 'park') {
-      [['ball', 'tool_ball', 'h_park'], ['frisbee', 'tool_frisbee', 'h_parkF'], ['walk', 'tool_walk', 'h_walk']].forEach(function (q) { put(item(q[0] === 'walk' ? 'paw' : q[0], tr(q[1]), function () { if (seq) return; toy = q[0]; sfx.pop(); hint(q[2]); buildTray(); toys.enter('park', toy === 'walk' ? '' : toy); }, { on: toy === q[0], big: 1 })); });
+      [['ball', 'tool_ball', 'h_park'], ['frisbee', 'tool_frisbee', 'h_parkF'], ['walk', 'tool_walk', 'h_walk']].forEach(function (q) { put(item(q[0] === 'walk' ? 'paw' : q[0], tr(q[1]), function () { if (seq) return; toy = q[0]; sfx.pop(); hint(q[2]); buildTray(); toys.enter('park', toy === 'walk' ? '' : toy); }, { on: toy === q[0], big: 1, lift: q[0] === 'walk' ? null : function (x, y) { if (toy !== q[0]) { toy = q[0]; toys.enter('park', toy); buildTray(); } hint(q[2]); return toys.grab(x, y, true) ? toys : null; } })); });
       const p = state.place === 'park'; put(item(p ? 'umbrella' : 'tree', tr(p ? 'go_beach' : 'go_park'), function () { state.place = p ? 'beach' : 'park'; enterRoom('park'); }, { big: 1 })); put(item('butterfly', tr('tool_wild'), function () { if (ready()) wild.album(); }, { big: 1 }));
     }
     if (r === 'bedroom') put(item(sleeping ? 'sun' : 'moon', tr(sleeping ? 'wake' : 'sleep'), toggleSleep, { on: sleeping, big: 1 }));
@@ -497,21 +513,27 @@
   /* the helping hand: when nobody has touched anything for a while it shows the next good thing to do */
   const r0 = function () { return state.room; };
   const guide = {
-    t: 7, on: 0, step: null, el: $('#guide'), rest: function (s) { this.t = s || 8; this.hide(); }, hide: function () { this.on = 0; this.step = null; this.el.className = ''; },
-    /* the hand of a demonstration goes with the thing that moves */ hold: function (x, y) { this.on = 0; this.t = Math.max(this.t, 2); this.el.className = 'on hold'; this.el.style.transform = 'translate(' + x + 'px,' + y + 'px)'; },
+    t: 7, on: 0, step: null, el: $('#guide'), copy: $('#ghost'), rest: function (s) { this.t = s || 8; this.hide(); }, hide: function () { this.on = 0; this.step = null; this.el.className = ''; this.el.style.opacity = ''; if (this.copy.classList.contains('demo')) { this.copy.className = ''; this.copy.style.opacity = ''; } },
+    /* the hand of a demonstration goes with the thing that moves */ hold: function (x, y) { if (this.step) this.hide(); this.on = 0; this.t = Math.max(this.t, 2); this.el.className = 'on hold'; this.el.style.transform = 'translate(' + x + 'px,' + y + 'px)'; },
+    /* a thing of the tray goes up to its place with the hand, or gets a tap now and then: both work */
+    carry: function (b, to, rub) { return !b ? null : b.lift && Math.random() < 0.7 ? { el: b, to: to, rub2: rub } : { el: b }; },
     pickStep: function () {
       if (cur().sick) return r0() === 'vet' ? { el: $('#b_check') } : { el: $('#nav [data-room=vet]') }; if (r0() === 'vet') return health.checked() ? { el: $('#nav [data-room=living]') } : { el: $('#b_check') };
       if (treat.on()) return { flick: 1, at: function () { const q = treat.at(); return q ? tmpV.copy(q) : tmpV.set(rig.x, 0, 1); } };
       const s = cur().stats, need = lowNeed(), r = state.room, done = { living: s.love > 70, kitchen: s.food > 88, bath: s.clean > 96 && bath.stage === 0 && bath.soap < 0.05, salon: cur().brush > 92, park: s.fun > 88, bedroom: s.energy > 92 }[r];
       if (done && joyReady()) return { el: $('#joyGift') }; if (done && need && NEED_ROOM[need] !== r) return { el: $('#st_' + need) };
-      if (done) { const low = ['kitchen', 'bath', 'park', 'bedroom'].filter(function (q) { return q !== r && s[ROOMS.filter(function (x) { return x.id === q; })[0].need] < 75; })[0]; return low ? { el: $('#nav [data-room=' + low + ']') } : clock.night > 0.5 && r !== 'bedroom' && s.energy < 92 ? { el: $('#nav [data-room=bedroom]') } : r === 'living' ? { el: $('#tray .item') } : { el: $('#b_adv') }; }
-      if (r === 'kitchen' || r === 'bedroom') return { el: $(r === 'kitchen' ? (lab.wish(cur()) ? '#fd_w' : '#fd_0') : '#tray .item') }; if (r === 'park' && wild.mound() && Math.random() < 0.6) return { at: function () { const q = wild.mound(); return q ? tmpV.copy(q) : tmpV.set(rig.x, 0, 1); } }; if (r === 'park') return toys.at() ? { flick: 1, at: function () { const q = toys.at(); return q ? tmpV.copy(q) : tmpV.set(rig.x, 0, 1); } } : { at: function () { return tmpV.set(rig.x + 1.1, 0, -1.2); } }; if (r === 'bath' && tool !== BATHTOOL[bath.stage]) return { el: $('#step_' + BATHTOOL[bath.stage]) }; return { rub: 1, at: function () { return dog.point('body', tmpV); } };
+      if (done) { const low = ['kitchen', 'bath', 'park', 'bedroom'].filter(function (q) { return q !== r && s[ROOMS.filter(function (x) { return x.id === q; })[0].need] < 75; })[0]; return low ? { el: $('#nav [data-room=' + low + ']') } : clock.night > 0.5 && r !== 'bedroom' && s.energy < 92 ? { el: $('#nav [data-room=bedroom]') } : r === 'living' ? this.carry($('#tr_treat'), function () { return dog.point('mouth', tmpV); }) || { el: $('#tray .item') } : { el: $('#b_adv') }; }
+      if (r === 'kitchen') return this.carry($(lab.wish(cur()) ? '#fd_w' : '#fd_0'), function () { return tmpV.copy(props.bowl.position).setY(0.3); }); if (r === 'bedroom') return { el: $('#tray .item') }; if (r === 'park' && wild.mound() && Math.random() < 0.6) return { at: function () { const q = wild.mound(); return q ? tmpV.copy(q) : tmpV.set(rig.x, 0, 1); } }; if (r === 'park') return toys.at() ? { flick: 1, at: function () { const q = toys.at(); return q ? tmpV.copy(q) : tmpV.set(rig.x, 0, 1); } } : { at: function () { return tmpV.set(rig.x + 1.1, 0, -1.2); } }; if (r === 'bath' && tool !== BATHTOOL[bath.stage]) return this.carry($('#step_' + BATHTOOL[bath.stage]), function () { return dog.point('body', tmpV); }, 1); return { rub: 1, at: function () { return dog.point('body', tmpV); } };
     },
     update: function (dt) {
       if (mode !== 'game' || ptr || seq || sleeping || home.active() || studioOn || life.shopOpen() || !$('#modal').hidden || bubbles.length || adv.active()) { if (this.on) this.hide(); this.t = Math.max(this.t, 3); return; }
-      if (!this.on) { if ((this.t -= dt) > 0) return; this.step = this.pickStep(); if (!this.step || (!this.step.el && !this.step.at)) { this.t = 8; return; } this.on = 5.5; this.el.className = 'on ' + (this.step.rub ? 'rub' : this.step.flick ? 'flick' : 'tap'); }
+      if (!this.on) { if ((this.t -= dt) > 0) return; this.step = this.pickStep(); if (!this.step || (!this.step.el && !this.step.at)) { this.t = 8; return; } this.on = this.step.to ? 6 : 5.5; this.el.className = 'on ' + (this.step.to ? 'hold' : this.step.rub ? 'rub' : this.step.flick ? 'flick' : 'tap');
+        const b = this.step.el; if (b && trayEl.contains(b)) { const a = b.getBoundingClientRect(), q = trayEl.getBoundingClientRect(); if (a.left < q.left || a.right > q.right) trayEl.scrollTo({ left: trayEl.scrollLeft + a.left - q.left - (q.width - a.width) / 2, behavior: 'smooth' }); }
+        if (this.step.to) { this.copy.replaceChildren(b.firstChild.cloneNode(true)); this.copy.className = 'demo'; } }
       if ((this.on -= dt) <= 0) { this.rest(10); return; } let x, y; const st = this.step;
-      if (st.el) { const b = st.el.getBoundingClientRect(); if (!b.width) { this.rest(5); return; } x = b.left + b.width / 2; y = b.top + b.height * 0.5; } else { const p = st.at().project(camera), r = canvas.getBoundingClientRect(); x = (p.x + 1) / 2 * r.width; y = (1 - p.y) / 2 * r.height; }
+      if (st.el) { const b = st.el.getBoundingClientRect(); if (!b.width) { this.rest(5); return; } x = b.left + b.width / 2; y = b.top + b.height * 0.5; if (st.to) {
+          const c = (6 - this.on) % 3, u = sm01(0.55, 1.65, c), p = st.to().project(camera), r = canvas.getBoundingClientRect(), a = clamp(c / 0.25, 0, 1) * clamp((3 - c) / 0.3, 0, 1), up = Math.sin(u * Math.PI) * 26; x += ((p.x + 1) / 2 * r.width + r.left - x) * u; y += ((1 - p.y) / 2 * r.height + r.top - y) * u - up; if (st.rub2 && c > 1.6) { x += Math.sin((c - 1.6) * 9) * 34; y += Math.cos((c - 1.6) * 7) * 10 - 10; }
+          this.el.style.opacity = a; this.copy.style.opacity = c < 0.4 ? 0 : a * 0.92; this.copy.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; } } else { const p = st.at().project(camera), r = canvas.getBoundingClientRect(); x = (p.x + 1) / 2 * r.width; y = (1 - p.y) / 2 * r.height; }
       this.el.style.transform = 'translate(' + clamp(x, 30, innerWidth - 60) + 'px,' + clamp(y, 30, innerHeight - 70) + 'px)';
     },
   };
@@ -561,7 +583,8 @@
     return { M: M, spot: [at.x - dx / L * M.reach, at.z - dz / L * M.reach], wait: [at.x - dx / L * (M.reach + 0.5), at.z - dz / L * (M.reach + 0.5)],
       eat: function () { dog.faceTo(at.x, at.z); for (let i = 0; i < o.N; i++) wait(M.lead + (i + M.hit) * M.per, function () { o.bite(i, 1 - (i + 1) / o.N); }); dog.play(o.water ? 'drink' : 'eat', M.dur, o.end); } };
   }
-  function feed(id) {
+  /* from: where the hand let it go */
+  function feed(id, from) {
     const di = typeof id === 'object' ? id : null; if (di && health.block()) return; if (!ready()) return; seq = true; const d = cur(), f = di ? lab.stats(di) : Food.menu[id], full = d.stats.food > 96, wet = f.wet === 1, bp = props.bowl.position, K0 = meal.k, craving = !di && lab.wish(d) === id;
     meal.clear(); meal.plate(!!di); camTo = bp.x * (tall() ? 1.25 : 0.72); const model = wet ? null : di ? Food.dish(di.f, di.g) : Food.serve(id), bits = model ? model.children[0].children.slice() : []; let h0 = 0.14, sc = 1, fr = 1; if (model) { const q = sizeUp(model, di ? 1.08 : 1, di ? 0.5 : 0.4); sc = q.s; h0 = q.h * K0; fr = q.r * K0; props.foodSlot.add(model); }
     const N = wet ? 13 : id === 'kibble' ? 5 : 4, base = props.foodSlot.position.y * K0, line = dine({ at: bp, water: wet, h: wet ? meal.surface(1) - base : h0, base: base, fr: fr, low: meal.surface(0.3) - base, rim: (di ? 0.062 : meal.RIM) * K0, r: (di ? 0.44 : 0.325) * K0, out: (di ? 0.51 : 0.43) * K0, N: N,
@@ -572,29 +595,38 @@
         fx.crumbs({ x: bp.x + (m.x - bp.x) * 0.6, y: Math.max(0.24, m.y), z: bp.z + (m.z - bp.z) * 0.6 }, 7, { colors: f.c, v: 0.9, up: 1.7, s: 0.018 }); if (f.wet) for (let j = 0; j < 4; j++) { const a = Math.random() * TAU; fx.spray({ x: bp.x + Math.cos(a) * 0.12, y: 0.28, z: bp.z + Math.sin(a) * 0.12 }, Math.cos(a) * 0.4, 1, Math.sin(a) * 0.4, 1.4, 0.012); } if (f.like === 'cream' && i === 2) spawn(TEX.star, m.x, m.y + 0.3, m.z + 0.2, { size: 0.3 });
       },
       end: function () {
-        if (model) props.foodSlot.remove(window.Fast.free(model)); chomp = null; camTo = null; near = SHOT.kitchen[0]; add('food', f.v); add('love', 2); if (!wet) add('clean', -1.5); add('energy', 2); d.n.meals++; d.poo = 1; life.did('eat');
+        if (model) props.foodSlot.remove(window.Fast.free(model)); chomp = null; camTo = null; frameRoom(); add('food', f.v); add('love', 2); if (!wet) add('clean', -1.5); add('energy', 2); d.n.meals++; d.poo = 1; life.did('eat');
         const home0 = function () { go(-0.35, 0, 1.8, function () { dog.face(0.45); seq = false; }, 'straight'); };
         if (di) { bowlW = 0.5; dog.react('lick', 1, 1); go(line.wait[0], line.wait[1], 1.6, function () { dog.face(0.3); lab.react(di, function (o) { const pay = o.coins + (o.wish ? 15 : 0); if (pay) life.earn(pay, dog); if (o.res !== 'sick') { gainXp(6); } buildTray(); home0(); }); }, 'straight'); return; }
         if (full) hint('h_full'); lab.learn(d, [id]); const loved = lab.taste(d, id) > 0;
         /* it licks its lips and the last drops fall from the chin */
         dog.react('lick', 1, wet ? 1.5 : 1.2); if (wet) { sfx.gulp(); for (let i = 0; i < 7; i++) after(0.12 + i * 0.17, function () { const m = dog.point('mouth', tmpV); meal.drip({ x: m.x, y: m.y - 0.03, z: m.z }, f.milk); }); }
         const finish = function () {
-          if (craving) { d.wish.ok = 1; life.earn(15, dog); banner(tr('wishOk')); snd.say('yum', null, 0.3); sfx.win(); for (let i = 0; i < 8; i++) after(i * 0.1, function () { burst(TEX.heart, dog.point('head', tmpV), 2, { size: 0.34, spread: 1.1 }); }); buildTray(); }
+          if (craving) { d.wish.ok = 1; life.earn(15, dog); banner(tr('wishOk'), 0, 'low'); snd.say('yum', null, 0.3); sfx.win(); for (let i = 0; i < 8; i++) after(i * 0.1, function () { burst(TEX.heart, dog.point('head', tmpV), 2, { size: 0.34, spread: 1.1 }); }); buildTray(); }
           else if (loved || f.like === 'wow' || f.like === 'cream') { burst(TEX.heart, dog.point('head', tmpV), 7, { size: 0.32 }); hint('like_wow'); }
           if (full || Math.random() < 0.25) after(0.2, function () { dog.react('snap', 0.6, 0.3); sfx.burp(); const m = dog.point('mouth', tmpV); fx.puff(m, { s: 0.14, a: 0.5, v: [0, 0.4, 0.8], c: new T.Color(0xd8f5a8) }); });
           after(0.25, function () { dog.play('happy', 0.84, function () { dog.face(0.45); seq = false; }); celebrate(6); life.earn(2, dog); sfx.happy(pitch()); });
         };
         after(wet ? 1.25 : 0.75, function () { go(-0.35, 0, 1.9, function () { dog.face(0.35); after(0.25, finish); }, 'straight'); });
       } });
-    const approach = function () { near = SHOT.kitchen[0] * 0.8; camTo = bp.x * (tall() ? 0.8 : 0.6); go(line.spot[0], line.spot[1], 2.4, line.eat, 'free'); };
+    const approach = function () { near = nearRoom * 0.8; camLook = SHOT.kitchen[1]; camTo = bp.x * (tall() ? 0.8 : 0.6); go(line.spot[0], line.spot[1], 2.4, line.eat, 'free'); };
     dog.react('ears', 0.4, 0.8); dog.react('joy', 1, 2.2); sfx.yip(pitch());
     if (wet || id === 'kibble') { /* it sits by the bowl and watches while it is served */
-      after(0.2, function () { go(line.wait[0], line.wait[1], 3, function () { dog.faceTo(bp.x, bp.z); dog.play('tilt', 1.1); }, 'free'); near = SHOT.kitchen[0] * 0.86; }); const go2 = function () { if (dog.busy() && !dog.move) dog.play(dog.hold, 0); approach(); };
+      after(0.2, function () { go(line.wait[0], line.wait[1], 3, function () { dog.faceTo(bp.x, bp.z); dog.play('tilt', 1.1); }, 'free'); near = nearRoom * 0.86; camLook = lookFor(near); }); const go2 = function () { if (dog.busy() && !dog.move) dog.play(dog.hold, 0); approach(); };
       if (wet) meal.pour(!!f.milk, go2); else meal.scoop(bits, go2); return;
     }
-    model.position.y = 2.2; sfx.whoosh(); falling = { m: model, v: 0, n: 0, hit: function (first) { bowlW = first ? 1 : 0.4; sfx.plate(); if (first) { sfx.thud(); shakeT = 0.12; fx.crumbs({ x: bp.x, y: 0.32, z: bp.z }, 12, { colors: f.c, v: 1.1, up: 2.2, s: 0.022 }); fx.puff({ x: bp.x, y: 0.3, z: bp.z }, { s: 0.3, a: 0.4, life: 0.5 }); } } };
+    model.position.y = 2.2; if (from) { props.foodSlot.updateMatrixWorld(true); props.foodSlot.worldToLocal(from); model.position.set(clamp(from.x, -2.4, 1.6), clamp(from.y, 0.7, 2.6), clamp(from.z, -1.4, 1.2)); } sfx.whoosh(); falling = { m: model, x: model.position.x, z: model.position.z, T: Math.sqrt(model.position.y / 6), t: 0, v: 0, n: 0, hit: function (first) { bowlW = first ? 1 : 0.4; sfx.plate(); if (first) { sfx.thud(); shakeT = 0.12; fx.crumbs({ x: bp.x, y: 0.32, z: bp.z }, 12, { colors: f.c, v: 1.1, up: 2.2, s: 0.022 }); fx.puff({ x: bp.x, y: 0.3, z: bp.z }, { s: 0.3, a: 0.4, life: 0.5 }); } } };
     after(0.55, approach);
   }
+  /* a dish in the hand: the dog cannot take its eyes off it. Let go over the kitchen and it lands in the bowl, over the tray and it goes back */
+  feed.lift = function (id) {
+    return function (x, y) {
+      if (!canPlay() || health.block() || !ready()) return null; const p = new T.Vector3(), look = function () { return p; }, aim = function (x, y) { const b = props.bowl.position; toys.room(x, y - 40, toys.screen(tmpV.set(b.x, 0.6, b.z)).d, p); p.y = Math.max(0.3, p.y); }; aim(x, y); let lick = 0.5;
+      sfx.yip(pitch()); dog.play('eager', 0); dog.watch = look; dog.react('ears', 0.4, 0.8);
+      const rest = function () { if (dog.watch === look) dog.watch = null; if (dog.action === 'eager') dog.play(dog.hold, 0); };
+      return { dish: 1, move: aim, end: rest, tick: function (dt) { if (dog.action === 'eager') dog.face(clamp(Math.atan2(p.x - dog.root.position.x, 2), -0.9, 0.9)); if ((lick -= dt) < 0) { lick = R1(0.9, 1.8); if (Math.random() < 0.6) { dog.react('lick', 1, 1); const m = dog.point('mouth', tmpV); meal.drip({ x: m.x, y: m.y - 0.03, z: m.z }); } else sfx.pant(); } }, up: function (cancel, x, y) { rest(); if (cancel) { sfx.whine(pitch()); dog.react('ears', -0.6, 1); return; } aim(x, y); feed(id, p); } };
+    };
+  };
   function wear(slot, id, preview) {
     const d = cur(); if (!preview) d.acc[slot] = id; dog.setAccessory(slot, id); const g = dog.slots[slot]; if (g && id) { g.userData.pop = 0; popping = g; }
     if (id) { sfx.zip(); sfx.sparkle(); burst(TEX.star, dog.point(slot === 'head' || slot === 'eyes' ? 'head' : 'body', tmpV), 9, { size: 0.24, spread: 0.9 }); } else sfx.cloth();
@@ -606,7 +638,7 @@
     if (seq) return; if (!sleeping && dog.hold !== 'lie') { seq = true; sfx.tap(); toBed(function () { seq = false; toggleSleep(); }); return; }
     sleeping = !sleeping; sfx.toggle();
     if (sleeping) { const k = clock.night > 0.5 ? 1 : 0.4; worlds.dim(0.3 * k, 0.33 * k, 0.62 * k); setLights('sleep'); sfx.yawn(); dog.play('yawn', 1.4, null); dog.hold = 'sleep'; hint('h_sleep', null, true); near = SHOT.bedroom[0] * 0.86; }
-    else { worlds.dim(1, 1, 1); setLights('bedroom'); dog.hold = 'lie'; near = SHOT.bedroom[0]; dog.play('yawn', 1.5, function () { sfx.happy(pitch()); }); hint('h_bedroom'); gainXp(3); }
+    else { worlds.dim(1, 1, 1); setLights('bedroom'); dog.hold = 'lie'; frameRoom(); dog.play('yawn', 1.5, function () { sfx.happy(pitch()); }); hint('h_bedroom'); gainXp(3); }
     if (sleeping) comp.play('night', true); else comp.calm(); soundscape(); buildTray(); refreshHud();
   }
   let throws = 0;
@@ -666,6 +698,8 @@
     }
     if (!spraying) fx.shower.off(); bathIdle(); for (const k in lv) snd.loop(k, lv[k]);
   }
+  /* a tool that comes out of the tray with the finger works as soon as it touches the dog */
+  function takeTool(t) { if (!canPlay()) return null; tool = t; wetTry = 0; sfx.pop(); $('#tray').querySelectorAll('.item').forEach(function (b) { b.classList.toggle('on', b.id === 'step_' + t); b.classList.remove('next'); }); if (state.room === 'bath') bathHint(); else hint('h_salon', null, true); return 'tool'; }
   /* a step is complete: a star, a tick, and the next tool blinks in the tray. The hand keeps what it was holding */
   function bathStage(i, quiet) { bath.stage = i; wetTry = 0; buildTray(); if (quiet) return; sfx.ok(); if (i === 1) snd.say('r_bath1', null, 0.3); hint('h_next' + i, null, true); burst(TEX.star, dog.point('body', tmpV), 12, { size: 0.3, spread: 1.4 }); }
   function bathHint() { const t = BATHTOOL.indexOf(tool), foam = fx.foam.cover > 0.05 || bath.stage === 1; hint(t === 0 ? 'h_bath0' : t === 1 ? (foam ? 'h_bath1' : bath.stage === 2 ? 'h_next2' : 'h_wet') : bath.stage === 2 ? 'h_bath2' : foam ? 'h_rinse' : 'h_wet', null, true); }
@@ -693,11 +727,21 @@
     burst(TEX.heart, dog.point('head', tmpV), 3, { size: 0.28 }); const top = q && q.y > dog.point('body', tmpV).y + 0.3 * dog.growth; if (roomy && top && Math.random() < 0.4) { kiss(); return; }
     const k = pick(!roomy ? ['bark', 'tilt', 'paw'] : top ? ['happy', 'tilt', 'bark'] : ['happy', 'bow', 'pounce', 'bark']); k === 'tilt' ? sfx.whine(pitch()) : sfx.bark(pitch()); if (k === 'pounce') after(1.0, land); dog.play(k, BIT[k]);
   }
-  /* it runs up to the glass, stands on two legs and licks the screen */
-  function kiss() {
-    const p = dog.root.position, x0 = p.x, z0 = p.z, R0 = state.room; seq = true; sfx.yip(pitch()); go(clamp(rig.x, -0.8, 0.8), 1.25, 3.2, function () {
-      const T0 = tall(); dog.face(0); near = SHOT[R0][0] * (T0 ? 0.78 : 0.84); camLook = T0 ? 0.86 : 1.22 * dog.growth; /* on a wide screen the face stays under the bars */ if (!T0) after(0.45, function () { if (dog.action === 'kiss') camLook = clamp(dog.point('head', tmpV).y - 0.3, 0.8, 1.7); }); dog.play('kiss', 2.3, function () { frameRoom(); go(x0, z0, 1.9, function () { dog.face(0.45); seq = false; }); }); [0.55, 0.95, 1.35, 1.75].forEach(function (w, i) { after(w, function () { sfx.lap(); fx.lens(i % 2 ? 1 : 2); burst(TEX.heart, dog.point('head', tmpV), 2, { size: 0.3, spread: 0.9 }); }); }); after(2.0, function () { sfx.happy(pitch()); add('love', 3); });
+  /* it runs up to the glass, stands on two legs and licks the screen. own: nobody asked for it, and any other wish of the player ends it */
+  function kiss(own) {
+    const p = dog.root.position, x0 = p.x, z0 = p.z, R0 = state.room, V0 = own ? visit = {} : null, off = function () { return V0 !== null && visit !== V0; }, end = function () { if (own) visit = null; else seq = false; }; if (!own) seq = true; sfx.yip(pitch()); go(clamp(rig.x, -0.8, 0.8), 1.25, own ? 2.4 : 3.2, function () {
+      if (off()) return;
+      const T0 = tall(); dog.face(0); near = SHOT[R0][0] * (T0 ? 0.78 : 0.84); camLook = T0 ? 0.86 : 1.22 * dog.growth; /* on a wide screen the face stays under the bars */ if (!T0) after(0.45, function () { if (dog.action === 'kiss' && !off()) camLook = clamp(dog.point('head', tmpV).y - 0.3, 0.8, 1.7); }); dog.play('kiss', 2.3, function () { if (off()) return; frameRoom(); if (own && ptr) { visit = null; return; } go(x0, z0, 1.9, function () { if (off()) return; dog.face(0.45); end(); }); }); [0.55, 0.95, 1.35, 1.75].forEach(function (w, i) { after(w, function () { if (off()) return; sfx.lap(); fx.lens(i % 2 ? 1 : 2); burst(TEX.heart, dog.point('head', tmpV), 2, { size: 0.3, spread: 0.9 }); }); }); after(2.0, function () { if (off()) return; sfx.happy(pitch()); add('love', 3); });
     });
+  }
+  /* nobody called: now and then the dog comes by itself. It kisses the glass, or it sits by its bowl, makes it rattle and looks at the player */
+  function drops() {
+    if (cur().sick) return false; if (state.room !== 'kitchen') { kiss(true); return true; }
+    const V0 = visit = {}, b = props.bowl.position, g = dog.growth, dx = -1.3 - 0, dz = -0.55, l = Math.hypot(dx, dz), r = 0.36 + 0.56 * g, off = function () { return visit !== V0; };
+    go(b.x + dx / l * r, b.z + dz / l * r, 1.9, function () {
+      if (off()) return; dog.faceTo(b.x, b.z); dog.play('paw', 1.5, function () { if (off()) return; dog.face(0.15); sfx.whine(pitch()); dog.react('ears', -0.6, 1.4); dog.play('tilt', 1.4, function () { if (off()) return; visit = null; dog.react('lick', 1, 1); }); });
+      [0.45, 0.85, 1.2].forEach(function (w) { after(w, function () { if (off()) return; bowlW = 0.8; sfx.cup(); }); });
+    }, 'free'); return true;
   }
 
   /* ============ the air of every place: steam, bubbles, dust in the light, snow, petals ============ */
@@ -744,22 +788,24 @@
   canvas.addEventListener('pointerdown', function (e) {
     initAudio(); if (mode === 'setup') { life.spinAvatar(); return; } if (mode === 'adopt' && !studioOn) { if (hitDog(e) && !dog.busy()) { dog.play(pick(['happy', 'paw', 'tilt']), 1.2); sfx.bark(1.5); } return; } if (mode !== 'game') return;
     if (adv.active()) { adv.down(e); return; } if (home.active()) { setRay(e); home.down(ray, e); return; } if (life.shopOpen() || studioOn) { if (hitDog(e) && !dog.busy()) dog.play('spin', 1); return; }
-    if (ptr && ptr.toy) return; /* one hand holds the ball, the other one waits */
+    if (ptr && (ptr.toy || ptr.carry)) return; /* one hand holds the ball, the other one waits */
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* not capturable */ }
     if (!seq && !sleeping) { const H = treat.on() ? treat : toys; if (H.down(e.clientX, e.clientY)) { ptr = inHand(e, H); return; } }
     ptr = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), lt: performance.now(), dist: 0, vx: 0, vy: 0, sp: 0, onDog: !!hitDog(e) }; if (ptr.onDog) guide.rest();
   });
-  canvas.addEventListener('pointermove', function (e) {
+  function onMove(e) {
     if (dog && home && !home.active()) { const r = canvas.getBoundingClientRect(); dog.lookX = clamp(((e.clientX - r.left) / r.width * 2 - 1) * 1.2, -1, 1); dog.lookY = clamp(-((e.clientY - r.top) / r.height * 2 - 1) - 0.1, -1, 1); }
     if (adv && adv.active()) { adv.moveP(e); return; }
     if (home && home.active()) { setRay(e); home.move(ray, e); return; }
-    if (!ptr || mode !== 'game' || e.pointerId !== ptr.id) return; if (ptr.toy) { ptr.hand.move(e.clientX, e.clientY); return; } const t = performance.now(), dtm = Math.max(4, t - ptr.lt), ex = e.clientX - ptr.x, ey = e.clientY - ptr.y, dd = Math.hypot(ex, ey), k = Math.min(1, dtm / 60);
+    if (!ptr || mode !== 'game' || e.pointerId !== ptr.id) return; if (ptr.toy) { ptr.x = e.clientX; ptr.y = e.clientY; ptr.hand.move(e.clientX, e.clientY); return; } const t = performance.now(), dtm = Math.max(4, t - ptr.lt), ex = e.clientX - ptr.x, ey = e.clientY - ptr.y, dd = Math.hypot(ex, ey), k = Math.min(1, dtm / 60);
     ptr.x = e.clientX; ptr.y = e.clientY; ptr.lt = t; ptr.dist += dd; ptr.vx += (ex / dtm * 1000 - ptr.vx) * k; ptr.vy += (ey / dtm * 1000 - ptr.vy) * k; ptr.sp = Math.max(ptr.sp, Math.min(1400, dd / dtm * 1000));
+    if (ptr.carry) { if (!ptr.onDog && hitDog(e)) ptr.onDog = true; return; }
     if (!ptr.onDog && ptr.dist > 14 && !(state.room === 'bath' && tool === 'shower') && !hitDog(e)) rig.want = clamp(rig.want - ex * 0.0038, -0.5, 0.5);
-  });
+  }
+  canvas.addEventListener('pointermove', onMove);
   function endPtr(e) {
     if (adv.active()) { adv.up(e); return; } if (home.active()) { home.up(e); return; }
-    if (!ptr || e.pointerId !== ptr.id) return; if (ptr.toy) { const H = ptr.hand; ptr = null; H.up(e.type === 'pointercancel', e.clientX, e.clientY); return; } const quick = ptr.dist < 14 && performance.now() - ptr.t < 450, p = ptr; ptr = null; fx.tool.drop();
+    if (!ptr || e.pointerId !== ptr.id) return; const back = ptr.carry && lifted && (e.clientY > lifted.top || !$('#modal').hidden); if (ptr.toy) { const H = ptr.hand; ptr = null; if (back) lifted.back = true; H.up(e.type === 'pointercancel' || !!back, e.clientX, e.clientY); return; } const quick = ptr.dist < 14 && performance.now() - ptr.t < 450, p = ptr; ptr = null; fx.tool.drop();
     if (mode !== 'game' || !quick || e.type === 'pointercancel') return;
     for (let i = 0; i < bubbles.length; i++) {
       tmpV.copy(bubbles[i].m.position).project(camera); const r = canvas.getBoundingClientRect();
@@ -773,6 +819,33 @@
     if (state.room === 'park' && toy !== 'walk') toys.throwTo(g.x, g.z); else walkTo(g.x, g.z);
   }
   canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
+
+  /* ============ out of the tray: pull a dish, a toy or a tool up and it comes along with the finger ============ */
+  const trayEl = $('#tray'), ghost = $('#ghost'); let pull = null, noClick = 0;
+  const ghostAt = function (x, y) { ghost.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; };
+  trayEl.addEventListener('pointerdown', function (e) { const b = e.target.closest && e.target.closest('.item'); pull = b && b.lift && !ptr && !lifted && canPlay() ? { id: e.pointerId, b: b, x: e.clientX, y: e.clientY } : null; });
+  /* the tray rolls sideways by itself. What left it belongs to the finger, so the browser may not take that touch back for a scroll */
+  trayEl.addEventListener('touchmove', function (e) { if (!e.cancelable) return; const q = e.changedTouches[0], up = pull && q ? pull.y - q.clientY : 0; if (lifted || up > 5 && up > Math.abs(q.clientX - pull.x) * 0.8) e.preventDefault(); }, { passive: false });
+  function liftUp(e) {
+    const b = pull.b; pull = null; if (!b.isConnected || ptr || lifted || !canPlay() || !$('#modal').hidden) return; initAudio(); lifted = { b: b, top: trayEl.getBoundingClientRect().top - 4, hand: null, done: false, late: false, back: false };
+    const H = b.lift(e.clientX, e.clientY); if (!H) { const late = lifted.late; lifted = null; if (late) buildTray(); return; }
+    ptr = H === 'tool' ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() - 100, lt: performance.now(), dist: 40, vx: 0, vy: 0, sp: 0, onDog: false } : inHand(e, H); ptr.carry = true; lifted.hand = H; guide.rest(14); b.classList.add('gone');
+    ghost.replaceChildren(b.firstChild.cloneNode(true)); ghost.className = 'on'; ghostAt(e.clientX, e.clientY); try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* the window listens too */ }
+  }
+  addEventListener('pointermove', function (e) {
+    if (pull && e.pointerId === pull.id) { const dx = Math.abs(e.clientX - pull.x), dy = pull.y - e.clientY; if (dx > 36 && dx > dy * 1.3) pull = null; else if (dy > 22 && dy > dx * 0.7) liftUp(e); return; }
+    if (ptr && ptr.carry && e.target !== canvas && e.pointerId === ptr.id) onMove(e);
+  }, true);
+  ['pointerup', 'pointercancel'].forEach(function (n) { addEventListener(n, function (e) { if (pull && e.pointerId === pull.id) pull = null; if (ptr && ptr.carry && e.target !== canvas && e.pointerId === ptr.id) endPtr(e); }, true); });
+  /* the finger that comes up is not a tap on the button where it started */
+  addEventListener('click', function (e) { if (lifted || performance.now() < noClick) { e.stopPropagation(); e.preventDefault(); } }, true);
+  function carryOn(dt) {
+    const q = lifted; if (!q) return;
+    if (!ptr || !ptr.carry) {
+      const r = q.b.isConnected ? q.b.getBoundingClientRect() : null; lifted = null; noClick = performance.now() + 300; q.b.classList.remove('gone'); if (q.hand.end) q.hand.end(); if (q.hand.veil) q.hand.veil(false); if (q.back && r && r.width) { ghost.className = 'on back'; ghostAt(r.left + r.width / 2, r.top + r.height / 2 + 34); setTimeout(function () { if (!lifted) ghost.className = ''; }, 240); } else ghost.className = ''; if (q.late) buildTray(); return;
+    }
+    const H = ptr.hand, over = ptr.y > q.top - 30; ghost.classList.toggle('off', !(over || (H ? H.dish : !ptr.onDog && tool !== 'shower'))); ghostAt(ptr.x, ptr.y); if (H && H.veil) H.veil(over); if (H && H.tick) H.tick(dt);
+  }
 
   /* ============ thought bubble ============ */
   let thinkT = 6, thinkRoom = null, thinkNeed = '', thinkTop = 0;
@@ -934,7 +1007,7 @@
   const G = {
     L: function (a, b) { return store.lang === 'es' ? a : b; }, tr: tr, h: h, ic: ic, UI: UI, $: $, scene: scene, camera: camera, canvas: canvas, after: after, sfx: sfx, snd: snd, fx: fx, meal: meal, dine: dine, sizeUp: sizeUp, worlds: worlds, rig: rig, props: props, TEX: TEX, SLOTS: SLOTS, XMAS: XMAS,
     banner: banner, confetti: confetti, add: add, gainXp: gainXp, save: save, closeModal: closeModal, modal: openModal, portrait: portrait, photoOf: photoOf, avatarPic: avatarPic, starGeo: starGeo, tex: UI.tex, options: OPT, spawn: spawn, burst3: burst, hint: hint, guide: guide, wear: wear, celebrate: celebrate, pitch: pitch, tall: tall, sideView: sideView, setLights: setLights, setBg: setBg, resetWorld: resetWorld, applyLook: applyLook, go: go, enterRoom: enterRoom, refreshHud: refreshHud, soundscape: soundscape, poseIcon: poseIcon, playName: function () { return state.player.name; },
-    state: function () { return state; }, store: function () { return store; }, mode: function () { return mode; }, dog: function () { return dog; }, cur: cur, friends: function () { return state.friends; }, growthFor: function (l) { return STAGES[stageOf(l)].scale; }, stage: function () { return STAGES[stageOf(cur().level)]; }, shoot: function (n, l) { near = n; if (l !== undefined) camLook = l; }, frameRoom: frameRoom, fit: fit, shake: function (v) { shakeT = v; }, setFree: function (f) { free = f; }, busy: function (v) { seq = v; }, ready: ready, things: things, land: land, unhint: function () { $('#hint').classList.add('off'); }, dustC: DUST, mood: mood, night: function () { return clock.night; }, canPlay: function () { return mode === 'game' && !seq && !sleeping && !studioOn && !home.active() && !adv.active() && !life.shopOpen(); }, thrown: function () { if (++throws > 3) health.maybe('thorn', 0.07); }, showHud: show, hideDogs: function (v) { if (dog) dog.root.visible = !v; }, makeDog: makeDog, lookOf: lookOf, setMode: function (m) { mode = m; }, time: function () { return now; },
+    state: function () { return state; }, store: function () { return store; }, mode: function () { return mode; }, dog: function () { return dog; }, cur: cur, friends: function () { return state.friends; }, growthFor: function (l) { return STAGES[stageOf(l)].scale; }, stage: function () { return STAGES[stageOf(cur().level)]; }, shoot: function (n, l) { near = n; if (l !== undefined) camLook = l; }, frameRoom: frameRoom, fit: fit, shake: function (v) { shakeT = v; }, setFree: function (f) { free = f; }, busy: function (v) { seq = v; }, ready: ready, things: things, land: land, unhint: function () { $('#hint').classList.add('off'); }, dustC: DUST, mood: mood, night: function () { return clock.night; }, canPlay: canPlay, thrown: function () { if (++throws > 3) health.maybe('thorn', 0.07); }, showHud: show, hideDogs: function (v) { if (dog) dog.root.visible = !v; }, makeDog: makeDog, lookOf: lookOf, setMode: function (m) { mode = m; }, time: function () { return now; },
     earn: function (n, at) { life.earn(n, at); }, did: function (e, n) { life.did(e, n); }, say: function (k, d) { snd.say(k, null, d); }, first: function (k) { if (state.seen[k]) return false; state.seen[k] = 1; return true; },
     music: function (m) { if (!m || m === 'home') { if (!adv || !adv.active()) soundscape(); else snd.music('m_shop'); } else { snd.music(MUS[m] || m); snd.place(''); } },
     boneMesh: function (c) { const g = props.bone.clone(); g.visible = true; g.traverse(function (o) { if (o.isMesh) o.material = M(c, 0.4); }); return g; },
@@ -979,7 +1052,7 @@
     if (dog) { if (mode === 'game' && cur()) dog.mood = mood(); if (dog.root.visible) dog.update(dt); }
     for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; b.m.position.y += b.vy * dt; b.m.position.x += Math.sin(now * 1.5 + b.ph) * 0.25 * dt; const w = 1 + Math.sin(now * 5 + b.ph) * 0.05; b.m.scale.set(b.r * w, b.r / w, b.r); if (b.m.position.y > 3.6) { scene.remove(b.m); bubbles.splice(i, 1); } }
     if (props.tub.visible) { props.duck.position.y = 0.42 + Math.sin(now * 2) * 0.02; props.duck.rotation.z = Math.sin(now * 1.6) * 0.12; }
-    if (falling) { const f = falling; f.v -= 12 * dt; f.m.position.y += f.v * dt; f.m.rotation.y += dt * 2; if (f.m.position.y <= 0) { f.m.position.y = 0; f.hit(f.n === 0); f.n++; if (f.n > 2) { falling = null; } else f.v = [2.4, 1.1][f.n - 1]; } }
+    if (falling) { const f = falling, k = Math.max(0, 1 - (f.t += dt) / f.T); f.v -= 12 * dt; f.m.position.set(f.x * k, f.m.position.y + f.v * dt, f.z * k); f.m.rotation.y += dt * 2; if (f.m.position.y <= 0) { f.m.position.y = 0; f.hit(f.n === 0); f.n++; if (f.n > 2) { falling = null; } else f.v = [2.4, 1.1][f.n - 1]; } }
     if (chomp) { const q = chomp, k = Math.min(1, dt * 16), c = q.m.scale; c.x += (q.s * (0.4 + 0.6 * q.to) - c.x) * k; c.z = c.x; c.y += (q.s * (0.18 + 0.82 * q.to) - c.y) * k; }
     if (meal.rattle) { bowlW = Math.max(bowlW, meal.rattle); meal.rattle = 0; }
     if (bowlW > 0.01) { bowlW *= Math.exp(-dt * 5); props.bowl.rotation.set(Math.sin(now * 31) * 0.11 * bowlW, 0, Math.cos(now * 27) * 0.12 * bowlW); }
@@ -996,7 +1069,7 @@
       }
       if (!home.active() && (frameN & 7) === 0) refreshHud(); updateThink(dt); aura(dt, dog, dog.acc.aura);
     }
-    { const b = mode === 'game' && (seq || treat.shows() || !!ptr && (ptr.onDog || !!ptr.toy)); if (b !== handsOn) { handsOn = b; $('#hud').classList.toggle('hands', b); } } useTool(dt); guide.update(dt); home.update(dt); life.update(dt); { const open1 = !studioOn && !adv.active() && !home.active() && !life.shopOpen(), calm = mode === 'game' && !seq && !ptr && !sleeping && open1 && modalEl.hidden; if (mode === 'game') { comp.update(dt, calm && !treat.on()); health.update(dt, calm); const held = !!ptr && ptr.hand === toys; toys.update(dt, { calm: calm, free: open1, held: held }); treat.update(dt, { calm: calm, free: open1, held: !!ptr && ptr.hand === treat }); wild.update(dt, { calm: calm, held: held, open: open1 && modalEl.hidden }); } } if (mode !== 'boot') ambient(dt);
+    { carryOn(dt); const b = mode === 'game' && (seq || treat.shows() || !!ptr && (ptr.onDog || !!ptr.toy || !!ptr.carry)); if (b !== handsOn) { handsOn = b; $('#hud').classList.toggle('hands', b); } } useTool(dt); guide.update(dt); home.update(dt); life.update(dt); { const open1 = !studioOn && !adv.active() && !home.active() && !life.shopOpen(), calm = mode === 'game' && !seq && !ptr && !sleeping && open1 && modalEl.hidden; if (mode === 'game') { comp.update(dt, calm && !treat.on()); health.update(dt, calm); const held = !!ptr && ptr.hand === toys; toys.update(dt, { calm: calm, free: open1, held: held }); treat.update(dt, { calm: calm, free: open1, held: !!ptr && ptr.hand === treat }); wild.update(dt, { calm: calm, held: held, open: open1 && modalEl.hidden }); } } if (mode !== 'boot') ambient(dt);
     fx.update(dt); meal.update(dt); updateParts(dt);
     if (adv.active()) { adv.update(dt); if (dog && dog.root.visible) aura(dt, dog, dog.acc.aura); }
     else { if (mode === 'game' && !home.active()) wander(dt); placeCam(dt); }
