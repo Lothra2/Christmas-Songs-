@@ -131,7 +131,7 @@
     }
     /* slots */
     const sl = this.slots = { head: new T.Group(), eyes: new T.Group(), neck: new T.Group(), back: new T.Group() };
-    sl.head.position.fromArray(at(0, A.hy + 0.32, A.hz + 0.01)); sl.head.scale.setScalar(0.86); h.add(sl.head);
+    sl.head.position.fromArray(at(0, A.hy + 0.32 + (k.puff ? 0.12 : 0), A.hz + 0.01)); sl.head.scale.setScalar(0.86); h.add(sl.head);
     sl.eyes.position.fromArray(at(0, A.hy + 0.035, A.hz + 0.35)); sl.eyes.scale.setScalar(0.96); h.add(sl.eyes);
     const nk = this.b.neck, no = nk.abs, na = new V3(0, A.H + 0.2, 0.3), nb = new V3(0, A.hy - 0.16, A.hz - 0.1), np = na.lerp(nb, 0.6), fw = 0.212 + k.fur * 0.042 + (k.chub - 1) * 0.06;
     sl.neck.position.set(0, np.y - no.y, np.z - no.z); sl.neck.rotation.x = -1.16; sl.neck.scale.set(fw / 0.3, fw / 0.3, fw / 0.3); nk.add(sl.neck);
