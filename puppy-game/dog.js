@@ -314,6 +314,12 @@
       if (k > 0.02) { feet(P, 0, 0.0, 0.15 + pd, 0.03, 1.1, 1.1); feet(P, 1, 0.0, 0.12 - pd, 0.05, 1.2, 1.1); feet(P, 2, -0.07, 0.09 - pd, -0.03, 0.4, 1); feet(P, 3, 0.07, 0.11 + kick, 0.02 + kick, 0.4, 1); }
       P.yaw = sin(t * 5) * 0.07 * w * k; P.hy = sin(t * 5 + 0.6) * 0.2 * w * k; P.eye = 1 - (0.3 + 0.62 * r) * k; P.mouth = 0.35 + 0.45 * r; P.tongue = 1.25; P.wagAmp = 0.3 + 0.4 * r; P.wagSpeed = 13 + 7 * r;
     },
+    /* it turns its back, shakes the tail and looks over its shoulder: come on, touch it! */
+    tease: function (d, t, P) {
+      if (d.teaseAt !== d.actionStart) { d.teaseAt = d.actionStart; const s = d.tiltDir || 1; d.teaseY = turn(s * 2.55 - d.yaw); if (abs(d.teaseY) > 2.6) d.teaseY = turn(-s * 2.55 - d.yaw); }
+      const k = ease(t / 0.6) * ease((d.actionDur - t) / 0.6), mv = 4 * k * (1 - k), sg = d.teaseY > 0 ? 1 : -1, w = sin(t * 17) * k; d.D.spin = d.teaseY * k; gait(d, P, 0.05 * mv, 0.07 * mv, t * 19, TROT);
+      P.chY = -sg * 0.42 * k; P.hy = -sg * 1.0 * k; P.hp = -0.1 * k; P.hr = sg * 0.14 * k + sin(t * 4.2) * 0.1 * k; P.roll = w * 0.055; P.bx = w * 0.03; P.by = -0.03 * k + abs(w) * 0.012; P.pitch = 0.07 * k; P.mouth = 0.75; P.tongue = 1; P.ear = -0.2 * k; P.wagAmp = 0.35 + 0.6 * k; P.wagSpeed = 19; P.tailLift = 0.45 * k;
+    },
     /* the toy is in the hand of the player: low in front, rump up, tail like a propeller and small hops of impatience */
     eager: function (d, t, P) {
       const w = sin(t * 17), q = (t % 1.7) / 1.7, h = q > 0.82 ? sin((q - 0.82) / 0.18 * Math.PI) : 0, k = 1 - h; d.D.hop = h * 0.1; P.pitch = 0.2 * k; P.by = -0.22 * d.A.H * k; P.hipP = -0.1 * k; P.chY = w * 0.06; P.roll = w * 0.03; P.neckP = -0.26 * k; P.hp = -0.08;
@@ -372,7 +378,7 @@
     leap: function (d, t, P) { const s = min(1, t / 0.5); P.air = 1; P.pitch = -0.3 + s * 0.55; for (let i = 0; i < 4; i++) feet(P, i, 0, 0.09, i < 2 ? 0.12 : -0.16, 0.8, 0.8); P.mouth = 0.9; P.ear = -0.3; P.tailLift = -0.4; },
     stumble: function (d, t, P) { const u = t / d.actionDur; P.pitch = 0.4 * sin(u * Math.PI); P.by = -0.12; P.hp = -0.2; P.hr = sin(t * 18) * 0.25; gait(d, P, 0.18, 0.12, t * 26, TROT); P.eye = 0.2; P.ear = 0.4; },
   };
-  const BITS = [['scratch', 1.7], ['yawn', 1.9], ['sniff', 2.3], ['chase', 1.93], ['tilt', 1.5], ['bow', 1.4], ['bark', 0.84], ['tilt', 1.5], ['shake', 0.8], ['paw', 1.5]];
+  const BITS = [['scratch', 1.7], ['yawn', 1.9], ['sniff', 2.3], ['chase', 1.93], ['tilt', 1.5], ['bow', 1.4], ['bark', 0.84], ['tilt', 1.5], ['shake', 0.8], ['paw', 1.5], ['tease', 3.6]];
 
   /* ---------- meals ----------
      Every breed has another muzzle, and puppies grow. So the pose is worked out from the real shape: the points of the face are
