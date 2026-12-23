@@ -576,8 +576,8 @@
   let falling = null, bowlW = 0, chomp = null;
   const boxH = new T.Box3();
   /* walks to the bowl (or to a dish on the floor) and eats or drinks. o: { at, food height h, base, rim, r, out, N, water, from, bite(i, k), end } */
-  /* a thing to eat stands on its plate and is never taller than a puppy can reach */
-  function sizeUp(m, s, top) { m.scale.setScalar(1); m.updateMatrixWorld(true); boxH.setFromObject(m); const lo = boxH.min.y > 0.05 ? boxH.min.y : 0, h = boxH.max.y - lo, k = Math.min(s, top / h); m.children.forEach(function (c) { c.position.y -= lo; }); m.scale.setScalar(k); return { s: k, h: h * k, r: Math.max(-boxH.min.x, boxH.max.x, -boxH.min.z, boxH.max.z) * k }; }
+  /* a thing to eat stands on its plate and is never taller than a puppy can reach. It is measured on its own: on a table or in another corner of the room it has the same size */
+  function sizeUp(m, s, top) { const P = m.parent, p0 = m.position.clone(); if (P) P.remove(m); m.position.set(0, 0, 0); m.scale.setScalar(1); m.updateMatrixWorld(true); boxH.setFromObject(m); m.position.copy(p0); if (P) P.add(m); const lo = boxH.min.y > 0.05 ? boxH.min.y : 0, h = boxH.max.y - lo, k = Math.min(s, top / h); m.children.forEach(function (c) { c.position.y -= lo; }); m.scale.setScalar(k); return { s: k, h: h * k, r: Math.max(-boxH.min.x, boxH.max.x, -boxH.min.z, boxH.max.z) * k }; }
   function dine(o) {
     const at = o.at, wait = o.after || after, M = dog.setMeal({ water: o.water, y0: o.base + Math.min(o.h, 0.54), y1: o.base + (o.water ? o.low : Math.min(o.h, 0.54) * 0.3), rim: o.rim, r: o.r, fr: o.fr, base: o.base, out: o.out, N: o.N }), fx0 = o.from || [-0.35, 0], dx = at.x - fx0[0], dz = at.z - fx0[1], L = Math.hypot(dx, dz) || 1;
     return { M: M, spot: [at.x - dx / L * M.reach, at.z - dz / L * M.reach], wait: [at.x - dx / L * (M.reach + 0.5), at.z - dz / L * (M.reach + 0.5)],
