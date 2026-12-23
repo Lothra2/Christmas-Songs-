@@ -13,23 +13,49 @@
   function lin(c) { return new T.Color(c).convertSRGBToLinear(); }
   function phys(c, rough, coat) { return new T.MeshPhysicalMaterial({ color: lin(c), roughness: rough, clearcoat: coat || 0, clearcoatRoughness: 0.06 }); }
   function ball(m, sx, sy, sz, x, y, z) { const o = new T.Mesh(SPH, m); o.scale.set(sx, sy, sz); o.position.set(x || 0, y || 0, z || 0); return o; }
+  /* the iris is a painted disc that sits behind the cornea. The shader looks through the cornea and bends the view, so the eye has depth from every side */
   const irisCache = {};
-  /* the eye is painted in layers: warm white, dark outer ring, two rings of fibres, pupil, and the glow that light leaves at the bottom of a real iris */
-  function irisTex(hex, size) {
-    const ck = hex + (size || 1); if (irisCache[ck]) return irisCache[ck];
-    const c = document.createElement('canvas'); c.width = 2048; c.height = 1024; const x = c.getContext('2d'), cx = 512, cy = 512, R = 372 * (size || 1);
-    x.fillStyle = '#f6efe9'; x.fillRect(0, 0, 2048, 1024);
-    let g = x.createRadialGradient(cx, cy, R * 0.9, cx, cy, R * 1.5); g.addColorStop(0, '#6b4a40'); g.addColorStop(0.18, '#b99a8c'); g.addColorStop(0.5, 'rgba(226,206,196,.7)'); g.addColorStop(1, 'rgba(246,239,233,0)'); x.fillStyle = g; x.fillRect(0, 0, 1024, 1024);
-    const col = new T.Color(hex), css = function (k, a) { return 'rgba(' + [col.r, col.g, col.b].map(function (v) { return Math.min(255, Math.round((v * k + Math.max(0, k - 1) * 0.06) * 255)); }) + ',' + (a === undefined ? 1 : a) + ')'; };
-    x.save(); x.beginPath(); x.arc(cx, cy, R, 0, TAU); x.clip();
-    g = x.createLinearGradient(0, cy - R, 0, cy + R); g.addColorStop(0, css(0.85)); g.addColorStop(0.45, css(1.7)); g.addColorStop(1, css(3.0)); x.fillStyle = g; x.fillRect(0, 0, 1024, 1024);
-    for (let i = 0; i < 420; i++) { const a = i / 420 * TAU + Math.sin(i * 91.7) * 0.02, r0 = R * (0.42 + 0.08 * Math.sin(i * 7.3)), r1 = R * (0.8 + 0.18 * Math.abs(Math.sin(i * 3.7))), low = 0.5 + 0.5 * Math.sin(a); x.strokeStyle = i % 3 ? css(2.2 + low, 0.16 + 0.2 * low) : 'rgba(20,6,2,.28)'; x.lineWidth = 1.5 + 2.5 * Math.abs(Math.sin(i * 1.9)); x.beginPath(); x.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); x.quadraticCurveTo(cx + Math.cos(a + 0.03) * (r0 + r1) / 2, cy + Math.sin(a + 0.03) * (r0 + r1) / 2, cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); x.stroke(); }
-    g = x.createRadialGradient(cx, cy + R * 0.62, 0, cx, cy + R * 0.62, R * 0.62); g.addColorStop(0, css(3.2, 0.6)); g.addColorStop(1, css(3, 0)); x.fillStyle = g; x.fillRect(0, 0, 1024, 1024);
-    g = x.createRadialGradient(cx, cy, R * 0.72, cx, cy, R); g.addColorStop(0, 'rgba(24,9,5,0)'); g.addColorStop(0.7, 'rgba(24,9,5,.5)'); g.addColorStop(1, 'rgba(20,8,5,1)'); x.fillStyle = g; x.fillRect(0, 0, 1024, 1024);
-    g = x.createRadialGradient(cx, cy - 6, 0, cx, cy - 6, R * 0.55); g.addColorStop(0, '#050203'); g.addColorStop(0.88, '#070304'); g.addColorStop(1, 'rgba(8,4,4,0)'); x.fillStyle = g; x.fillRect(0, 0, 1024, 1024);
-    g = x.createLinearGradient(0, cy - R, 0, cy); g.addColorStop(0, 'rgba(10,3,6,.6)'); g.addColorStop(1, 'rgba(10,3,6,0)'); x.fillStyle = g; x.fillRect(0, 0, 1024, 1024); x.restore();
-    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return (irisCache[ck] = t);
+  function irisTex(hex) {
+    if (irisCache[hex]) return irisCache[hex];
+    const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'), cx = 256, cy = 256, R = 256, q = new T.Color(hex), hs = q.getHSL({});
+    const css = function (l, sat, a) { const k = new T.Color().setHSL(hs.h + (l > 0.5 ? 0.018 : 0), Math.min(1, hs.s * sat), l); return 'rgba(' + Math.round(k.r * 255) + ',' + Math.round(k.g * 255) + ',' + Math.round(k.b * 255) + ',' + (a === undefined ? 1 : a) + ')'; }, L = Math.max(0.2, Math.min(0.5, hs.l));
+    let g = x.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, css(L * 0.62, 1.05)); g.addColorStop(0.5, css(L * 1.35, 1.15)); g.addColorStop(0.82, css(Math.min(0.7, L * 2.5), 1.3)); g.addColorStop(1, css(Math.min(0.76, L * 2.8), 1.3)); x.fillStyle = g; x.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 260; i++) { const a = i / 260 * TAU + Math.sin(i * 91.7) * 0.03, r0 = R * (0.5 + 0.06 * Math.sin(i * 7.3)), r1 = R * (0.74 + 0.2 * Math.abs(Math.sin(i * 3.7))), low = 0.5 + 0.5 * Math.sin(a); x.strokeStyle = i % 3 ? css(Math.min(0.85, L * 1.7 + 0.2 * low), 1.1, 0.1 + 0.22 * low) : 'rgba(20,6,2,.25)'; x.lineWidth = 1 + 2.2 * Math.abs(Math.sin(i * 1.9)); x.beginPath(); x.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); x.quadraticCurveTo(cx + Math.cos(a + 0.05) * (r0 + r1) / 2, cy + Math.sin(a + 0.05) * (r0 + r1) / 2, cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); x.stroke(); }
+    g = x.createRadialGradient(cx, cy + R * 0.7, 0, cx, cy + R * 0.7, R * 0.75); g.addColorStop(0, css(Math.min(0.84, L * 2.9), 1.3, 0.9)); g.addColorStop(1, css(0.6, 1.2, 0)); x.fillStyle = g; x.fillRect(0, 0, 512, 512);
+    g = x.createRadialGradient(cx, cy, R * 0.74, cx, cy, R); g.addColorStop(0, 'rgba(16,6,4,0)'); g.addColorStop(0.6, 'rgba(16,6,4,.55)'); g.addColorStop(1, 'rgba(12,5,4,1)'); x.fillStyle = g; x.fillRect(0, 0, 512, 512);
+    g = x.createRadialGradient(cx, cy, 0, cx, cy, R * 0.55); g.addColorStop(0, '#030102'); g.addColorStop(0.92, '#040202'); g.addColorStop(1, 'rgba(5,2,2,0)'); x.fillStyle = g; x.fillRect(0, 0, 512, 512);
+    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return (irisCache[hex] = t);
   }
+  /* shared by the dogs and the people. o: { limb: size of the iris 0..1, white, big: size of the light in the eye } */
+  function eyeMat(hex, o) {
+    o = o || {}; const m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 0.35 }), u = { uIris: { value: irisTex(hex) }, uLimb: { value: o.limb || 0.86 }, uWhite: { value: lin(o.white || 0xf7efe8) }, uBig: { value: o.big || 1 } };
+    m.onBeforeCompile = function (s) {
+      Object.assign(s.uniforms, u);
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO, vEye;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO = position; { vec3 sc = vec3(length(modelViewMatrix[0].xyz), length(modelViewMatrix[1].xyz), length(modelViewMatrix[2].xyz)); vec3 v = -(modelViewMatrix * vec4(position, 1.0)).xyz; vEye = vec3(dot(modelViewMatrix[0].xyz / sc.x, v), dot(modelViewMatrix[1].xyz / sc.y, v), dot(modelViewMatrix[2].xyz / sc.z, v)); }');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vO, vEye; uniform sampler2D uIris; uniform float uLimb, uBig; uniform vec3 uWhite;\nfloat rbox(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          vec3 pO = normalize(vO), vD = normalize(vEye); float zc = sqrt(1.0 - uLimb * uLimb); vec3 iris; float rr;
+          { vec3 rd = refract(-vD, pO, 0.78); float t = (zc - pO.z) / min(-0.05, rd.z); vec2 h = (pO + rd * max(t, 0.0)).xy / uLimb; rr = length(h); iris = texture2D(uIris, clamp(h, -1.0, 1.0) * 0.498 + 0.5).rgb; iris = iris * iris * (iris * 0.305306011 + 0.682171111) + iris * 0.012522878; }
+          float edge = smoothstep(zc - 0.05, zc + 0.05, pO.z); /* soft join between the coloured disc and the white */
+          vec3 wh = uWhite * mix(vec3(0.62, 0.44, 0.4), vec3(1.0), smoothstep(0.0, 0.34, zc - pO.z + 0.02));
+          diffuseColor.rgb = mix(wh, iris * mix(1.0, 0.25, smoothstep(0.93, 1.05, rr)), edge);
+          diffuseColor.rgb *= mix(0.16, 1.0, smoothstep(0.8, -0.35, pO.y + 0.12 * abs(pO.x))); /* the lid and the lashes shade the top */`)
+        .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+          reflectedLight.directSpecular = vec3(0.0); reflectedLight.indirectSpecular = vec3(0.0);
+          { vec3 n = normalize(vNormal); float lum = clamp(dot(reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, vec3(0.33)) / max(0.02, dot(diffuseColor.rgb, vec3(0.33))), 0.6, 1.0) * 1.2;
+            vec2 p = n.xy - vec2(0.25, 0.33); float a = -0.22; p = mat2(cos(a), -sin(a), sin(a), cos(a)) * p; float aw = max(fwidth(p.x) * 1.2, 0.012);
+            float h1 = smoothstep(aw, -aw, rbox(p, vec2(0.165, 0.2) * uBig, 0.15 * uBig)) * (0.86 + 0.14 * smoothstep(-0.2, 0.2, p.y));
+            float h2 = smoothstep(0.1, 0.06, length((n.xy - vec2(-0.30, -0.36)) * vec2(1.0, 1.1))) * 0.62;
+            float h3 = smoothstep(0.05, 0.025, length(n.xy - vec2(-0.04, 0.42))) * 0.8;
+            float sweep = smoothstep(0.62, 0.9, length(n.xy)) * smoothstep(0.1, -0.7, n.y) * 0.16; /* light from the floor along the lower edge */
+            float fr = pow(1.0 - clamp(n.z, 0.0, 1.0), 3.0) * 0.10;
+            totalEmissiveRadiance += (vec3(1.0, 0.99, 0.97) * (h1 + h2 + h3) + vec3(0.75, 0.82, 1.0) * (sweep + fr)) * lum * step(0.0, n.z); }`);
+    };
+    m.customProgramCacheKey = function () { return 'eye2'; }; return m;
+  }
+  window.EyeMat = eyeMat;
+  /* short hair for the eyelids */
+  let lidT = null; function lidTex() { if (lidT) return lidT; const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#e4e4e4'; x.fillRect(0, 0, 512, 256); for (let i = 0; i < 5200; i++) { const a = (i * 97.13) % 512, b = (i * 41.77 + i * i * 0.013) % 256, l = 8 + (i % 7) * 1.6; x.strokeStyle = i % 2 ? 'rgba(255,255,255,.5)' : 'rgba(110,100,100,.28)'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(a, b); x.lineTo(a + Math.sin(i) * 3, b + l); x.stroke(); } lidT = new T.CanvasTexture(c); lidT.wrapS = T.RepeatWrapping; return lidT; }
   /* pebbled leather for the nose */
   let noseTex = null; function noseBump() { if (noseTex) return noseTex; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#777'; x.fillRect(0, 0, 128, 128); for (let i = 0; i < 420; i++) { const a = (i * 47.3) % 128, b = (i * 83.9 + i * i * 0.37) % 128, g = x.createRadialGradient(a, b, 0, a, b, 5); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(0.7, 'rgba(120,120,120,.2)'); g.addColorStop(1, 'rgba(30,30,30,0)'); x.fillStyle = g; x.fillRect(a - 5, b - 5, 10, 10); } noseTex = new T.CanvasTexture(c); noseTex.wrapS = noseTex.wrapT = T.RepeatWrapping; noseTex.repeat.set(3, 2); return noseTex; }
   const FURMODE = { value: 1 };
@@ -77,20 +103,19 @@
     const A = this.A, k = this.look, h = this.b.head, o = h.abs, gold = this.opts.gold ? new T.MeshStandardMaterial({ color: lin(0xffb52e), metalness: 0.9, roughness: 0.25 }) : null, self = this;
     const at = function (x, y, z) { return [x - o.x, y - o.y, z - o.z]; };
     const dark = gold || phys(0x17100f, 0.32, 0.9), lidCol = lin(k.marks === 'mask' || k.marks === 'boxer' ? k.acc : k.main).multiplyScalar(0.82);
-    /* nose: rounded triangle */
-    const ng = new T.SphereGeometry(1, 28, 20), p = ng.attributes.position;
-    for (let i = 0; i < p.count; i++) { const y = p.getY(i), x = p.getX(i), z = p.getZ(i); p.setX(i, x * (0.86 + 0.26 * y)); p.setZ(i, z * (0.9 + 0.12 * y) - (Math.abs(x) < 0.12 ? (0.12 - Math.abs(x)) * 0.8 * (z > 0 ? 1 : 0) : 0)); if (y > 0.6) p.setY(i, 0.6 + (y - 0.6) * 0.6); }
-    ng.computeVertexNormals();
-    const nz = A.hz + A.fz + 0.09, nose = new T.Mesh(ng, dark); nose.scale.set(0.07, 0.052, 0.046); nose.position.fromArray(at(0, A.hy - 0.05, nz)); nose.castShadow = true; h.add(nose); this.nose = nose; if (!gold) { nose.material = phys(0x1b1213, 0.36, 0.7); nose.material.bumpMap = noseBump(); nose.material.bumpScale = 0.0035; }
-    if (!gold) [-1, 1].forEach(function (x) { const n = ball(new T.MeshBasicMaterial({ color: 0x050303 }), 0.017, 0.013, 0.012, x * 0.034, 0, 0); n.position.fromArray(at(x * 0.034, A.hy - 0.06, nz + 0.037)); n.rotation.z = x * 0.5; h.add(n); });
+    /* nose: one soft leather piece, wide on top, with the nostrils pressed into it */
+    const ng = new T.SphereGeometry(1, 56, 40), p = ng.attributes.position, nc = new Float32Array(p.count * 3), G = function (a, b, c, r) { return Math.exp(-(a * a + b * b + c * c) / (r * r)); };
+    for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const ax = Math.abs(x), hole = G(ax - 0.5, (y + 0.06) * 1.25 - (ax - 0.5) * 0.5, z - 0.82, 0.27), slit = G(ax - 0.86, (y + 0.24) * 2.0, z - 0.48, 0.26), wing = G(ax - 0.62, y + 0.12, z - 0.7, 0.55), mid = z > 0 ? Math.exp(-x * x / 0.006) * Math.max(0, 0.45 - y) : 0;
+      const k1 = 1 + wing * 0.13 - hole * 0.42 - slit * 0.2 - mid * 0.1, d = 1 - Math.min(1, hole * 1.35 + slit * 0.7) * 0.92; x *= k1 * (0.84 + 0.26 * y); y *= k1; z *= k1; if (y > 0.55) y = 0.55 + (y - 0.55) * 0.55; p.setXYZ(i, x, y, z * (0.92 + 0.1 * y)); nc[i * 3] = nc[i * 3 + 1] = nc[i * 3 + 2] = d; }
+    ng.setAttribute('color', new T.BufferAttribute(nc, 3)); ng.computeVertexNormals();
+    const nz = A.hz + A.fz + 0.088, nose = new T.Mesh(ng, dark); nose.scale.set(0.074, 0.056, 0.05); nose.position.fromArray(at(0, A.hy - 0.048, nz)); nose.castShadow = true; h.add(nose); this.nose = nose; if (!gold) { nose.material = phys(0x2a1c1c, 0.42, 0.55); nose.material.vertexColors = true; nose.material.clearcoatRoughness = 0.22; nose.material.envMapIntensity = 0.7; nose.material.bumpMap = noseBump(); nose.material.bumpScale = 0.0028; }
     /* eyes */
-    this.eyes = []; this.lids = null; const R = 0.114, skin = this.geoColor(r0, [0.168, A.hy + 0.15, A.hz + 0.27]), line = gold || phys(0x000000, 0.45, 0.4); if (!gold) { lidCol.copy(skin).multiplyScalar(0.8); line.color.copy(skin).multiplyScalar(0.16).lerp(new T.Color(0x0c0504), 0.6); }
+    this.eyes = []; this.lids = null; const R = 0.124, skin = this.geoColor(r0, [0.168, A.hy + 0.15, A.hz + 0.27]), line = gold || phys(0x000000, 0.45, 0.4); if (!gold) { lidCol.copy(skin).multiplyScalar(0.8); line.color.copy(skin).multiplyScalar(0.16).lerp(new T.Color(0x0c0504), 0.6); }
     [-1, 1].forEach(function (x) {
-      const e = new T.Group(); e.position.fromArray(at(x * 0.168, A.hy + 0.022, A.hz + 0.196)); e.rotation.y = x * 0.24; h.add(e);
-      const bm = gold || new T.MeshPhysicalMaterial({ map: irisTex(k.eye), roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.0 });
+      const e = new T.Group(); e.position.fromArray(at(x * 0.17, A.hy + 0.024, A.hz + 0.168)); e.rotation.y = x * 0.24; h.add(e);
+      const bm = gold || eyeMat(k.eye, { limb: 0.88 });
       const bl = new T.Mesh(SPH, bm); bl.scale.setScalar(R); e.add(bl);
-      if (!gold) { const w = new T.MeshBasicMaterial({ color: 0xffffff }); const c1 = ball(w, 0.025, 0.029, 0.006, -x * 0.008 + 0.03, 0.043, R * 0.905); c1.rotation.x = -0.35; e.add(c1); e.add(ball(new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 }), 0.011, 0.011, 0.004, -0.03, -0.04, R * 0.91)); }
-      const lm = gold || new T.MeshStandardMaterial({ color: lidCol, roughness: 0.9, side: T.DoubleSide }); if (!gold) (self.lids = self.lids || []).push([lm, lidCol.clone()]);
+      const lm = gold || new T.MeshStandardMaterial({ color: lidCol, roughness: 0.95, side: T.DoubleSide, map: lidTex(), bumpMap: lidTex(), bumpScale: 0.004, envMapIntensity: 0.35 }); if (!gold) (self.lids = self.lids || []).push([lm, lidCol.clone()]);
       const mk = function (up) { const g = new T.Group(), d = new T.Mesh(new T.SphereGeometry(R * 1.03, 32, 12, 0, TAU, 0, Math.PI / 2), lm); if (!up) d.rotation.x = Math.PI; g.add(d); const r = new T.Mesh(new T.TorusGeometry(R * 1.024, up ? 0.0062 : 0.0036, 8, 48), line); r.rotation.x = Math.PI / 2; g.add(r); e.add(g); return g; };
       if (!gold) { const up = e.children[e.children.length - 1]; void up; }
       self.eyes.push({ g: e, ball: bl, up: mk(true), lo: mk(false), side: x });
@@ -311,7 +336,7 @@
     }
     /* face */
     for (const e of this.eyes) {
-      const o = S.eye; (e.gl || (e.gl = e.g.children.filter(function (c) { return c.material && c.material.isMeshBasicMaterial; }))).forEach(function (c) { c.visible = o > 0.45; }); e.up.rotation.x = -0.9 + (1 - o) * 1.26 + S.mad * 0.42; e.lo.rotation.x = 0.96 - (1 - o) * 0.6 - S.mouth * 0.14; e.up.rotation.z = e.side * (-0.16 + S.mad * 0.6);
+      const o = S.eye; (e.gl || (e.gl = e.g.children.filter(function (c) { return c.material && c.material.isMeshBasicMaterial; }))).forEach(function (c) { c.visible = o > 0.45; }); e.up.rotation.x = -0.8 + (1 - o) * 1.16 + S.mad * 0.42; e.lo.rotation.x = 0.96 - (1 - o) * 0.6 - S.mouth * 0.14; e.up.rotation.z = e.side * (-0.16 + S.mad * 0.6);
       e.ball.rotation.set(-this.lookY * 0.16, this.lookX * 0.22 - e.side * 0.14, 0);
     }
     for (const k in this.tick) this.tick[k](this.t, dt);

@@ -68,7 +68,7 @@
       s.fragmentShader = s.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', '{ vec3 hi = max(outgoingLight - 0.55, 0.0); outgoingLight = min(outgoingLight, vec3(0.55)) + hi / (1.0 + hi * 1.7); } gl_FragColor = vec4( outgoingLight, diffuseColor.a );');
       if (kind === 'skin') s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         #if NUM_DIR_LIGHTS > 0
-          { float nl = dot(normal, directionalLights[0].direction); float band = smoothstep(-0.55, 0.05, nl) * smoothstep(0.55, 0.0, nl); reflectedLight.directDiffuse += diffuseColor.rgb * vec3(0.55, 0.16, 0.08) * band * directionalLights[0].color * 0.42; }
+          { float nl = dot(normal, directionalLights[0].direction); float band = smoothstep(-0.55, 0.05, nl) * smoothstep(0.55, 0.0, nl); reflectedLight.directDiffuse += diffuseColor.rgb * vec3(0.55, 0.16, 0.08) * band * directionalLights[0].color * 0.42; vec3 hv = normalize(directionalLights[0].direction + normalize(vViewPosition)); reflectedLight.directSpecular += vec3(1.0, 0.93, 0.88) * directionalLights[0].color * (pow(max(dot(normal, hv), 0.0), 26.0) * 0.05 + pow(max(dot(normal, hv), 0.0), 110.0) * 0.06); }
         #endif`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float r = pow(1.0 - max(dot(normalize(vNormal), normalize(vViewPosition)), 0.0), 3.0); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.55, 0.45) * r * 0.35; }');
       if (kind === 'hair') s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
           vec3 hs = vec3(vR.x * 1.0, vR.y * 0.12, vR.z * 1.0); float st = an(hs * 34.0) * 0.6 + an(hs * 78.0) * 0.4; diffuseColor.rgb *= 0.72 + 0.56 * st;`)
@@ -82,7 +82,7 @@
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n { vec3 dn = vec3(dFdx(fz), dFdy(fz), 0.0); float k = 1.0 / (1.0 + 6.0 * length(fwidth(vR * 62.0))); normal = normalize(normal - dn * 1.3 * k); }')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float r = pow(1.0 - max(dot(normalize(vNormal), normalize(vViewPosition)), 0.0), 2.2); totalEmissiveRadiance += (diffuseColor.rgb * 0.8 + 0.05) * r * 0.55; }');
     };
-    q.customProgramCacheKey = function () { return 'av4' + kind; }; return q;
+    q.customProgramCacheKey = function () { return 'av5' + kind; }; return q;
   }
   const mesh = function (g, geo, mt) { const o = new T.Mesh(geo, mt); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
   /* a tube that gets thinner towards both ends, or one */
@@ -91,16 +91,16 @@
   /* ---------- the head ---------- */
   const EX = 0.292, EY = -0.02, HEAD = (function () {
     const P = [ell([0, 0.1, -0.02], [0.8, 0.77, 0.74], { k: 0.2 })], N = [];
-    LR.forEach(function (x) { P.push(ell([x * 0.36, -0.29, 0.25], [0.4, 0.34, 0.4], { k: 0.26 })); P.push(ell([x * 0.8, -0.09, -0.04], [0.09, 0.17, 0.12], { k: 0.05, rz: -x * 0.12 })); });
-    P.push(ell([0, -0.5, 0.3], [0.27, 0.19, 0.27], { k: 0.2 })); P.push(ell([0, -0.165, 0.735], [0.066, 0.052, 0.062], { k: 0.075 })); P.push(cap([0, -0.55, -0.02], [0, -1.0, -0.04], 0.21, 0.24, { k: 0.12 }));
-    LR.forEach(function (x) { N.push(ell([x * EX, EY, 0.75], [0.168, 0.205, 0.2], { k: 0.035 })); N.push(ell([x * 0.86, -0.08, 0.05], [0.05, 0.1, 0.05], { k: 0.04 })); });
+    LR.forEach(function (x) { P.push(ell([x * 0.325, -0.255, 0.27], [0.385, 0.315, 0.385], { k: 0.26 })); P.push(ell([x * 0.8, -0.09, -0.04], [0.09, 0.17, 0.12], { k: 0.05, rz: -x * 0.12, lobe: true })); });
+    P.push(ell([0, -0.52, 0.31], [0.225, 0.175, 0.25], { k: 0.2 })); P.push(ell([0, -0.165, 0.735], [0.066, 0.052, 0.062], { k: 0.075 })); P.push(cap([0, -0.55, -0.02], [0, -1.0, -0.04], 0.21, 0.24, { k: 0.12 }));
+    LR.forEach(function (x) { N.push(ell([x * EX, EY, 0.75], [0.168, 0.205, 0.2], { k: 0.035 })); N.push(ell([x * 0.86, -0.08, 0.05], [0.05, 0.1, 0.05], { k: 0.04, lobe: true })); });
     const me = ell([0, -0.325, 0.68], [0.17, 0.148, 0.17]), dark = lin('#5a1220'); N.push({ t: 2, k: 0.018, col: dark, f: function (x, y, z) { return Math.max(S.dist(me, x, y, z), y + 0.345 - 2.0 * x * x); } });
     return { P: P, N: N };
   })();
   function onFace(x, y) { let lo = 0.2, hi = 1.1; for (let i = 0; i < 24; i++) { const q = (lo + hi) / 2; if (S.field(HEAD.P, [], x, y, q) < 0) lo = q; else hi = q; } return lo; }
-  function face(g, f) {
+  function face(g, f, hood) { /* under a hood there are no ears to poke through the cloth */
     const sk = SKIN[f.skin], deep = f.skin > 3, hc = lin(HAIR[f.hair]).multiplyScalar(f.hair < 2 ? 1.1 : 0.62), head = new T.Group(); g.add(head);
-    const geo = keep('head', function () { return sculpt(HEAD.P, HEAD.N, [-0.98, -1.05, -0.84], [0.98, 0.96, 0.92], 0.026, { ao: 0.3, paint: function (x, y, z, nx, ny, nz, c) {
+    const bare = function (l) { return hood ? l.filter(function (q) { return !q.lobe; }) : l; }, geo = keep('head' + (hood ? 'h' : ''), function () { return sculpt(bare(HEAD.P), bare(HEAD.N), [-0.98, -1.05, -0.84], [0.98, 0.96, 0.92], 0.026, { ao: 0.3, paint: function (x, y, z, nx, ny, nz, c) {
       const mul = function (r, gg, bb, k) { c[0] *= 1 + (r - 1) * k; c[1] *= 1 + (gg - 1) * k; c[2] *= 1 + (bb - 1) * k; }; if (c[0] < 0.5) return; const ax = Math.abs(x);
       mul(1.0, 0.62, 0.6, 0.85 * Math.exp(-(Math.pow((ax - 0.47) / 0.17, 2) + Math.pow((y + 0.25) / 0.115, 2))) * (z > 0 ? 1 : 0)); mul(1, 0.78, 0.74, 0.75 * Math.exp(-(x * x + (y + 0.17) * (y + 0.17)) / 0.006) * (z > 0.6 ? 1 : 0)); if (ax > 0.76) mul(1, 0.78, 0.74, 0.8);
       const lip = y + 0.345 - 2.0 * x * x; if (z > 0.4 && ax < 0.23 && y < -0.2 && y > -0.56) mul(0.95, 0.6, 0.58, 0.6 * sm(0.24, 0.17, ax) * Math.exp(-Math.pow(Math.max(lip, 0) / 0.022, 2)) * (lip > -0.01 ? 1 : 0)); } }); });
@@ -109,19 +109,18 @@
     const eyes = [], R = 0.238, lashM = new T.MeshStandardMaterial({ color: lin('#1c0f10'), roughness: 0.6 }), lidM = new T.MeshStandardMaterial({ color: lin(sk).multiply(new T.Color(0.93, 0.8, 0.78)), roughness: 0.6, side: T.DoubleSide });
     LR.forEach(function (x) {
       const e = new T.Group(); e.position.set(x * EX, EY, onFace(x * EX, EY) - R + 0.028); e.rotation.y = x * 0.13; head.add(e);
-      const ball = new T.Mesh(new T.SphereGeometry(R, 40, 30), new T.MeshPhysicalMaterial({ map: window.Dog ? window.Dog.iris(EYE[f.eye], 0.63) : null, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 0.3 })); e.add(ball);
-      const w = new T.MeshBasicMaterial({ color: 0xffffff }), c1 = b(e, w, 0.036, 0.042, 0.008, 0.05, 0.082, R * 0.915); c1.rotation.x = -0.35; b(e, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 }), 0.017, 0.017, 0.006, -0.05, -0.075, R * 0.95);
+      const ball = new T.Mesh(new T.SphereGeometry(R, 40, 30), window.EyeMat(EYE[f.eye], { limb: 0.7, white: '#fffaf6', big: 0.72 })); e.add(ball);
       const lid = new T.Mesh(new T.SphereGeometry(R * 1.012, 32, 14, 0, TAU, 0, Math.PI / 2), lidM); lid.rotation.x = -0.78; e.add(lid); const low = new T.Mesh(new T.SphereGeometry(R * 1.01, 32, 14, 0, TAU, Math.PI / 2, Math.PI / 2), lidM); low.rotation.x = 1.05; e.add(low);
       const pt = function (deg, sx, sy, dz) { const q = deg / 180 * Math.PI, px = x * EX + x * Math.cos(q) * sx, py = EY + Math.sin(q) * sy; return V(px, py, onFace(px, py) + dz); };
       mesh(head, tube([pt(-14, 0.205, 0.205, -0.012), pt(14, 0.186, 0.212, 0.01), pt(45, 0.172, 0.208, 0.016), pt(80, 0.168, 0.205, 0.016), pt(118, 0.166, 0.203, 0.008), pt(152, 0.166, 0.2, -0.004)], 0.026), lashM).castShadow = false;
       [[4, 0.29], [24, 0.275], [44, 0.268]].forEach(function (l) { mesh(head, tube([pt(l[0], 0.18, 0.205, 0.008), pt(l[0] - 1, 0.23, 0.245, 0.03), pt(l[0] + 7, l[1], l[1] + 0.015, 0.045)], 0.013, 1), lashM).castShadow = false; });
-      const br = function (u, h) { const px = x * (0.14 + 0.36 * u), py = 0.285 + h; return V(px, py, onFace(px, py) + 0.006); }; const brow = mesh(head, tube([br(0, -0.012), br(0.3, 0.032), br(0.65, 0.045), br(1, -0.012)], 0.03, 3), new T.MeshStandardMaterial({ color: hc, roughness: 0.8 })); brow.castShadow = false;
+      const br = function (u, h) { const px = x * (0.14 + 0.36 * u), py = 0.292 + h; return V(px, py, onFace(px, py) + 0.006); }; const brow = mesh(head, tube([br(0.06, 0.03), br(0.34, 0.062), br(0.68, 0.045), br(1, -0.03)], 0.028, 3), new T.MeshStandardMaterial({ color: hc, roughness: 0.8 })); brow.castShadow = false;
       eyes.push({ lid: lid, low: low, ball: ball, brow: brow });
     });
     /* teeth and tongue */
     const tp = []; for (let i = -4; i <= 4; i++) { const x = i / 4 * 0.125; tp.push(V(x, -0.366 + 2.0 * x * x, 0.655 - x * x * 1.4)); } const tth = mesh(head, tube(tp, 0.036), new T.MeshPhysicalMaterial({ color: 0xfffcf6, roughness: 0.25, clearcoat: 0.6 })); tth.castShadow = false; void deep;
     const lp = [], edge = function (q) { let r = 0.3; const c = Math.cos(q), d = Math.sin(q); for (let i = 0; i < 300; i++) { const x = c * r, y = -0.365 + d * r; if (Math.pow(x / 0.17, 2) + Math.pow((y + 0.325) / 0.148, 2) < 1 && y + 0.345 - 2.0 * x * x < 0) break; r -= 0.001; } return V(c * r, -0.365 + d * r, onFace(c * r, -0.365 + d * r) - 0.004); }; for (let i = 0; i < 40; i++) lp.push(edge(i / 40 * TAU));
-    mesh(head, new T.TubeGeometry(new T.CatmullRomCurve3(lp, true), 90, 0.0115, 8, true), new T.MeshStandardMaterial({ color: lin(sk).multiply(new T.Color(0.8, 0.56, 0.58)), roughness: 0.5 })).castShadow = false;
+    mesh(head, new T.TubeGeometry(new T.CatmullRomCurve3(lp, true), 90, 0.0085, 8, true), new T.MeshStandardMaterial({ color: lin(sk).multiply(new T.Color(0.86, 0.6, 0.6)), roughness: 0.5 })).castShadow = false;
     b(head, new T.MeshPhysicalMaterial({ color: lin('#ff7088'), roughness: 0.4, clearcoat: 0.4 }), 0.088, 0.045, 0.08, 0, -0.445, 0.6);
     return { head: head, eyes: eyes };
   }
@@ -133,7 +132,8 @@
       const lock = function (pts, r0, r1, k, bulge) { const n = pts.length - 1; P.push(strand(curve(pts, n * 4), function (u) { return (r0 + (r1 - r0) * Math.pow(u, 1.5)) * (1 + (bulge || 0) * Math.sin(u * Math.PI)); }, { k: k || 0.035 })); pts.forEach(function (p) { lowest = Math.min(lowest, p[1] - 0.3); }); };
       const front = function (x, y, d) { return [x, y, onFace(x * 0.94, Math.min(y, 0.62)) + (d || 0.02)]; };
       if (!hood) { P.push(ell([0, 0.16, -0.1], [0.89, 0.81, 0.8], { k: 0.06 })); N.push(ell([0, -0.16, 0.86], [0.71, 0.66, 0.78], { k: 0.09 })); LR.forEach(function (x) { N.push(ell([x * 0.86, -0.35, 0.18], [0.24, 0.4, 0.26], { k: 0.06 })); }); }
-      const fringe = function (part, list) { list.forEach(function (q) { const x1 = q[0], y1 = q[1], x0 = part + (x1 - part) * 0.32, mx = (x0 + x1) / 2 + (x1 - part) * 0.12; if (hood) lock([[x0, 0.66, 0.42], front(mx, (0.66 + y1) / 2 + 0.07, 0.055), front(x1 * 0.99, y1 + 0.1, 0.05), front(x1, y1, 0.02)], (q[2] || 0.15) * 0.92, 0.02, 0.018, 0.25); else lock([[x0 * 0.6, 0.93, -0.02], [x0 * 1.05, 0.86, 0.36], front(mx, 0.56, 0.085), front(x1 * 1.02, y1 + 0.06, 0.08), front(x1 * 1.08, y1 - 0.12 + 0.05 * Math.sin(x1 * 23), 0.045)], (q[2] || 0.15) * 0.72, 0.018, 0.012, 0.45); }); };
+      if (hood) N.push({ t: 2, k: 0.03, f: function (x, y) { return Math.max(0.64 - Math.hypot(x, y + 0.05), 0.12 - y) * 0.8; } });
+      const fringe = function (part, list) { list.forEach(function (q) { const x1 = q[0], y1 = q[1], x0 = part + (x1 - part) * 0.32, mx = (x0 + x1) / 2 + (x1 - part) * 0.12; if (hood) lock([[x0, 0.66, 0.42], front(mx, (0.66 + y1) / 2 + 0.09, 0.055), front(x1 * 0.99, y1 + 0.15, 0.05), front(x1, y1 + 0.07, 0.02)], (q[2] || 0.15) * 0.92, 0.02, 0.018, 0.25); else lock([[x0 * 0.6, 0.93, -0.02], [x0 * 1.05, 0.86, 0.36], front(mx, 0.56, 0.085), front(x1 * 1.02, y1 + 0.06, 0.08), front(x1 * 1.08, y1 - 0.12 + 0.05 * Math.sin(x1 * 23), 0.045)], (q[2] || 0.15) * 0.72, 0.018, 0.012, 0.45); }); };
       if (s === 'rizos') {
         const n = hood ? 13 : 96; for (let i = 0; i < n; i++) { if (hood) { const k = -1 + i / (n - 1) * 2; P.push(ell(front(k * 0.6, 0.55 - k * k * 0.17 + (i % 2) * 0.06, 0.0), [0.125, 0.12, 0.11], { k: 0.02 })); } else { const g = i * 2.39996, y = 1 - (i + 0.5) / n * 1.45, q = Math.sqrt(Math.max(0, 1 - y * y)), x = Math.cos(g) * q, z = Math.sin(g) * q; if (z > 0.35 && y < 0.42) continue; const r = 0.16 + 0.03 * Math.sin(i * 7.1); P.push(ell([x * 0.95, y * 0.88 + 0.16, z * 0.88 - 0.1], [r, r, r], { k: 0.02 })); } }
       } else if (s === 'corto') { fringe(-0.3, [[-0.56, 0.36, 0.14], [-0.38, 0.4, 0.15], [-0.14, 0.42, 0.16], [0.1, 0.4, 0.17], [0.33, 0.37, 0.16], [0.54, 0.3, 0.14]]); if (!hood) { [[-0.1, 0.72, 0.25, -0.42, 1.0, 0.3], [0.05, 0.75, 0.2, 0.08, 1.08, 0.34], [0.2, 0.72, 0.1, 0.5, 0.98, 0.22], [-0.2, 0.72, -0.2, -0.5, 1.0, -0.2], [0.15, 0.72, -0.25, 0.42, 1.03, -0.24], [0, 0.6, -0.5, 0.05, 0.98, -0.7]].forEach(function (q) { lock([[q[0], q[1], q[2]], [(q[0] + q[3]) / 2, (q[1] + q[4]) / 2 + 0.09, (q[2] + q[5]) / 2], [q[3], q[4], q[5]]], 0.24, 0.035, 0.05); }); LR.forEach(function (x) { lock([[x * 0.76, 0.2, 0.18], [x * 0.79, -0.06, 0.22], [x * 0.74, -0.24, 0.26]], 0.11, 0.02, 0.04); }); } }
@@ -263,7 +263,7 @@
     RES = opt.lite || 1; CU = newU(); const U = CU, bone = function (p, x, y) { const q = new T.Bone(); q.position.set(x, y, 0); p.add(q); return q; };
     const hips = bone(g, 0, -1.72), chest = bone(hips, 0, 0.17), legs = LR.map(function (x) { const l = bone(hips, x * 0.22, -0.02); return { x: x, l: l, k: bone(l, x * 0.01, -0.32) }; }), top = new T.Group(), neck = new T.Group(); top.position.y = 1.55; chest.add(top); neck.position.y = -0.82; top.add(neck); H.position.y = 0.82; neck.add(H); g.updateMatrixWorld(true);
     const bones = { top: top, skel: new T.Skeleton([hips, chest, legs[0].l, legs[0].k, legs[1].l, legs[1].k]) };
-    HD = 1; const F = face(H, f); if (up1) hoodOf(o.hood, id + f.tint, H, o.ears); else if (o.hood && BAND[id]) hoodOf(o.hood, id + f.tint, H, o.ears, true); hair(H, f, up1);
+    HD = 1; const F = face(H, f, up1); if (up1) hoodOf(o.hood, id + f.tint, H, o.ears); else if (o.hood && BAND[id]) hoodOf(o.hood, id + f.tint, H, o.ears, true); hair(H, f, up1);
     if (o.extra) { const hx = new T.Group(); H.add(hx); o.extra(hx, top, A); if (!up1 && LOOSE[id]) hx.visible = false; } HD = 0; const arms = dress(g, id, o, f, opt.bust, bones); swap = {}; CU = null;
     const root = new T.Group(); root.add(g); perform(root, { g: g, U: U, hips: hips, chest: chest, legs: legs, neck: neck, arms: arms, H: H, F: F, A: A, sig: SIG[id] || 'wave' }); RES = 1; return root;
   }
@@ -322,7 +322,7 @@
       dt = Math.min(dt, 0.1); const P = Object.assign({}, REST), w = Math.sin(t * 0.75), br = Math.sin(t * 2); let turn = 0;
       /* standing: the weight goes from foot to foot, the chest breathes, the eyes wander */
       P.hx = w * 0.05; P.hr = w * 0.035; P.cz = -w * 0.05; P.cy = Math.sin(t * 0.5) * 0.05; P.cx = br * 0.012; P.nz = w * 0.045 + Math.sin(t * 1.1) * 0.02; P.nx = Math.sin(t * 0.9) * 0.03; P.ny = gaze * 0.5; P.sq = br * 0.006; P.ab0 += br * 0.03 - w * 0.05; P.ab1 += br * 0.03 + w * 0.05; P.kn0 = Math.max(0, w) * 0.12; P.kn1 = Math.max(0, -w) * 0.12; P.lr0 = -P.kn0 * 0.5; P.lr1 = -P.kn1 * 0.5;
-      gt -= dt; if (gt < 0) { gt = 1.2 + Math.random() * 2.4; gaze = Math.random() < 0.45 ? 0 : (Math.random() - 0.5) * 0.5; } gz += (gaze - gz) * Math.min(1, dt * 9);
+      gt -= dt; if (gt < 0) { gt = 1.2 + Math.random() * 2.4; gaze = Math.random() < 0.5 ? 0 : (Math.random() - 0.5) * 0.44; } gz += (gaze - gz) * Math.min(1, dt * 9);
       /* on the way somewhere: hips, knees and arms swing with the step */
       wk += ((D.speed || 0) - wk) * Math.min(1, dt * 8); if (wk > 0.03) { const run = Math.min(1, Math.max(0, wk - 1.6) / 1.4), k = Math.min(1, wk / 0.7); ph += dt * (4.6 + wk * 2.5); const s = Math.sin(ph), c = Math.cos(ph), am = k * (0.6 + run * 0.35); P.lr0 = -s * am - 0.1 * run; P.lr1 = s * am - 0.1 * run; P.kn0 = Math.max(0, c) * (0.8 + run * 0.7) * k; P.kn1 = Math.max(0, -c) * (0.8 + run * 0.7) * k; P.fw0 = s * am * 0.9; P.fw1 = -s * am * 0.9; P.ef0 = P.ef1 = -0.3 - run * 0.9; P.ab0 = P.ab1 = 0.32 + run * 0.15; P.hy = 0.03 + Math.abs(c) * (0.035 + run * 0.09) * k; P.hr = c * 0.04 * k; P.hx = 0; P.cy = s * 0.14 * k; P.cx = 0.05 + run * 0.12; P.cz = 0; P.nz = c * 0.04; P.ny = 0; P.ta = 0.8; P.sm = 0.2; if (act && act !== 'toss') act = null; next = Math.max(next, 1.2); }
       if (D.look !== undefined && D.look !== null) { P.ny += Math.max(-0.85, Math.min(0.85, D.look)); P.nx += D.lookY || 0; }
