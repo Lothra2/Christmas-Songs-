@@ -15,6 +15,8 @@
     throw: { i: 'ball', r: 'park', t: ['Lánzale la pelota', 'Throw the ball'] },
     trick: { i: 'pose', r: 'living', t: ['Hagan un truco', 'Do a trick'] },
     sleep: { i: 'moon', r: 'bedroom', t: ['Que duerma una siesta', 'Take a nap'] },
+    dig: { i: 'bone', r: 'park', t: ['Desentierren un tesoro', 'Dig up a treasure'] },
+    bug: { i: 'butterfly', r: 'park', t: ['Saluda a un bichito', 'Say hello to a critter'] },
     touch: { i: 'leaf', r: 'park', t: ['Toca cosas en el paseo', 'Tap things on a walk'] },
     home: { i: 'cups', r: 'living', t: ['Ganen un juego en casa', 'Win a game at home'] },
     buy: { i: 'shop', r: 'shop', t: ['Compra algo en la boutique', 'Buy something at the boutique'] },
@@ -30,7 +32,7 @@
     { t: ['El poder de la amistad', 'The power of friendship'], m: [['win', 1], ['home', 2], ['cook', 2]], coins: 150 },
     { t: ['La noche de la Estrella', 'The night of the Star'], m: [['win', 3], ['train', 3], ['bath', 2]], coins: 300, gift: ['aura', 'north'] },
   ];
-  window.DAILY = [['pet', 2], ['eat', 2], ['bath', 1], ['brush', 1], ['throw', 3], ['trick', 3], ['sleep', 1], ['touch', 4], ['home', 2], ['train', 1], ['win', 1], ['wear', 1], ['cook', 1], ['create', 1], ['create', 2], ['vet', 1], ['poop', 1]];
+  window.DAILY = [['pet', 2], ['eat', 2], ['bath', 1], ['brush', 1], ['throw', 3], ['trick', 3], ['sleep', 1], ['touch', 4], ['dig', 1], ['bug', 2], ['home', 2], ['train', 1], ['win', 1], ['wear', 1], ['cook', 1], ['create', 1], ['create', 2], ['vet', 1], ['poop', 1]];
   window.VOICE = {
     intro1: ['En lo más alto del cielo vive la Estrella Polar. Cuando alguien cuida a un amigo con cariño, ella brilla y le regala un deseo.', 'High up in the sky lives the North Star. When someone cares for a friend with love, she shines and grants a wish.'],
     intro2: ['Una noche, un viento travieso le hizo cosquillas en la nariz. La Estrella estornudó, y se rompió en seis chispas brillantes.', 'One night, a cheeky wind tickled her nose. The Star sneezed, and broke into six bright sparks.'],
@@ -51,12 +53,13 @@
     r_living: ['Acarícialo con tu dedo. ¡Le encanta!', 'Pet your puppy with your finger. They love it!'], r_kitchen: ['Elige una comida y cae en su plato.', 'Pick a food and it drops into the bowl.'],
     r_bath: ['Frota el jabón por todo su cuerpo. ¡Haz mucha espuma!', 'Rub the soap all over. Make lots of foam!'], r_bath1: ['¡Cuánta espuma! Ahora quítala con la ducha.', 'So much foam! Now wash it off with the shower.'],
     r_bath2: ['¡Cuidado, se va a sacudir! Ahora sécalo con la toalla.', 'Watch out, here comes the shake! Now dry them with the towel.'], r_bath3: ['¡Quedó brillando! Y huele a flores.', 'Sparkling clean! And smells like flowers.'],
-    r_salon: ['Cepíllalo, o ponle algo de tu ropero.', 'Brush your puppy, or try something from your wardrobe.'], r_park: ['Toca el suelo para lanzar la pelota.', 'Tap the ground to throw the ball.'], r_bedroom: ['Apaga la luz y a dormir.', 'Turn off the light and good night.'],
+    r_salon: ['Cepíllalo, o ponle algo de tu ropero.', 'Brush your puppy, or try something from your wardrobe.'], r_park: ['Agarra la pelota con el dedo, y lánzala.', 'Grab the ball with your finger, and throw it.'], r_bedroom: ['Apaga la luz y a dormir.', 'Turn off the light and good night.'],
     shop: ['¡Hola! Aquí hay sorpresas para tu perrito.', 'Hello! There are surprises for your puppy here.'], gift: ['¡Tienes un regalo! Tócalo para abrirlo.', 'You have a present! Tap it to open it.'], level: ['¡Subieron de nivel!', 'You leveled up!'], mission: ['¡Misión cumplida!', 'Mission complete!'],
     g_cups: ['Mira bien la galleta. ¿En cuál vaso quedó?', 'Watch the treat closely. Which cup is it under?'], g_catch: ['Toca la galleta cuando esté en el círculo para que la atrape.', 'Tap when the treat is inside the circle so your puppy can catch it.'],
     g_simon: ['Mira lo que hace, y repítelo en orden.', 'Watch the moves, then repeat them in order.'], g_hide: ['¡Se escondió! Busca dónde se mueve algo.', 'They are hiding! Look for something that moves.'],
     g_race: ['Desliza el dedo para esquivar. Hacia arriba para saltar.', 'Swipe to dodge. Swipe up to jump.'], g_tug: ['Toca cuando la patita esté en lo verde.', 'Tap when the paw is on green.'], g_rain: ['Arrastra a tu perrito y atrapa las estrellas.', 'Drag your puppy and catch the stars.'], g_battle: ['Elige un poder, y toca cuando los círculos se junten.', 'Choose a power, and tap when the circles meet.'],
     cook: ['¡Cocina loca! Echa tres ingredientes en la olla y revuelve muy rápido.', 'Crazy kitchen! Drop three things in the pot, and stir really fast.'], cook2: ['¡Receta nueva! ¿Qué le va a pasar a tu perrito?', 'A new recipe! What will happen to your puppy?'],
+    critter: ['¡Mira, una visita! Toca al bichito, y será tu amigo.', 'Look, a visitor! Tap the little critter, and it will be your friend.'], dig: ['Algo brilla en el suelo. Tócalo, y tu perrito lo va a desenterrar.', 'Something is shining on the ground. Tap it, and your puppy will dig it up.'],
     p1: ['¡Muy bien!', 'Well done!'], p2: ['¡Increíble!', 'Amazing!'], p3: ['¡Qué gran equipo!', 'What a great team!'], p4: ['¡Casi! Otra vez.', 'So close! Try again.'],
     r_vet: ['Ella es la doctora Lupita. Va a cuidar mucho a tu perrito.', 'This is Doctor Lupita. She will take great care of your puppy.'], sick: ['Tu perrito no se siente bien. ¡Vamos con la doctora!', "Your puppy doesn't feel well. Let's go see the doctor!"],
     vet1: ['Primero, el termómetro. Ponlo en su boquita.', 'First, the thermometer. Put it in the mouth.'], vet2: ['Ahora busca su corazón. ¿Lo escuchas?', 'Now find the heart. Can you hear it?'], vet3: ['¡Magia! Con los rayos equis vemos por dentro.', 'Magic! With the x-ray we can see inside.'],

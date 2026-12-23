@@ -321,6 +321,8 @@
     pick: function (d, t, P) { const u = t / d.actionDur, k = ease(u / 0.42) * (1 - ease((u - 0.52) / 0.48)), H = d.A.H; P.pitch = 0.36 * k; P.by = -0.24 * H * k; P.neckP = 0.55 * k; P.hp = 0.3 * k; feet(P, 0, -0.03 * k, 0, 0.03 * k); feet(P, 1, 0.03 * k, 0, 0.06 * k); P.mouth = u < 0.42 ? 0.9 * ease(u / 0.3) : 0.3; P.tongue = 0.2; P.wagAmp = 0.65; P.wagSpeed = 20; P.eye = 0.85; P.tailLift = 0.25; },
     /* a finger on the nose: eyes shut, head back, and a shake of the head */
     boop: function (d, t, P) { if (d.hold === 'sit') sit(d, P); const u = t / d.actionDur, a = ease(u * 8) * (1 - ease((u - 0.26) * 5)), b = ease((u - 0.4) * 7) * (1 - ease((u - 0.76) * 4.2)); breathe(d, P); P.bz += -0.08 * a; P.neckP += -0.16 * a; P.hp += -0.12 * a + 0.12 * b; P.eye = min(1 - 0.96 * a, 1 - 0.5 * b); P.hr = sin(t * 27) * 0.2 * b; P.hy = sin(t * 27 + 0.8) * 0.12 * b; P.ear = -0.3 * a + 0.5 * b; P.mouth = 0.08 + 0.35 * b; P.wagAmp = 0.5; P.wagSpeed = 14; },
+    /* something very small sits on the nose: it holds its breath, does not move and goes cross-eyed, until it tickles */
+    hush: function (d, t, P) { const u = t / d.actionDur, k = ease(t * 5), a = ease((u - 0.68) / 0.32); breathe(d, P, 0.004); P.neckP = -0.08 * k - 0.1 * a; P.hp = 0.02 * k - 0.16 * a; P.eye = 1 - 0.3 * a; P.mouth = 0.03 + 0.22 * a; P.tongue = 0.1; P.ear = -0.3 * k + 0.3 * a; P.wagAmp = 0.05; P.wagSpeed = 6; P.squash = 0.025 * a; P.hr = sin(t * 23) * 0.03 * a; },
     /* paws on the glass, nose to nose with the player */
     kiss: function (d, t, P) {
       const k = ease(t / 0.38) * ease((d.actionDur - t) / 0.34), H = d.A.H, c = sin(t * 8.5) * k; P.pitch = -1.02 * k; P.by = (0.24 + 0.012 * sin(t * 8.5)) * k; P.bz = -0.16 * k; P.neckP = 0.46 * k; P.hp = (0.4 + 0.05 * sin(t * 17)) * k; P.hr = c * 0.16; P.hy = c * 0.1; P.roll = c * 0.03;
@@ -475,10 +477,11 @@
       b['ear' + 'LR'[i] + (j + 1)].rotation.set(soft ? 0 : -S.fold * (j ? 0.3 : 1.05) - S.ear * 0.4 + (sin(this.t * 0.9 + i * 2) > 0.985 ? 0.3 : 0), 0, sx * this.earA[q] * (soft ? 1 : 0.6));
     }
     if (S.fold > 0.02 || this.earF && this.earF.some(function (v) { return abs(v) > 0.01; })) this.earFloor(dt);
-    /* face */
+    /* face. Both eyes turn to the nose when something sits there */
+    const cr = this.cross = (this.cross || 0) + ((this.action === 'hush' ? 1 : 0) - (this.cross || 0)) * min(1, dt * 7);
     for (const e of this.eyes) {
       const o = S.eye * (1 - (this.look.lid || 0)), tilt = this.look.tilt || 0; (e.gl || (e.gl = e.g.children.filter(function (c) { return c.material && c.material.isMeshBasicMaterial; }))).forEach(function (c) { c.visible = o > 0.45; }); e.up.rotation.x = -0.8 + (1 - o) * 1.16 + S.mad * 0.42; e.lo.rotation.x = 0.96 - (1 - o) * 0.6 - S.mouth * 0.14; e.up.rotation.z = e.side * (-0.16 + tilt + S.mad * 0.6); e.lo.rotation.z = e.side * tilt * 1.3;
-      e.ball.rotation.set(-this.lookY * 0.16, this.lookX * 0.22 - e.side * 0.14, 0);
+      e.ball.rotation.set(-this.lookY * 0.16 * (1 - cr) + cr * 0.3, this.lookX * 0.22 * (1 - cr) - e.side * (0.14 + cr * 0.5), 0);
     }
     for (const k in this.tick) this.tick[k](this.t, dt);
     if (this.wings) { const f = sin(this.t * 9) * 0.35 + 0.35; this.wings.forEach(function (w) { w.rotation.z = w.userData.side * f; }); }

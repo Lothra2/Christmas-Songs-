@@ -7,6 +7,7 @@ A 3D puppy game for iPad and phones. Plain scripts, no build step: serve this fo
 | `game.js` | Rooms, camera, HUD, care tools (soap, shower, towel, brush), living ambience, screens, main loop |
 | `life.js` | Coins, story chapters, daily missions and present, boutique, character maker |
 | `toys.js` | The ball and the frisbee: flick to throw, bounces and rolling, where the dog can catch them, and which part of the dog is under a finger |
+| `wild.js` | Butterflies, a dragonfly, fireflies, a robin in December and a crab at the beach. The dog follows them with its eyes, stalks them and lets them rest on its nose. A tap adds them to the album. Also the buried treasures that the dog digs out. |
 | `homegames.js` | Cups, catch, copy the dog, hide and seek, and the Crazy Kitchen with its 12 recipes |
 | `adventures.js` | Race, tug of war, star rain, Paw Cup battles, friend codes |
 | `intro.js`, `story.js` | Opening story, every line the narrator says, missions |

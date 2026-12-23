@@ -37,7 +37,7 @@
   window.Companion = function (G) {
     const X = {}, sfx = G.sfx; let P = null, key = '', room = '', job = false, idle = 4, touchN = 0, petN = 0, hug = 0; const sp = new T.Sphere(), hit = V(), tmp = V();
     X.on = function () { return !!(P && P.shown()); }; X.pos = function () { return P.g.position; }; X.person = function () { return P; }; X.busy = function () { return job || (P && P.walking()); };
-    const watch = function () { const d = G.dog(); return d && d.root.visible ? d.point('head', tmp) : null; };
+    const watch = function () { const d = G.dog(), w = G.wild && G.wild.gaze(); return w || (d && d.root.visible ? d.point('head', tmp) : null); };
     X.build = function () {
       const p = G.state().player, k = p.avatar + JSON.stringify(p.face); if (P && k === key) return; if (P) { P.show(false); window.Fast.free(P.g); } key = k;
       P = window.Person(G, window.Avatar.build(p.avatar, p.face, { lite: 1.42 }), S); P.watch = watch;

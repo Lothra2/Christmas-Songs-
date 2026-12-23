@@ -29,7 +29,7 @@
     }
     const toasts = []; let toastT = 0;
     function toast(icon, text, p, n) { toasts.push([icon, text, p, n]); }
-    function showToast() { if (toastT > 0 || !toasts.length || $('#hud').hidden || !$('#modal').hidden) return; const q = toasts.shift(); toastT = 3.1; $('#hint').classList.add('off'); const e = h('div', { class: 'toast glass' }, ic(q[0]), h('div', {}, h('span', { text: q[1] }), q[3] > 1 || q[2] < q[3] ? h('div', { class: 'bar' }, h('i', { style: 'width:' + Math.round(q[2] / q[3] * 100) + '%' })) : null)); if (q[2] >= q[3]) e.append(ic('check')); $('#app').append(e); sfx.swish(); if (q[2] >= q[3]) sfx.ok(); setTimeout(function () { e.remove(); }, 3000); }
+    function showToast() { if (toastT > 0 || !toasts.length || $('#hud').hidden || !$('#modal').hidden || $('#banner').classList.contains('on')) return; const q = toasts.shift(); toastT = 3.1; $('#hint').classList.add('off'); const e = h('div', { class: 'toast glass' }, ic(q[0]), h('div', {}, h('span', { text: q[1] }), q[3] > 1 || q[2] < q[3] ? h('div', { class: 'bar' }, h('i', { style: 'width:' + Math.round(q[2] / q[3] * 100) + '%' })) : null)); if (q[2] >= q[3]) e.append(ic('check')); $('#app').append(e); sfx.swish(); if (q[2] >= q[3]) sfx.ok(); setTimeout(function () { e.remove(); }, 3000); }
     X.did = function (ev, n) {
       const S = G.state(); if (!S.player || !G.cur()) return; n = n || 1; const E = EV[ev], D = daily(), c = chapter(); let news = false;
       if (c && S.story.on === S.story.ch) c.m.forEach(function (q, i) { if (q[0] !== ev || (S.story.p[i] || 0) >= q[1]) return; S.story.p[i] = Math.min(q[1], (S.story.p[i] || 0) + n); news = true; toast(E.i, Lt(E.t), S.story.p[i], q[1]); });

@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const T = THREE, TAU = Math.PI * 2;
-  const P = { uPush: { value: [0, 1, 2].map(function () { return new T.Vector4(0, 0, 0, 0); }) } };
+  const P = { uPush: { value: [0, 1, 2, 3].map(function () { return new T.Vector4(0, 0, 0, 0); }) } };
   const FR = new T.Frustum(), PV = new T.Matrix4();
   let seed = 77; const R = function (a, b) { seed = (seed * 48271) % 2147483647; return a + seed / 2147483647 * (b - a); };
   const lin = function (c) { return new T.Color(c).convertSRGBToLinear(); };
@@ -16,7 +16,7 @@
   function patch(m, U, extra, vert, key, tint) {
     m.onBeforeCompile = function (s) {
       Object.assign(s.uniforms, U, P, extra);
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aAt, aVar; attribute vec3 aBake, aNor; attribute vec3 aDir; varying vec3 vBake, vWpos, vCa, vCb; varying vec4 vK; uniform float uT; uniform vec4 uPush[3]; uniform vec3 uPal[9];' + WIND)
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aAt, aVar; attribute vec3 aBake, aNor; attribute vec3 aDir; varying vec3 vBake, vWpos, vCa, vCb; varying vec4 vK; uniform float uT; uniform vec4 uPush[4]; uniform vec3 uPal[9];' + WIND)
         .replace('#include <beginnormal_vertex>', vert[0]).replace('#include <begin_vertex>', vert[1]);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBake, vWpos, vCa, vCb; varying vec4 vK; uniform vec3 uMul, uDim, uHaze, uShade; uniform float uHazeK, uNite;' + window.LAMPLIGHT).replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
         .replace('#include <color_fragment>', tint)
@@ -43,7 +43,7 @@
     vec3 transformed; { float t = position.y, h = aVar.x, lean = aVar.y; vec2 b = aAt.xz; float ca = cos(aAt.w), sa = sin(aAt.w); vec2 side = vec2(ca, sa), fw = vec2(-sa, ca);
       float gust = fn(b * 0.38 - vec2(uT * 0.85, uT * 0.35)), fl = sin(uT * 3.1 + aVar.w * 40.0 + b.x * 2.0) * 0.5 + sin(uT * 5.3 + aVar.w * 90.0) * 0.25;
       vec2 bend = fw * lean + vec2(0.85, 0.35) * ((gust - 0.35) * 0.75 + fl * 0.10); float crush = 0.0;
-      for (int i = 0; i < 3; i++) { vec2 d = b - uPush[i].xy; float l = length(d); float k = uPush[i].w * smoothstep(uPush[i].z, uPush[i].z * 0.25, l); bend += d / max(l, 0.02) * k * 1.5; crush = max(crush, k); }
+      for (int i = 0; i < 4; i++) { vec2 d = b - uPush[i].xy; float l = length(d); float k = uPush[i].w * smoothstep(uPush[i].z, uPush[i].z * 0.25, l); bend += d / max(l, 0.02) * k * 1.5; crush = max(crush, k); }
       float bl = length(bend); bend *= min(1.0, 1.35 / max(bl, 0.001)); bl = min(bl, 1.35); h *= 1.0 - crush * 0.35;
       float c = t * bl * 0.95, up = bl < 0.01 ? t : sin(c) / (bl * 0.95), out1 = bl < 0.01 ? 0.0 : (1.0 - cos(c)) / (bl * 0.95); vec2 dir = bl < 0.01 ? fw : bend / bl;
       float w = aVar.z * (1.0 - 0.35 * t) * position.x * step(t, 0.99); vec3 q = vec3(b.x, aAt.y, b.y) + vec3(dir.x * out1 * h, up * h, dir.y * out1 * h) + vec3(side.x, 0.0, side.y) * w;
