@@ -15,6 +15,7 @@
     const lens = function () { const r = canvas.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, k: r.height / 2 / Math.tan(cam.fov * Math.PI / 360) }; };
     X.screen = function (p) { const q = lens(); tm2.copy(p).applyMatrix4(cam.matrixWorldInverse); const d = Math.max(0.1, -tm2.z); return { x: q.x + tm2.x / d * q.k, y: q.y - tm2.y / d * q.k, px: q.k / d, d: d }; };
     const inRoom = function (x, y, d, out) { const q = lens(); return out.set((x - q.x) / q.k * d, (q.y - y) / q.k * d, -d).applyMatrix4(cam.matrixWorld); };
+    X.room = inRoom;
     const home = function () { const q = (REST[room] || REST.park)[G.tall() ? 1 : 0]; return [rig.x + q[0], Math.min(0.2, rig.z) + q[1]]; };
     /* a little smaller between the teeth than in the hand, and it changes little by little */
     let big = 1; const Q = new T.Quaternion(), Q1 = new T.Quaternion(); const size = function () { obj.scale.setScalar((kind === 'ball' ? RAD.ball : 1) * big); };
@@ -84,7 +85,10 @@
 
     /* ---------- the hand ---------- */
     X.down = function (x, y) {
-      if (!obj || !obj.visible || (st !== 'rest' && st !== 'roll') || !G.canPlay()) return false; const s = X.screen(obj.position), r = Math.max(46, s.px * (kind === 'ball' ? 0.3 : 0.4)); if (Math.hypot(s.x - x, s.y - y) > r) return false;
+      if (!obj || !obj.visible || (st !== 'rest' && st !== 'roll') || !G.canPlay()) return false; const s = X.screen(obj.position), r = Math.max(46, s.px * (kind === 'ball' ? 0.3 : 0.4)); if (Math.hypot(s.x - x, s.y - y) > r) return false; return X.grab(x, y);
+    };
+    X.grab = function (x, y) {
+      if (!obj || !/^(rest|roll)$/.test(st) || !G.canPlay()) return false; const s = X.screen(obj.position);
       if (G.health.block()) return true; const d = G.dog(); if (!G.ready()) return false; job++; own = false; st = 'hold'; held = { x: x, y: y, x0: x, y0: y, d: s.d * 0.86, log: [[performance.now(), x, y]], t: 0, far: 0 }; sfx.squeak(); d.move = null; d.play('eager', 0); d.face(clamp((obj.position.x - d.root.position.x) * 0.5, -0.7, 0.7)); G.guide.rest(12); return true;
     };
     X.move = function (x, y) { if (!held) return; held.far += Math.hypot(x - held.x, y - held.y); held.x = x; held.y = y; held.log.push([performance.now(), x, y]); if (held.log.length > 40) held.log.shift(); };

@@ -230,7 +230,7 @@
     const Z = this.Z, e = Math.exp(-dt * 9), S = this.S;
     if (Z.hop > 0 || Z.v > 0) { Z.v -= 15 * dt; Z.hop += Z.v * dt; if (Z.hop <= 0) { Z.hop = Z.v = 0; this.react('brake', 0.7, 0.1); } else if (Z.hop > 0.05) P.air = max(P.air, min(0.9, Z.hop * 5)); }
     Z.spin *= e; Z.flip *= e; Z.side *= e; if (abs(Z.roll) > 0.002) { Z.roll *= Math.exp(-dt * 7); const k = min(1, abs(Z.roll) / 1.2), up = sin(min(Math.PI, abs(Z.roll)) / 2); P.air = max(P.air, k); P.ground = max(P.ground, k); P.fold = max(P.fold, up); P.pitch *= 1 - up; P.neckP += (0.62 - P.neckP) * up; } else Z.roll = 0;
-    const free = moving || FREE.test(this.action); if (!free && !/^(sit|lie)$/.test(this.action) || S.air > 0.1) return;
+    const free = moving || FREE.test(this.action); if (!free && !/^(sit|lie|beg)$/.test(this.action) || S.air > 0.1) return;
     if (free) P.hy += max(-0.55, min(0.55, this.dy * 0.6));
     if (free && !moving && abs(this.dy) > 0.12) { const k = min(1, abs(this.dy) * 1.6), sg = this.dy > 0 ? 1 : -1; this.gait += dt * 17; P.by -= 0.012 * k; for (let i = 0; i < 4; i++) { const a = this.gait + TROT[i], f = 'f' + i; P[f + 'y'] = max(P[f + 'y'], max(0, sin(a)) * 0.07 * k); P[f + 'x'] += cos(a) * 0.05 * k * sg * (i < 2 ? 1 : -1); P[f + 'p'] += max(0, sin(a)) * 0.5 * k; } }
     /* eyes and head follow a ball, a butterfly, the falling food: anything with a place in the room */
@@ -295,7 +295,7 @@
     },
     happy: function (d, t, P) { const u = (t % 0.42) / 0.42, h = sin(u * Math.PI); d.D.hop = h * 0.34; P.pitch = -0.18 * cos(u * Math.PI); P.by = u < 0.12 || u > 0.9 ? -0.08 : 0; for (let i = 0; i < 4; i++) feet(P, i, 0, h * 0.05, (i < 2 ? 0.08 : -0.08) * h, h * 0.7, h * 0.6); P.air = h > 0.25 ? 0.8 : 0; P.mouth = 0.9; P.wagAmp = 0.7; P.wagSpeed = 20; P.hp = -0.2; P.squash = -0.06 + h * 0.1; P.hr = sin(t * 7) * 0.15; },
     bark: function (d, t, P) { const k = max(0, sin(t * 15)); P.neckP = -0.15; P.hp = -0.22 - k * 0.16; P.mouth = 0.1 + k * 0.9; P.tongue = 0.35; P.by = -0.02 - k * 0.02; P.pitch = -0.05; d.D.hop = k * 0.035; P.chP = -k * 0.08; P.wagAmp = 0.55; P.wagSpeed = 15; P.ear = -0.15; },
-    spin: function (d, t, P) { const u = t / d.actionDur; d.D.spin = ease(u) * TAU * 2; gait(d, P, 0.1, 0.1, t * 24, TROT); P.chY = 0.35 * sin(u * Math.PI); P.hy = 0.4 * sin(u * Math.PI); P.mouth = 0.9; P.wagAmp = 0.5; P.wagSpeed = 18; P.roll = -0.1 * sin(u * Math.PI); },
+    spin: function (d, t, P) { const u = t / d.actionDur; d.D.spin = ease(u) * TAU * 2 * (d.spinDir || 1); gait(d, P, 0.1, 0.1, t * 24, TROT); P.chY = 0.35 * sin(u * Math.PI); P.hy = 0.4 * sin(u * Math.PI); P.mouth = 0.9; P.wagAmp = 0.5; P.wagSpeed = 18; P.roll = -0.1 * sin(u * Math.PI); },
     paw: function (d, t, P) { sit(d, P); const w = sin(t * 8.5); feet(P, 1, 0.0, 0.33 + w * 0.05, 0.27, -0.6 + w * 0.35, -0.7 + w * 0.3); P.bx = -0.03; P.roll = 0.06; P.hr = 0.22; P.mouth = 0.7; P.wagAmp = 0.45; P.wagSpeed = 13; },
     /* it lies down, tips over, enjoys the back rub with the paws in the air, and rolls on until it is up again. The floor carries it, see ground() */
     roll: function (d, t, P) {
