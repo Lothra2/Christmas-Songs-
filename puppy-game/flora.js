@@ -17,10 +17,10 @@
       Object.assign(s.uniforms, U, P, extra);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aAt, aVar; attribute vec3 aBake, aNor; attribute vec3 aDir; varying vec3 vBake, vWpos; varying vec4 vK; uniform float uT; uniform vec4 uPush[3];' + WIND)
         .replace('#include <beginnormal_vertex>', vert[0]).replace('#include <begin_vertex>', vert[1]);
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBake, vWpos; varying vec4 vK; uniform vec3 uMul, uHaze, uShade, uC0, uC1, uC2; uniform float uHazeK;' + WIND).replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBake, vWpos; varying vec4 vK; uniform vec3 uMul, uDim, uHaze, uShade, uC0, uC1, uC2; uniform float uHazeK, uNite;' + window.LAMPLIGHT + WIND).replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
         .replace('#include <color_fragment>', tint)
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-          { float sh = getShadowMask(); vec3 lit = vBake * mix(uShade, vec3(1.0), sh) * uMul; vec3 v = normalize(vViewPosition); float lum = clamp(dot(vBake, vec3(0.33)), 0.0, 1.0) * mix(0.4, 1.0, sh);
+          { float sh = getShadowMask(); vec3 lit = vBake * mix(uShade, vec3(1.0), sh) * uMul + lamps(vWpos, vec3(0.0, 1.0, 0.0)); vec3 v = normalize(vViewPosition); float lum = clamp(dot(vBake, vec3(0.33)), 0.0, 1.0) * mix(0.4, 1.0, sh);
             #if NUM_DIR_LIGHTS > 0
               vec3 L = directionalLights[0].direction; float front = dot(normal, L); float thru = pow(clamp(dot(v, -L) * 0.5 + 0.5, 0.0, 1.0), 2.0) * vK.x; float gl = pow(max(dot(normalize(L + v), normal), 0.0), 26.0);
             #else
@@ -28,7 +28,7 @@
             #endif
             reflectedLight.directDiffuse = vec3(0.0); reflectedLight.directSpecular = vec3(gl * 0.16 * lum * vK.x) * uMul; reflectedLight.indirectSpecular = vec3(0.0);
             reflectedLight.indirectDiffuse = material.diffuseColor * lit * (0.86 + 0.2 * front + 0.5 * thru); }`)
-        .replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze * uMul, uHazeK * smoothstep(13.0, 62.0, length(vViewPosition)));\n#include <tonemapping_fragment>');
+        .replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, dot(gl_FragColor.rgb, vec3(0.3, 0.59, 0.11)) * vec3(0.55, 0.85, 1.7), uNite * 0.45);\ngl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze * uDim, uHazeK * smoothstep(13.0, 62.0, length(vViewPosition)));\n#include <tonemapping_fragment>');
     };
     m.customProgramCacheKey = function () { return key; }; return m;
   }

@@ -28,7 +28,7 @@
       toy_bone: 'Juguete', toy_bubbles: 'Burbujas', tool_soap: 'Jabón', tool_shower: 'Ducha', tool_towel: 'Toalla', tool_brush: 'Cepillo', tool_ball: 'Pelota', tool_frisbee: 'Frisbee',
       go_beach: 'Ir a la playa', go_park: 'Ir al parque', sleep: 'Dormir', wake: 'Despertar',
       tab_tricks: 'Trucos', tab_toys: 'Juegos', tab_care: 'Peinar', tab_head: 'Cabeza', tab_eyes: 'Lentes', tab_neck: 'Cuello', tab_back: 'Espalda', none: 'Nada',
-      f_kibble: 'Croquetas', f_bone: 'Hueso', f_meat: 'Pollo', f_steak: 'Carne', f_carrot: 'Zanahoria', f_apple: 'Manzana', f_cheese: 'Queso', f_cookie: 'Galleta', f_cupcake: 'Pastelito', f_melon: 'Sandía', f_water: 'Agua', f_milk: 'Leche', f_salmon: 'Salmón', f_egg: 'Huevo', f_rice: 'Arroz', f_pumpkin: 'Calabaza', f_banana: 'Banana', f_berry: 'Arándanos', f_yogurt: 'Yogur', f_peanut: 'Maní', wishOk: '¡Era su antojo!',
+      f_kibble: 'Croquetas', f_bone: 'Hueso', f_meat: 'Pollo', f_steak: 'Carne', f_carrot: 'Zanahoria', f_apple: 'Manzana', f_cheese: 'Queso', f_cookie: 'Galleta', f_cupcake: 'Pastelito', f_melon: 'Sandía', f_water: 'Agua', f_milk: 'Leche', f_salmon: 'Salmón', f_egg: 'Huevo', f_rice: 'Arroz', f_pumpkin: 'Calabaza', f_banana: 'Banana', f_berry: 'Arándanos', f_yogurt: 'Yogur', f_peanut: 'Maní', wishOk: '¡Era su antojo!', gMorning: '¡Buenos días, {p}!', gAfter: '¡Buenas tardes, {p}!', gNight: '¡Buenas noches, {p}!',
       levelUp: '¡Nivel {l}!', grew: '¡{n} creció!', newTrick: 'Truco nuevo: {t}', certH: 'Certificado de adopción', certBy: '{p} adoptó a', certPromise: 'Prometo darle comida, baños, juegos y muchísimo amor.',
       ok: '¡A jugar!', myDogs: 'Mis perritos', adoptMore: 'Adoptar otro', profile: 'Mi perfil', days: 'Días juntos', meals: 'Comidas', baths: 'Baños', tricks: 'Trucos', fetches: 'Lanzamientos', pets: 'Mimos',
       save: 'Guardar', close: 'Cerrar', reset: 'Borrar todo', resetAsk: '¿Seguro? Se borran tus perritos y tu perfil.', yes: 'Sí, borrar', no: 'No',
@@ -53,7 +53,7 @@
       toy_bone: 'Chew toy', toy_bubbles: 'Bubbles', tool_soap: 'Soap', tool_shower: 'Shower', tool_towel: 'Towel', tool_brush: 'Brush', tool_ball: 'Ball', tool_frisbee: 'Frisbee',
       go_beach: 'Go to the beach', go_park: 'Go to the park', sleep: 'Sleep', wake: 'Wake up',
       tab_tricks: 'Tricks', tab_toys: 'Games', tab_care: 'Brush', tab_head: 'Head', tab_eyes: 'Glasses', tab_neck: 'Neck', tab_back: 'Back', none: 'None',
-      f_kibble: 'Kibble', f_bone: 'Bone', f_meat: 'Chicken', f_steak: 'Steak', f_carrot: 'Carrot', f_apple: 'Apple', f_cheese: 'Cheese', f_cookie: 'Cookie', f_cupcake: 'Pupcake', f_melon: 'Melon', f_water: 'Water', f_milk: 'Milk', f_salmon: 'Salmon', f_egg: 'Egg', f_rice: 'Rice', f_pumpkin: 'Pumpkin', f_banana: 'Banana', f_berry: 'Berries', f_yogurt: 'Yogurt', f_peanut: 'Peanut', wishOk: 'Just what they wanted!',
+      f_kibble: 'Kibble', f_bone: 'Bone', f_meat: 'Chicken', f_steak: 'Steak', f_carrot: 'Carrot', f_apple: 'Apple', f_cheese: 'Cheese', f_cookie: 'Cookie', f_cupcake: 'Pupcake', f_melon: 'Melon', f_water: 'Water', f_milk: 'Milk', f_salmon: 'Salmon', f_egg: 'Egg', f_rice: 'Rice', f_pumpkin: 'Pumpkin', f_banana: 'Banana', f_berry: 'Berries', f_yogurt: 'Yogurt', f_peanut: 'Peanut', wishOk: 'Just what they wanted!', gMorning: 'Good morning, {p}!', gAfter: 'Good afternoon, {p}!', gNight: 'Good evening, {p}!',
       levelUp: 'Level {l}!', grew: '{n} grew up!', newTrick: 'New trick: {t}', certH: 'Adoption certificate', certBy: '{p} adopted', certPromise: 'I promise food, baths, playtime and lots of love.',
       ok: "Let's play!", myDogs: 'My puppies', adoptMore: 'Adopt another', profile: 'My profile', days: 'Days together', meals: 'Meals', baths: 'Baths', tricks: 'Tricks', fetches: 'Throws', pets: 'Cuddles',
       save: 'Save', close: 'Close', reset: 'Erase everything', resetAsk: 'Are you sure? This erases your puppies and profile.', yes: 'Yes, erase', no: 'No',
@@ -71,7 +71,7 @@
   const STATS = [['food', 'drum', '#ffa03c'], ['fun', 'ball', '#54e08c'], ['clean', 'tub', '#4fc8ff'], ['energy', 'moon', '#a78bff'], ['love', 'heart', '#ff5c94']];
   const NEED_ROOM = { food: 'kitchen', fun: 'park', clean: 'bath', energy: 'bedroom', love: 'living' };
   const ROOMS = [{ id: 'living', icon: 'sofa', need: 'love' }, { id: 'kitchen', icon: 'bowl', need: 'food' }, { id: 'bath', icon: 'tub', need: 'clean' }, { id: 'salon', icon: 'bow' }, { id: 'park', icon: 'tree', need: 'fun' }, { id: 'bedroom', icon: 'moon', need: 'energy' }, { id: 'vet', icon: 'vet' }];
-  const TRICKS = [['sit', 1, 2.2], ['bark', 1, 1.0], ['paw', 1, 2.2], ['spin', 2, 1.2], ['bow', 2, 1.6], ['roll', 3, 1.7], ['dance', 4, 3.2], ['playdead', 5, 3.0], ['flip', 6, 1.3]];
+  const TRICKS = [['sit', 1, 2.2], ['bark', 1, 1.0], ['paw', 1, 2.2], ['spin', 2, 1.2], ['bow', 2, 1.6], ['roll', 3, 2.7], ['dance', 4, 3.2], ['playdead', 5, 3.0], ['flip', 6, 1.3]];
   const STAGES = [{ scale: 0.88, head: 1.24 }, { scale: 1.06, head: 1.14 }, { scale: 1.22, head: 1.06 }];
   const stageOf = function (lvl) { return lvl < 3 ? 0 : lvl < 6 ? 1 : 2; };
   const xpNeed = function (lvl) { return 22 + lvl * 14; };
@@ -127,10 +127,10 @@
   const XMAS = new Date().getMonth() === 11;
   /* each place has its own air and tune */
   function soundscape() {
-    if (mode === 'title') { snd.music('m_story'); snd.place('l_park'); return; }
+    if (mode === 'title') { snd.music('m_story'); snd.place(clock.night > 0.5 ? 'l_night' : 'l_park'); return; }
     if (mode !== 'game') { snd.music('m_story'); snd.place(''); return; }
-    const r = state.room; snd.music(sleeping ? 'm_night' : r === 'bedroom' ? 'm_night' : r === 'salon' ? 'm_shop' : r === 'park' ? 'm_play' : XMAS && r === 'living' ? 'm_xmas' : 'm_home');
-    snd.place(r === 'park' ? (state.place === 'beach' ? 'l_beach' : 'l_park') : r === 'bedroom' ? 'l_night' : '');
+    const r = state.room; snd.music(sleeping ? 'm_night' : r === 'bedroom' && clock.night > 0.5 ? 'm_night' : r === 'salon' ? 'm_shop' : r === 'park' ? 'm_play' : XMAS && r === 'living' ? 'm_xmas' : 'm_home');
+    snd.place(r === 'park' ? (state.place === 'beach' ? 'l_beach' : clock.night > 0.5 ? 'l_night' : 'l_park') : r === 'bedroom' && (sleeping || clock.night > 0.5) ? 'l_night' : '');
   }
 
   /* ============ scene ============ */
@@ -154,7 +154,18 @@
   const LIGHTS = { def: [0xfff8f0, 0xc89a78, 0.62, 0xffedd2, 1.0], bedroom: [0xa9a4ff, 0x5a3a6a, 0.6, 0xffc890, 0.75], sleep: [0x7f86e8, 0x2c2850, 0.42, 0x8ea0ff, 0.3], park: [0xeaf6ff, 0x8fae60, 0.66, 0xfff0cc, 1.15], salon: [0xffffff, 0xd8a8e8, 0.68, 0xfff4f4, 0.95], race: [0xdcefff, 0x6f9a48, 0.4, 0xfff0cc, 0.78], arena: [0xe8d4ff, 0xb08060, 0.66, 0xffdcb0, 1.1], magic: [0xb8d4ff, 0x3a6a80, 0.62, 0xd8ecff, 0.85] };
   /* the sun comes from the same side as the window painted in each room */
   const SUNX = { living: -3.8, kitchen: 4.2, shelter: -3.6, salon: 2.4, bath: 1.2, bedroom: 2.6, park: 2.6, beach: -2.6, arena: 2.2, camp: 3, sky: -2.4, clinic: 2.4 };
-  function setLights(k) { const L = LIGHTS[k] || LIGHTS.def; hemi.color.setHex(L[0]); hemi.groundColor.setHex(L[1]); hemi.intensity = L[2]; sun.color.setHex(L[3]); sun.intensity = L[4]; const side = SUNX[bgNow] || 3.2; sun.position.set(side, k === 'race' ? 9 : 7, k === 'race' ? 3 : 5); sun.userData.off = sun.position.clone(); sun.target.position.set(0, 0, 0); sun.target.updateMatrixWorld(); rim.position.x = -side; }
+  /* the time of day comes from the clock of the device, or from the settings. dusk and night go from 0 to 1 and blend slowly */
+  const clock = { dusk: 0, night: 0, part: 'day', lit: 'def', t: 0 }, sm01 = function (a, b, x) { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+  function readClock(snap) {
+    const m = store.clock || 'auto', D = new Date(), h = m === 'day' ? 12 : m === 'night' ? 22 : D.getHours() + D.getMinutes() / 60;
+    clock.night = 1 - sm01(5.3, 6.3, h) + sm01(18, 19, h); clock.dusk = sm01(5.3, 6.1, h) * (1 - sm01(6.4, 7.3, h)) + sm01(16.6, 17.7, h) * (1 - sm01(18.2, 19, h)); clock.part = clock.night > 0.5 ? 'night' : clock.dusk > 0.45 ? h < 12 ? 'dawn' : 'dusk' : 'day';
+    worlds.sky(clock, snap); setLights(clock.lit); document.body.dataset.part = clock.part;
+  }
+  const LC = new T.Color(), tint = function (c, hex, k) { c.lerp(LC.setHex(hex), k); };
+  function setLights(k) { clock.lit = k; const n = /magic|arena|sleep/.test(k) ? 0 : clock.night, u = /magic|arena|sleep/.test(k) ? 0 : clock.dusk * (1 - clock.night), open = /^(park|race)$/.test(k), L = k === 'bedroom' && n < 0.5 ? LIGHTS.def : LIGHTS[k] || LIGHTS.def; hemi.color.setHex(L[0]); hemi.groundColor.setHex(L[1]); hemi.intensity = L[2]; sun.color.setHex(L[3]); sun.intensity = L[4]; rim.color.setHex(0xffd6ec); rim.intensity = 0.6;
+    if (open) { tint(hemi.color, 0x7f97ff, n * 0.8); tint(hemi.groundColor, 0x2c3566, n * 0.85); hemi.intensity *= 1 - 0.3 * n - 0.1 * u; tint(sun.color, 0xa9c0ff, n); sun.intensity *= 1 - 0.52 * n - 0.12 * u; tint(sun.color, 0xff9a5c, u * 0.8); tint(hemi.color, 0xffb8c8, u * 0.6); tint(rim.color, 0x8fb0ff, n); rim.intensity = 0.6 + 0.5 * n + 0.3 * u; tint(rim.color, 0xff9a70, u * 0.7); }
+    else if (k !== 'bedroom') { tint(hemi.color, 0xc9b8ff, n * 0.6); hemi.intensity *= 1 - 0.36 * n - 0.14 * u; tint(sun.color, 0xffb872, n * 0.8 + u * 0.7); sun.intensity *= 1 - 0.24 * n - 0.08 * u; tint(rim.color, 0x9fb0ff, n * 0.7); }
+    const side = SUNX[bgNow] || 3.2; sun.position.set(side, k === 'race' ? 9 : 7, k === 'race' ? 3 : 5); sun.userData.off = sun.position.clone(); sun.target.position.set(0, 0, 0); sun.target.updateMatrixWorld(); rim.position.x = -side; }
   /* the 3D places. The camera sits on a small rig: it follows the dog and turns a little when you drag */
   const post = window.PostFX ? window.PostFX(renderer) : null, worlds = window.Worlds(scene), fx = window.FX(scene, camera), rig = { x: 0, z: 0, yaw: 0, want: 0 };
   /* how close the camera comes, per activity: [distance, height of the look] */
@@ -418,7 +429,7 @@
   }
   function joyPct() { return clamp((mood() - 0.2) / 0.72, 0.04, 1); }
   function joyReady() { return joyPct() > 0.97 && Date.now() - (state.joyAt || 0) > 6 * 60000; }
-  function lowNeed() { const s = cur().stats; let low = null; ['food', 'clean', 'energy', 'fun', 'love'].forEach(function (k) { if (s[k] < 42 && (!low || s[k] < s[low])) low = k; }); return low; }
+  function lowNeed() { const s = cur().stats; let low = null; ['food', 'clean', 'energy', 'fun', 'love'].forEach(function (k) { if (s[k] < (k === 'energy' && clock.night > 0.5 ? 70 : 42) && (!low || s[k] < s[low])) low = k; }); return low; }
   function refreshHud() {
     const d = cur(); if (!d || !state.player) return; const nm = { n: d.name };
     avatarPic($('#playerFace'), state.player); $('#dogLabel').textContent = d.name; $('#dogSub').textContent = tr('b_' + d.breed) + ' · ' + tr('st_' + stageOf(d.level)); $('#lvl').textContent = d.level; $('#xpRing').style.setProperty('--p', Math.round(d.xp / xpNeed(d.level) * 100));
@@ -479,7 +490,7 @@
       if (cur().sick) return r0() === 'vet' ? { el: $('#b_check') } : { el: $('#nav [data-room=vet]') }; if (r0() === 'vet') return health.checked() ? { el: $('#nav [data-room=living]') } : { el: $('#b_check') };
       const s = cur().stats, need = lowNeed(), r = state.room, done = { living: s.love > 70, kitchen: s.food > 88, bath: s.clean > 96 && bath.stage === 0 && bath.soap < 0.05, salon: cur().brush > 92, park: s.fun > 88, bedroom: s.energy > 92 }[r];
       if (done && joyReady()) return { el: $('#joyGift') }; if (done && need && NEED_ROOM[need] !== r) return { el: $('#st_' + need) };
-      if (done) { const low = ['kitchen', 'bath', 'park', 'bedroom'].filter(function (q) { return q !== r && s[ROOMS.filter(function (x) { return x.id === q; })[0].need] < 75; })[0]; return low ? { el: $('#nav [data-room=' + low + ']') } : r === 'living' ? { el: $('#tray .item') } : { el: $('#b_adv') }; }
+      if (done) { const low = ['kitchen', 'bath', 'park', 'bedroom'].filter(function (q) { return q !== r && s[ROOMS.filter(function (x) { return x.id === q; })[0].need] < 75; })[0]; return low ? { el: $('#nav [data-room=' + low + ']') } : clock.night > 0.5 && r !== 'bedroom' && s.energy < 92 ? { el: $('#nav [data-room=bedroom]') } : r === 'living' ? { el: $('#tray .item') } : { el: $('#b_adv') }; }
       if (r === 'kitchen' || r === 'bedroom') return { el: $(r === 'kitchen' ? (lab.wish(cur()) ? '#fd_w' : '#fd_0') : '#tray .item') }; if (r === 'park') return { at: function () { return tmpV.set(rig.x + 1.1, 0, -1.2); } }; if (r === 'bath' && tool !== BATHTOOL[bath.stage]) return { el: $('#step_' + BATHTOOL[bath.stage]) }; return { rub: 1, at: function () { return dog.point('body', tmpV); } };
     },
     update: function (dt) {
@@ -579,7 +590,7 @@
   function toggleSleep() {
     if (seq) return; if (!sleeping && dog.hold !== 'lie') { seq = true; sfx.tap(); toBed(function () { seq = false; toggleSleep(); }); return; }
     sleeping = !sleeping; sfx.toggle();
-    if (sleeping) { worlds.dim(0.3, 0.33, 0.62); setLights('sleep'); sfx.yawn(); dog.play('yawn', 1.4, null); dog.hold = 'sleep'; hint('h_sleep', null, true); near = SHOT.bedroom[0] * 0.86; }
+    if (sleeping) { const k = clock.night > 0.5 ? 1 : 0.4; worlds.dim(0.3 * k, 0.33 * k, 0.62 * k); setLights('sleep'); sfx.yawn(); dog.play('yawn', 1.4, null); dog.hold = 'sleep'; hint('h_sleep', null, true); near = SHOT.bedroom[0] * 0.86; }
     else { worlds.dim(1, 1, 1); setLights('bedroom'); dog.hold = 'lie'; near = SHOT.bedroom[0]; dog.play('yawn', 1.5, function () { sfx.happy(pitch()); }); hint('h_bedroom'); gainXp(3); }
     if (sleeping) comp.play('night', true); else comp.calm(); soundscape(); buildTray(); refreshHud();
   }
@@ -698,8 +709,9 @@
       if (falling === null && props.foodSlot.children.length && every('hot', 0.16, dt)) fx.puff({ x: props.bowl.position.x + R1(-0.1, 0.1), y: 0.45, z: props.bowl.position.z }, { v: [0, 0.4, 0], s: 0.13, grow: 2.4, a: 0.5, life: 1.2, lift: 0.4 });
     } else if (bgNow === 'park' || bgNow === 'beach' || bgNow === 'camp') {
       if (XMAS && bgNow === 'park') { if (every('snow', 0.075 / q, dt)) spawn(Math.random() < 0.25 ? TEX.snow : TEX.spark, x + R1(-4.5, 4.5), R1(2.6, 3.8), z + R1(-3, 2), { vx: R1(-0.2, 0.1), vy: -R1(0.45, 0.8), life: 6, size: R1(0.05, 0.13), wob: 1.4, floor: 0.03 }); }
-      else if (bgNow === 'park' && every('petal', 0.7, dt)) spawn(Math.random() < 0.5 ? TEX.leaf : TEX.dot, x + 4, R1(1.2, 3), z + R1(-2, 1), { vx: -R1(0.5, 0.9), vy: -0.2, life: 6, size: R1(0.07, 0.14), wob: 2, color: Math.random() < 0.5 ? 0xffc4dc : 0xffffff, floor: 0.03 });
-      if (every('fly', 7, dt)) { const s = Math.random() < 0.5 ? -1 : 1; spawn(TEX.fly, x + s * 3, R1(0.9, 1.7), z + R1(-0.6, 0.8), { vx: -s * 0.55, vy: 0.02, life: 9, size: 0.2, wob: 5, flap: 1 }); if (dog && !dog.busy() && !ptr) { dog.lookX = s * 0.8; } } if (bgNow === 'beach' && every('spray', 0.35, dt)) fx.puff({ x: x + R1(-4, 4), y: 0.15, z: -4.3 }, { v: [0.1, 0.5, 0.3], s: 0.35, a: 0.3, life: 1.3 });
+      if (clock.night > 0.5) { if (every('glowfly', 0.42, dt)) spawn(TEX.spark, x + R1(-3.6, 3.6), R1(0.25, 1.7), z + R1(-2.6, 0.9), { vx: R1(-0.18, 0.18), vy: R1(-0.02, 0.09), life: R1(2.5, 4.5), size: R1(0.07, 0.14), wob: 2.6, color: 0xe8ff8a }); }
+      else if (!XMAS && bgNow === 'park' && every('petal', 0.7, dt)) spawn(Math.random() < 0.5 ? TEX.leaf : TEX.dot, x + 4, R1(1.2, 3), z + R1(-2, 1), { vx: -R1(0.5, 0.9), vy: -0.2, life: 6, size: R1(0.07, 0.14), wob: 2, color: Math.random() < 0.5 ? 0xffc4dc : 0xffffff, floor: 0.03 });
+      if (clock.night < 0.5 && every('fly', 7, dt)) { const s = Math.random() < 0.5 ? -1 : 1; spawn(TEX.fly, x + s * 3, R1(0.9, 1.7), z + R1(-0.6, 0.8), { vx: -s * 0.55, vy: 0.02, life: 9, size: 0.2, wob: 5, flap: 1 }); if (dog && !dog.busy() && !ptr) { dog.lookX = s * 0.8; } } if (bgNow === 'beach' && every('spray', 0.35, dt)) fx.puff({ x: x + R1(-4, 4), y: 0.15, z: -4.3 }, { v: [0.1, 0.5, 0.3], s: 0.35, a: 0.3, life: 1.3 });
     } else if (bgNow === 'salon') { if (every('glam', 0.24, dt)) spawn(TEX.star, x + R1(-2.4, 2.4), R1(0.4, 2.4), z + R1(-1.4, 0.6), { vy: 0.12, life: 1.2, size: R1(0.05, 0.14) }); if (every('scent', 1.3, dt)) fx.puff({ x: R1(-2, 2), y: 0.3, z: -1 }, { v: [0, 0.25, 0], s: 0.4, grow: 1.8, a: 0.14, life: 3, c: new T.Color(0xffc9e6) }); }
     else if (bgNow === 'bedroom') { if (every('moon', 0.4, dt)) spawn(TEX.gold, x + R1(-2.4, 2.4), R1(0.9, 2.6), z + R1(-1.4, 0.4), { vy: 0.05, life: 2.6, size: R1(0.04, 0.1) }); }
     else if (bgNow === 'living' && XMAS && decor && decor.visible && every('tree', 0.22, dt)) spawn(TEX.spark, decor.position.x + R1(-0.5, 0.5), R1(0.4, 1.8), decor.position.z + 0.4, { vy: 0.02, life: 0.8, size: 0.1, color: pick([0xff6a7a, 0xffd23f, 0x7de0ff, 0x8dff9c]) });
@@ -809,8 +821,11 @@
     document.querySelectorAll('#breedDots i').forEach(function (d, i) { d.classList.toggle('on', i === breedIdx); });
   }
   function startGame(first) {
-    mode = 'game'; joyWas = -1; gone = {}; show('hud'); const d = cur(); makeDog(d.look, d); comp.build(); buildStats(); enterRoom(first ? 'living' : (state.room || 'living'), first ? 'mute' : true); resize(); if (!first) life.hello();
+    mode = 'game'; joyWas = -1; gone = {}; show('hud'); const d = cur(); makeDog(d.look, d); comp.build(); buildStats(); enterRoom(first ? 'living' : (state.room || 'living'), first ? 'mute' : true); resize(); if (!first) { life.hello(); after(0.9, greet); }
   }
+
+  /* good morning, good evening: the game knows what time it is where the player lives */
+  function greet() { if (mode !== 'game' || adv.active()) return; const p = clock.part, h = store.clock && store.clock !== 'auto' ? (p === 'night' ? 22 : 10) : new Date().getHours(), n = state.player ? state.player.name : ''; banner('{i:' + (p === 'night' ? 'moon' : 'sun') + '} ' + tr(p === 'night' ? 'gNight' : h < 12 ? 'gMorning' : 'gAfter', { p: n }), 2600); }
 
   /* modal */
   let onClose = null;
@@ -841,6 +856,7 @@
     row('globe', es ? 'Idioma' : 'Language', null, function () { toggleLang(); settings(); }, es ? 'Español' : 'English');
     row(store.sound ? 'sound' : 'mute', es ? 'Sonido y música' : 'Sound and music', store.sound, function () { setSound(!store.sound); sfx.toggle(); settings(); });
     row('bark', es ? 'Voz de la narradora' : 'Narrator voice', store.voice, function () { store.voice = !store.voice; sfx.toggle(); if (!store.voice) snd.hush(); else snd.say('p1'); save(); settings(); });
+    { const m = store.clock || 'auto', T3 = { auto: ['Automática', 'Automatic'], day: ['Siempre de día', 'Always day'], night: ['Siempre de noche', 'Always night'] }; row(m === 'night' ? 'moon' : 'sun', es ? 'Hora del juego' : 'Time of day', null, function () { store.clock = { auto: 'day', day: 'night', night: 'auto' }[m]; sfx.toggle(); readClock(); soundscape(); save(); settings(); }, T3[m][es ? 0 : 1]); }
     row('dog', tr('myDogs'), null, kennel); row('friends', es ? 'Cambiar de jugador' : 'Switch player', null, function () { closeModal(); save(); goWho(); });
     row('northstar', es ? 'Ver la historia otra vez' : 'Watch the story again', null, function () { closeModal(); window.Intro(G, function () { startGame(false); }); });
     const ask = h('button', { class: 'btn ghost small', text: es ? 'Borrar este perfil' : 'Erase this profile', on: { click: function () { const r = h('div', { class: 'rowbtns' }, h('p', { style: 'width:100%', text: es ? '¿Seguro? Se borran {p} y sus perritos.'.replace('{p}', state.player.name) : 'Are you sure? This erases {p} and their puppies.'.replace('{p}', state.player.name) }), h('button', { class: 'btn small', text: tr('no'), on: { click: settings } }), h('button', { class: 'btn ghost small', text: tr('yes'), on: { click: function () { store.profiles.splice(store.who, 1); store.who = 0; state = store.profiles[0] || blank(); save(); closeModal(); goTitle(); } } })); ask.replaceWith(r); r.scrollIntoView({ behavior: 'smooth' }); } } }); s.append(ask);
@@ -891,7 +907,7 @@
     const sc = studioSet.sc, c = studioSet.c; let obj;
     if (q.look) {
       const mk = JSON.stringify(q.look); if (mk !== modelKey) { if (model) model.dispose(); model = new Dog(q.look, { shells: 8, cell: 0.03 }); modelKey = mk; model.mood = 0.9; model.setGrowth(1, 1.18); }
-      const p = model; obj = p.root; SLOTS.forEach(function (s) { p.setAccessory(s, q.acc[s] || null); }); sc.add(obj); p.yaw = p.targetYaw = q.pose ? 0.7 : 0.32; const dur = { flip: 1.3, roll: 1.7, spin: 1.2, bark: 1 }[q.pose] || 3, at = { flip: 0.6, roll: 0.85, spin: 0.35, bark: 0.1, playdead: 1.4 }[q.pose] || 0.9; p.t = 10; p.play(q.pose || 'idle', q.pose ? dur : 0); p.actionStart = 10 - at; p.blink = 2; for (let i = 0; i < 40; i++) { p.t = 10; p.update(0.0001 + (i ? 0 : 0.02)); for (const k in p.P) p.S[k] = k === 'eye' && q.pose !== 'playdead' ? 1 : p.P[k]; if (i > 2) break; } p.t = 10; p.update(0.0001); p.blobs.forEach(function (b) { b.visible = false; });
+      const p = model; obj = p.root; SLOTS.forEach(function (s) { p.setAccessory(s, q.acc[s] || null); }); sc.add(obj); p.yaw = p.targetYaw = q.pose ? 0.7 : 0.32; const dur = { flip: 1.3, roll: 2.7, spin: 1.2, bark: 1 }[q.pose] || 3, at = { flip: 0.6, roll: 1.25, spin: 0.35, bark: 0.1, playdead: 1.4 }[q.pose] || 0.9; p.t = 10; p.play(q.pose || 'idle', q.pose ? dur : 0); p.actionStart = 10 - at; p.blink = 2; for (let i = 0; i < 40; i++) { p.t = 10; p.update(0.0001 + (i ? 0 : 0.02)); for (const k in p.P) p.S[k] = k === 'eye' && q.pose !== 'playdead' ? 1 : p.P[k]; if (i > 2) break; } p.t = 10; p.update(0.0001); p.blobs.forEach(function (b) { b.visible = false; });
       if (q.pose) { const y = q.pose === 'flip' ? 1.35 : q.pose === 'dance' ? 0.72 : 0.55; c.position.set(0, y + 0.6, 7.2); c.lookAt(0, y, 0); } else { const hy = p.A.hy; c.position.set(0.1, hy + 0.12, 3.7); c.lookAt(0.12, hy + 0.02, 0.3); }
     } else {
       obj = q.make(); const w = new T.Group(); w.add(obj); w.rotation.y = q.flat ? 0 : -0.45; sc.add(w); w.updateMatrixWorld(true); const bs = new T.Box3().setFromObject(w), ce = bs.getCenter(new T.Vector3()), sz = q.frame || bs.getSize(new T.Vector3()).length(); if (q.frame) ce.set(0, 0.12 + (q.lift || 0), 0); const D = sz * 1.42 + 0.05; c.position.set(ce.x, ce.y + Math.sin(q.tilt) * D * 1.4, ce.z + Math.cos(q.tilt) * D * 1.4); c.lookAt(ce); obj = w;
@@ -969,10 +985,10 @@
     if (mode === 'game' && cur() && !adv.active()) {
       const d = cur(), s = d.stats;
       if (sleeping) { const e0 = s.energy; s.energy = Math.min(100, s.energy + dt * 6); zz -= dt; if (zz <= 0) { zz = 1.9; const p = dog.point('head', tmpV); spawn(TEX.zzz, p.x + 0.3, p.y + 0.3, p.z, { vx: 0.2, vy: 0.4, life: 2, size: 0.3, grow: 0.6, wob: 2 }); sfx.snore(); } if (e0 < 100 && s.energy >= 100) { gainXp(4); life.earn(5, dog); life.did('sleep'); after(0.8, function () { if (sleeping) toggleSleep(); }); } }
-      tick += dt;
+      tick += dt; dog.sleepy = clock.night;
       if (tick >= 1) {
         tick = 0; const dec = function (k, v) { if (s[k] > 20) s[k] = Math.max(20, s[k] - v); };
-        dec('food', 0.07); dec('fun', 0.06); dec('clean', 0.035); dec('love', 0.04); if (!sleeping) dec('energy', 0.04); if (d.brush > 15) d.brush -= 0.05;
+        dec('food', 0.07); dec('fun', 0.06); dec('clean', 0.035); dec('love', 0.04); if (!sleeping) dec('energy', clock.night > 0.5 ? 0.06 : 0.04); if (d.brush > 15) d.brush -= 0.05;
         if (state.room !== 'bath') dog.setDirt(clamp((70 - s.clean) / 50, 0, 1));
         dog.setMess(clamp((70 - d.brush) / 50, 0, 1)); if (Math.floor(now) % 6 === 0) save();
       }
@@ -982,7 +998,7 @@
     fx.update(dt); meal.update(dt); updateParts(dt);
     if (adv.active()) { adv.update(dt); if (dog && dog.root.visible) aura(dt, dog, dog.acc.aura); }
     else { if (mode === 'game' && !home.active()) wander(dt); placeCam(dt); }
-    worlds.update(dt, now); if (decor && decor.visible) decorTick(now);
+    if ((clock.t += dt) > 15) { clock.t = 0; const p = clock.part; readClock(); if (p !== clock.part && mode === 'game' && !adv.active() && !home.active()) { greet(); soundscape(); } } worlds.update(dt, now); if (decor && decor.visible) decorTick(now);
     /* keep it smooth on older tablets: the blur goes first, then some fur, then the pixels */
     if (raw < 0.2) { fpsT += raw; fpsN++; if (fpsT > 3) { const f = fpsN / fpsT; fpsT = fpsN = 0; if (f < 42 && settle-- <= 0) { if (!document.body.classList.contains('lowfx')) document.body.classList.add('lowfx'); else if (post && post.depth && post.level() < 1) post.level(1); else if (dprCap > 1.5) { dprCap = 1.5; resize(); } else if (quality < 3) { quality++; if (dog) dog.setQuality(quality); worlds.quality(quality); fx.quality(quality === 2 ? 0.7 : 0.5); } else if (post && post.level() < 2) post.level(2); else if (dprCap > 1) { dprCap = Math.max(1, dprCap - 0.25); resize(); } settle = 1; } } }
     if (photoQ.length && (frameN++ % 3) === 0) takePhoto(); else frameN++;
@@ -991,7 +1007,7 @@
 
   /* ============ boot ============ */
   function start(hot) {
-    load(hot); resize(); applyLang(); setSound(store.sound); goTitle();
+    load(hot); readClock(true); resize(); applyLang(); setSound(store.sound); goTitle();
     requestAnimationFrame(frame);
     const off = function () { const l = $('#loading'); if (!l) return; l.style.opacity = 0; setTimeout(function () { l.remove(); }, 500); }; worlds.now().ready.then(function () { requestAnimationFrame(function () { requestAnimationFrame(off); }); });
     /* fetch the baked light early, then build the room the player will see first */

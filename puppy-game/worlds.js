@@ -34,7 +34,11 @@
   function tex(k) { if (texs[k]) return texs[k]; if (!PAINT[k]) return null; const c = document.createElement('canvas'); c.width = c.height = N; PAINT[k](c.getContext('2d')); const mk = function (srgb) { const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (srgb) t.encoding = T.sRGBEncoding; return t; }; return (texs[k] = [mk(true), mk(false)]); }
 
   /* ---------- the material: baked light times colour, live reflections, live dog shadows ---------- */
-  const U = { uT: { value: 0 }, uMul: { value: new T.Color(1, 1, 1) }, uHaze: { value: new T.Color(0.8, 0.92, 1) }, uHazeK: { value: 0 }, uShade: { value: new T.Color(0.42, 0.36, 0.52) } };
+  const U = { uT: { value: 0 }, uMul: { value: new T.Color(1, 1, 1) }, uHaze: { value: new T.Color(0.8, 0.92, 1) }, uHazeK: { value: 0 }, uShade: { value: new T.Color(0.42, 0.36, 0.52) },
+    /* the time of day: what is behind the windows, how dark the room was made on purpose, and up to three lamps that are on */
+    uOut: { value: new T.Color(1, 1, 1) }, uDim: { value: new T.Color(1, 1, 1) }, uNite: { value: 0 }, uWall: { value: new T.Vector2(-99, -99) }, uLamp: { value: [new T.Vector4(0, 9, 0, 0), new T.Vector4(0, 9, 0, 0), new T.Vector4(0, 9, 0, 0)] }, uLampC: { value: new T.Color(0, 0, 0) } };
+  const LAMPLIGHT = 'uniform vec4 uLamp[3]; uniform vec3 uLampC; vec3 lamps(vec3 w, vec3 n){ float s = 0.0; for (int i = 0; i < 3; i++) { vec3 d = uLamp[i].xyz - w; float q = length(d); s += uLamp[i].w * (0.4 + 0.6 * max(0.0, dot(n, d / q))) / (1.0 + q * q * 0.3); } return uLampC * s; }';
+  window.LAMPLIGHT = LAMPLIGHT;
   const mats = {};
   function material(k) {
     if (mats[k]) return mats[k]; const d = window.SET_MATS[k], tx = d[3] && tex(d[3]), glow = d[6] || 0;
@@ -42,14 +46,14 @@
     m.envMapIntensity = d[2] ? 1.25 : 0.55;
     m.onBeforeCompile = function (s) {
       Object.assign(s.uniforms, U); s.uniforms.uGlow = { value: glow };
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 bake; attribute float sway; varying vec3 vBake; uniform float uT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBake = bake * bake * 2.0; { float ph = position.x * 0.8 + position.z * 0.6; float g = sin(uT * 1.6 + ph) + 0.5 * sin(uT * 3.7 + ph * 2.3); transformed.x += g * 0.035 * sway; transformed.z += cos(uT * 1.3 + ph) * 0.02 * sway; transformed.y += sin(uT * 2.9 + ph * 3.0) * 0.008 * sway; }');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBake; uniform vec3 uMul, uHaze, uShade; uniform float uHazeK, uGlow;').replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
-        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float sh = getShadowMask(); vec3 lit = vBake * mix(uShade, vec3(1.0), sh) * mix(uMul, vec3(1.0), clamp(uGlow, 0.0, 1.0)); float lum = clamp(dot(vBake, vec3(0.33)), 0.0, 1.0); reflectedLight.directDiffuse = vec3(0.0); reflectedLight.indirectDiffuse = material.diffuseColor * lit; reflectedLight.directSpecular = vec3(0.0); reflectedLight.indirectSpecular *= (0.25 + 0.75 * lum) * uMul; if (uGlow > 0.0) { reflectedLight.indirectDiffuse = diffuseColor.rgb * (0.8 + uGlow * 0.35); reflectedLight.indirectSpecular = vec3(0.0); } }')
-        .replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze * uMul, uHazeK * smoothstep(13.0, 62.0, length(vViewPosition)));\n#include <tonemapping_fragment>');
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 bake; attribute float sway; varying vec3 vBake, vWp; uniform float uT;').replace('#include <project_vertex>', '#include <project_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBake = bake * bake * 2.0; { float ph = position.x * 0.8 + position.z * 0.6; float g = sin(uT * 1.6 + ph) + 0.5 * sin(uT * 3.7 + ph * 2.3); transformed.x += g * 0.035 * sway; transformed.z += cos(uT * 1.3 + ph) * 0.02 * sway; transformed.y += sin(uT * 2.9 + ph * 3.0) * 0.008 * sway; }');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBake, vWp; uniform vec3 uMul, uOut, uDim, uHaze, uShade; uniform vec2 uWall; uniform float uHazeK, uGlow, uNite;' + LAMPLIGHT).replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float sh = getShadowMask(); float ot = max(step(vWp.x, uWall.x), step(vWp.z, uWall.y)); vec3 mu = mix(uMul, uOut, ot); vec3 lit = (vBake * mu + lamps(vWp, inverseTransformDirection(normal, viewMatrix)) * (0.35 + 0.65 * min(1.0, dot(vBake, vec3(0.6))))) * mix(uShade, vec3(1.0), sh); float lum = clamp(dot(vBake, vec3(0.33)), 0.0, 1.0); reflectedLight.directDiffuse = vec3(0.0); reflectedLight.indirectDiffuse = material.diffuseColor * lit; reflectedLight.directSpecular = vec3(0.0); reflectedLight.indirectSpecular *= (0.25 + 0.75 * lum) * mu; if (uGlow > 0.0) { reflectedLight.indirectDiffuse = diffuseColor.rgb * (0.8 + uGlow * 0.35); reflectedLight.indirectSpecular = vec3(0.0); } }')
+        .replace('#include <tonemapping_fragment>', 'if (uGlow < 0.5) { float nk = uNite * max(step(vWp.x, uWall.x), step(vWp.z, uWall.y)); gl_FragColor.rgb = mix(gl_FragColor.rgb, dot(gl_FragColor.rgb, vec3(0.3, 0.59, 0.11)) * vec3(0.55, 0.85, 1.7), nk * 0.45); }\ngl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze * uDim, uHazeK * smoothstep(13.0, 62.0, length(vViewPosition)));\n#include <tonemapping_fragment>');
     };
     const lawn = k === 'lawn' || k === 'nightLawn' || /^hill|nightHill/.test(k); if (lawn) { const was = m.onBeforeCompile; m.onBeforeCompile = function (s) { was(s); s.uniforms.uNear = { value: /awn$/.test(k) ? 1 : 0 };
-      s.vertexShader = s.vertexShader.replace('varying vec3 vBake;', 'varying vec3 vBake; varying vec3 vW;').replace('vBake = bake', 'vW = position; vBake = bake');
-      s.fragmentShader = s.fragmentShader.replace('varying vec3 vBake;', 'varying vec3 vBake; varying vec3 vW; uniform float uNear; float lh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float ln(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(lh(i), lh(i + vec2(1, 0)), f.x), mix(lh(i + vec2(0, 1)), lh(i + vec2(1, 1)), f.x), f.y); }')
+      s.vertexShader = s.vertexShader.replace('varying vec3 vBake, vWp;', 'varying vec3 vBake, vWp; varying vec3 vW;').replace('vBake = bake', 'vW = position; vBake = bake');
+      s.fragmentShader = s.fragmentShader.replace('varying vec3 vBake, vWp;', 'varying vec3 vBake, vWp; varying vec3 vW; uniform float uNear; float lh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float ln(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(lh(i), lh(i + vec2(1, 0)), f.x), mix(lh(i + vec2(0, 1)), lh(i + vec2(1, 1)), f.x), f.y); }')
         .replace('#include <color_fragment>', '#include <color_fragment>\n{ float d = length(vViewPosition), p = ln(vW.xz * 0.35) * 0.55 + ln(vW.xz * 1.3 + 7.0) * 0.45, tu = ln(vW.xz * 9.0) * 0.6 + ln(vW.xz * 23.0) * 0.4; diffuseColor.rgb *= mix(vec3(0.72, 0.86, 0.7), vec3(1.16, 1.06, 0.82), p) * (1.0 + (tu - 0.5) * 0.35 * smoothstep(40.0, 8.0, d)); diffuseColor.rgb *= mix(1.0, 0.5, uNear * smoothstep(13.0, 7.5, d)); }'); }; }
     m.customProgramCacheKey = function () { return 'baked' + (glow ? 1 : 0) + (lawn ? 'L' : ''); };
     return (mats[k] = m);
@@ -57,16 +61,17 @@
 
   /* ---------- skies ---------- */
   const DOMES = { day: ['#3f9df2', '#8fd0ff', '#e6f7ff', 0], beach: ['#2f9bef', '#7fd2ff', '#fff3dc', 0], night: ['#121a4e', '#26307e', '#4d4da6', 1], aurora: ['#0a1240', '#142a66', '#2b6f8e', 2], dusk: ['#32206e', '#8a3f9e', '#ff9f86', 1] };
-  const domeU = { a: { value: new T.Color() }, b: { value: new T.Color() }, c: { value: new T.Color() }, uK: { value: 0 }, uT: U.uT, uSun: { value: new T.Vector3(0, 1, 0) }, uMul: U.uMul };
+  const domeU = { a: { value: new T.Color() }, b: { value: new T.Color() }, c: { value: new T.Color() }, uK: { value: 0 }, uT: U.uT, uSun: { value: new T.Vector3(0, 1, 0) }, uDim: U.uDim, uDay: { value: 1 }, uOrb: { value: new T.Vector4(0, 1, 0, 0) }, uMoon: { value: 0 } };
   const dome = new T.Mesh(new T.SphereGeometry(80, 32, 24), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: domeU, vertexShader: 'varying vec3 d; void main(){ d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `varying vec3 d; uniform vec3 a, b, c, uSun, uMul; uniform float uK, uT;
+    fragmentShader: `varying vec3 d; uniform vec3 a, b, c, uSun, uDim; uniform vec4 uOrb; uniform float uK, uT, uDay, uMoon;
       float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
       void main(){ vec3 n = normalize(d); float y = max(0.0, n.y); vec3 k = mix(c, b, smoothstep(0.0, 0.22, y)); k = mix(k, a, smoothstep(0.18, 0.75, y));
-        if (uK < 0.5) { float s = max(0.0, dot(n, uSun)); k += vec3(1.0, 0.85, 0.55) * (pow(s, 24.0) * 0.22 + pow(s, 700.0) * 2.0); }
-        else { vec2 q = vec2(atan(n.x, -n.z) * 26.0, n.y * 30.0); vec2 id = floor(q), f = fract(q) - 0.5; float r = h(id); vec2 o = vec2(h(id + 3.1), h(id + 7.7)) * 0.6 - 0.3; float st = step(0.62, r) * smoothstep(0.13 * (0.4 + r * 0.6), 0.0, length(f - o)); k += st * vec3(0.95, 0.97, 1.0) * (0.55 + 0.45 * sin(uT * (1.0 + r * 3.0) + r * 40.0)) * smoothstep(0.03, 0.2, y); }
+        { float s = max(0.0, dot(n, uSun)); k += uDay * vec3(1.0, 0.85, 0.55) * (pow(s, 24.0) * 0.22 + pow(s, 700.0) * 2.0); }
+        if (uK > 0.01) { vec2 q = vec2(atan(n.x, -n.z) * 26.0, n.y * 30.0); vec2 id = floor(q), f = fract(q) - 0.5; float r = h(id); vec2 o = vec2(h(id + 3.1), h(id + 7.7)) * 0.6 - 0.3; float st = step(0.62, r) * smoothstep(0.13 * (0.4 + r * 0.6), 0.0, length(f - o)); k += st * vec3(0.95, 0.97, 1.0) * (0.55 + 0.45 * sin(uT * (1.0 + r * 3.0) + r * 40.0)) * smoothstep(0.03, 0.2, y) * min(1.0, uK); }
+        if (uOrb.w > 0.01) { vec3 o = normalize(uOrb.xyz); float s = max(0.0, dot(n, o)); vec3 q = n - o; float m = smoothstep(0.99885, 0.99905, s), cr = ns(q.xy * 46.0 + 3.0) * 0.6 + ns(q.xy * 100.0) * 0.4; vec3 moon = vec3(1.0, 0.97, 0.86) * (0.84 + 0.22 * cr), sun = vec3(1.7, 1.05, 0.5); vec3 hal = mix(vec3(1.0, 0.5, 0.2) * (pow(s, 14.0) * 0.55 + pow(s, 160.0) * 0.6), vec3(0.42, 0.52, 0.95) * (pow(s, 60.0) * 0.28 + pow(s, 700.0) * 0.5), uMoon); k = mix(k, mix(sun, moon, uMoon), m * uOrb.w) + hal * uOrb.w * (1.0 - m); }
         if (uK > 1.5) { float x = atan(n.x, -n.z); for (int i = 0; i < 3; i++) { float fi = float(i); float w = 0.075 + fi * 0.045 + 0.03 * sin(x * 2.3 + uT * 0.13 + fi * 2.0) + 0.03 * ns(vec2(x * 4.0 + fi * 9.0, uT * 0.15)); float t = (y - w) / 0.24; float band = step(0.0, t) * exp(-t * 4.5) * smoothstep(0.0, 0.07, t); float ray = 0.45 + 0.75 * ns(vec2(x * 24.0 + fi * 31.0, uT * 0.5)); k += band * ray * mix(vec3(0.15, 1.0, 0.65), vec3(0.65, 0.3, 1.0), clamp(t * 1.8 + fi * 0.2, 0.0, 1.0)) * 0.95; } }
-        gl_FragColor = vec4(k * uMul, 1.0);
+        gl_FragColor = vec4(k * uDim, 1.0);
         #include <encodings_fragment>
       }` }));
   dome.renderOrder = -10; dome.frustumCulled = false;
@@ -99,10 +104,17 @@
   }
   const BEAMS = { living: [[-4.95, 1.4, -2.4], [-4.95, 1.4, 0.6], 2.4, 5.2], shelter: [[-4.95, 1.45, -2.3], [-4.95, 1.45, 0.8], 2.3, 5.2], kitchen: [[1.05, 2.0, -4.2], [3.15, 2.0, -4.2], 1.7, 4.8], bath: [[-0.85, 1.75, -4.2], [0.85, 1.75, -4.2], 1.8, 4.2] };
 
-  const haloU = { uH: { value: 400 }, uT: U.uT };
+  const haloU = { uH: { value: 400 }, uT: U.uT, uOn: { value: 0.55 } };
+  /* ---------- the time of day ---------- */
+  const HOUR = {
+    day: { dome: null, open: [1, 1, 1], room: [1, 1, 1], out: [1, 1, 1], bed: [4.6, 3.7, 2.5], lamp: 0 },
+    dusk: { dome: ['#3a55b8', '#d9809f', '#ffb873'], open: [0.86, 0.5, 0.44], room: [0.62, 0.42, 0.36], out: [0.9, 0.5, 0.4], bed: [2.5, 1.35, 1.0], lamp: 0.5 },
+    night: { dome: ['#0b1240', '#1f2c78', '#4456ad'], open: [0.075, 0.12, 0.34], room: [0.075, 0.08, 0.2], out: [0.035, 0.06, 0.18], bed: [1, 1, 1], lamp: 1 },
+  };
+  const LAMPS = { living: [[-2.45, 2.25, -3.3, 2.0], [0.4, 3.4, 0.9, 0.9]], kitchen: [[-1.9, 3.1, -1.6, 1.25], [1.9, 3.1, -1.6, 1.25]], bath: [[0, 3.4, -1.0, 1.9]], salon: [[-2.05, 2.6, -3.4, 0.7], [2.05, 2.6, -3.4, 0.7], [0, 3.6, 0.5, 0.6]], shelter: [[0, 3.6, 0, 1.1]], clinic: [[-1.7, 3.45, -1.1, 0.9], [1.7, 3.45, -1.1, 0.9]], bedroom: [], park: [[2.0, 2.7, -5.6, 1.9]] };
   /* ================= */
   window.Worlds = function (scene) {
-    const cache = {}, imgs = {}; let now = null, quality = 1; const mulTo = new T.Color(1, 1, 1);
+    const cache = {}, imgs = {}; let now = null, quality = 1; const C1 = function () { return new T.Color(1, 1, 1); }, dimTo = C1(), base = C1(), outB = C1(), sky = { dusk: 0, night: 0 }, sw = { v: 0 }, tc = C1();
     scene.add(dome); dome.visible = false;
     function light(name) { return imgs[name] || (imgs[name] = new Promise(function (res) { const i = new Image(); i.onload = function () { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); try { res(x.getImageData(0, 0, i.width, i.height).data); } catch (e) { res(null); } }; i.onerror = function () { res(null); }; i.src = (window.LIGHT_PATH || 'light/') + name + '.png'; })); }
     function build(name) {
@@ -110,31 +122,43 @@
       s.parts.forEach(function (p) {
         const n = p.pos.length / 3, geo = new T.BufferGeometry(), nn = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) nn[i * 4 + k] = Math.round(p.nor[i * 3 + k] * 127);
         geo.setAttribute('position', new T.BufferAttribute(new Float32Array(p.pos), 3)); geo.setAttribute('normal', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(nn, 4), 3, 0, true)); geo.setAttribute('uv', new T.BufferAttribute(new Float32Array(p.uv), 2)); const b = new Uint8Array(n * 4).fill(180); geo.setAttribute('bake', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(b, 4), 3, 0, true)); geo.setAttribute('sway', new T.BufferAttribute(new Float32Array(p.sway), 1)); geo.setIndex(new T.BufferAttribute(n > 65535 ? new Uint32Array(p.idx) : new Uint16Array(p.idx), 1));
-        const m = new T.Mesh(geo, material(p.mat)); m.receiveShadow = true; w.bake.push({ a: geo.attributes.bake.data, start: p.start, n: n });
+        const m = new T.Mesh(geo, material(p.mat)); m.receiveShadow = true; if (p.mat === 'glowMoon') (w.moon = w.moon || []).push(m); w.bake.push({ a: geo.attributes.bake.data, start: p.start, n: n });
         if (p.dyn) { let d = w.dyn[p.dyn]; if (!d) { d = w.dyn[p.dyn] = new T.Group(); const o = s.dyn[p.dyn]; d.position.set(o[0], o[1], o[2]); d.userData.home = d.position.clone(); g.add(d); } d.add(m); } else g.add(m);
       });
       s.pics.forEach(function (p) { const m = new T.Mesh(new T.PlaneGeometry(p[3], p[3]), new T.MeshBasicMaterial({ color: 0xdff2ff })); m.position.set(p[0], p[1], p[2]); g.add(m); w.pics.push(m); });
       if (s.halos.length) { const P = [], C = [], Z = []; s.halos.forEach(function (h) { const c = lin(window.SET_MATS[h[4]][0]); P.push(h[0], h[1], h[2]); C.push(c.r, c.g, c.b); Z.push(h[3] * (h[3] > 0.4 ? 4.5 : h[3] > 0.1 ? 8 : 6)); }); const hg = new T.BufferGeometry(); hg.setAttribute('position', new T.Float32BufferAttribute(P, 3)); hg.setAttribute('color', new T.Float32BufferAttribute(C, 3)); hg.setAttribute('sz', new T.Float32BufferAttribute(Z, 1));
-        const hm = new T.Points(hg, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, vertexColors: true, uniforms: haloU, vertexShader: 'attribute float sz; varying vec3 c; uniform float uH, uT; void main(){ c = color * (0.85 + 0.15 * sin(uT * 1.7 + position.x * 5.0 + position.y * 9.0)); vec4 p = modelViewMatrix * vec4(position, 1.0); p.xyz *= 0.985; gl_Position = projectionMatrix * p; gl_PointSize = sz * uH * projectionMatrix[1][1] / -p.z; }', fragmentShader: 'varying vec3 c; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; float a = max(0.0, 1.0 - d); gl_FragColor = vec4(c * a * a * 0.55, 1.0); }' })); hm.renderOrder = 4; hm.frustumCulled = false; g.add(hm); }
+        const hm = new T.Points(hg, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, vertexColors: true, uniforms: haloU, vertexShader: 'attribute float sz; varying vec3 c; uniform float uH, uT, uOn; void main(){ c = color * uOn * (0.85 + 0.15 * sin(uT * 1.7 + position.x * 5.0 + position.y * 9.0)); vec4 p = modelViewMatrix * vec4(position, 1.0); p.xyz *= 0.985; gl_Position = projectionMatrix * p; gl_PointSize = sz * uH * projectionMatrix[1][1] / -p.z; }', fragmentShader: 'varying vec3 c; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; float a = max(0.0, 1.0 - d); gl_FragColor = vec4(c * a * a * 0.55, 1.0); }' })); hm.renderOrder = 4; hm.frustumCulled = false; g.add(hm); }
       if (name === 'beach') g.add(water(true)); if (name === 'park') g.add(water(false));
-      const b = BEAMS[name]; if (b) g.add(beams(b[0], b[1], b[2], s.def.sun, b[3]));
+      const b = BEAMS[name]; if (b) { const o = beams(b[0], b[1], b[2], s.def.sun, b[3]); w.beam = o.children[0]; g.add(o); }
       w.count = s.count; w.ready = light(name).then(function (d) { const e = d ? d.length - 4 : 0; if (!d || (d[e] << 16 | d[e + 1] << 8 | d[e + 2]) !== w.count) return; w.bake.forEach(function (q) { const o = q.a.array; for (let i = 0; i < q.n * 4; i++) o[i] = d[q.start * 4 + i]; q.a.needsUpdate = true; }); if (w.flora) w.flora.bake(w.bake); });
       return w;
     }
+    /* mixes the hour into the light of the place that is showing. The village under the aurora and the arena keep their own sky */
+    function paint(snap) {
+      if (!now) return; const d = now.def, own = /arena|sky/.test(now.name), n = own ? 0 : sky.night, u = own ? 0 : sky.dusk * (1 - sky.night), dy = 1 - n - u, D = own ? DOMES[d.dome] : DOMES[d.dome === 'beach' ? 'beach' : 'day'], key = own ? null : d.open ? 'open' : now.name === 'bedroom' ? 'bed' : 'room';
+      const mix = function (c, f) { c.setRGB(0, 0, 0); [['day', dy], ['dusk', u], ['night', n]].forEach(function (q) { const v = f(HOUR[q[0]]); if (Array.isArray(v)) { c.r += v[0] * q[1]; c.g += v[1] * q[1]; c.b += v[2] * q[1]; } else { c.r += v.r * q[1]; c.g += v.g * q[1]; c.b += v.b * q[1]; } }); return c; };
+      ['a', 'b', 'c'].forEach(function (k, i) { mix(domeU[k].value, function (h) { return lin(h.dome ? h.dome[i] : D[i]); }); }); U.uHaze.value.copy(domeU.c.value);
+      if (own) { base.setRGB(1, 1, 1); outB.setRGB(1, 1, 1); } else { mix(base, function (h) { return h[key]; }); mix(outB, function (h) { return d.open ? h.open : h.out; }); if (now.name === 'bedroom') outB.setRGB(1 + dy * 4.2 + u * 3, 1 + dy * 3.4 + u, 1 + dy * 0.2 - u * 0.2); }
+      domeU.uK.value = own ? D[3] : n; domeU.uDay.value = own ? (D[3] ? 0 : 1) : dy; const moon = n > u; domeU.uMoon.value = moon ? 1 : 0; if (moon) domeU.uOrb.value.set(0.13, 0.215, -1, own || now.name === 'bedroom' ? 0 : Math.min(1, n * 1.4 - 0.4)); else domeU.uOrb.value.set(-0.42, 0.13, -1, own ? 0 : u);
+      U.uWall.value.set(d.open ? 999 : -5.06, d.open ? 999 : -4.36); U.uNite.value = own || now.name === 'bedroom' ? 0 : n; const L = LAMPS[now.name] || [], on = HOUR.dusk.lamp * u + HOUR.night.lamp * n; U.uLamp.value.forEach(function (v, i) { const q = L[i]; if (q) v.set(q[0], q[1], q[2], q[3]); else v.set(0, 9, 0, 0); }); sw.v = L.length && !own ? on : 0; haloU.uOn.value = own || now.name === 'bedroom' ? 1 : 0.55 + 0.75 * on; if (now.beam) { now.beam.material.opacity = 0.1 * dy + 0.13 * u + 0.05 * n; now.beam.material.color.set(n > 0.5 ? 0x9fb8ff : u > 0.3 ? 0xffa566 : 0xffe2a8); }
+      if (now.moon) now.moon.forEach(function (m) { m.visible = n > 0.5; }); if (snap) { U.uMul.value.copy(base).multiply(dimTo); U.uOut.value.copy(outB).multiply(dimTo); U.uDim.value.copy(dimTo); U.uLampC.value.setRGB(1.0, 0.68, 0.38).multiplyScalar(sw.v).multiply(dimTo); }
+    }
     const API = {
+      /* k: { dusk, night }, both from 0 to 1 */
+      sky: function (k, snap) { sky.dusk = k.dusk; sky.night = k.night; paint(snap); }, hour: function () { return sky; },
       show: function (name) {
-        const w = build(name); if (now === w) return w; if (now) scene.remove(now.group); now = w; scene.add(w.group); dome.visible = true; const D = DOMES[w.def.dome]; domeU.a.value.copy(lin(D[0])); domeU.b.value.copy(lin(D[1])); domeU.c.value.copy(lin(D[2])); domeU.uK.value = D[3]; domeU.uSun.value.set(w.def.sun[0], w.def.sun[1], w.def.sun[2]).normalize();
-        U.uHaze.value.copy(lin(D[2])); U.uHazeK.value = w.def.open ? (name === 'arena' ? 0.25 : 0.62) : 0.3; U.uShade.value.setRGB(0.42, 0.36, 0.52); if (w.def.dome === 'night' || w.def.dome === 'aurora') U.uShade.value.setRGB(0.4, 0.4, 0.55); return w;
+        const w = build(name); if (now === w) return w; if (now) scene.remove(now.group); now = w; scene.add(w.group); dome.visible = true; const D = DOMES[w.def.dome]; domeU.uSun.value.set(w.def.sun[0], w.def.sun[1], w.def.sun[2]).normalize(); void D;
+        U.uHazeK.value = w.def.open ? (name === 'arena' ? 0.25 : 0.62) : 0.3; U.uShade.value.setRGB(0.42, 0.36, 0.52); if (w.def.dome === 'night' || w.def.dome === 'aurora') U.uShade.value.setRGB(0.4, 0.4, 0.55); paint(true); return w;
       },
       quality: function (q) { quality = q; for (const k in cache) if (cache[k].flora) cache[k].flora.quality(q); },
       height: function (px) { haloU.uH.value = px / 2; },
       hide: function () { if (now) scene.remove(now.group); now = null; dome.visible = false; },
       now: function () { return now; }, build: build,
       prefetch: function (names) { names.forEach(light); },
-      dim: function (r, g, b, snap) { mulTo.setRGB(r, g, b); if (snap) U.uMul.value.copy(mulTo); },
+      dim: function (r, g, b, snap) { dimTo.setRGB(r, g, b); if (snap) paint(true); },
       hop: function (id) { if (now && now.dyn[id]) now.hop[id] = 0; },
       update: function (dt, t) {
-        U.uT.value = t; U.uMul.value.lerp(mulTo, Math.min(1, dt * 3)); if (!now) return; const d = now.dyn;
+        U.uT.value = t; { const k = Math.min(1, dt * 3); U.uMul.value.lerp(tc.copy(base).multiply(dimTo), k); U.uOut.value.lerp(tc.copy(outB).multiply(dimTo), k); U.uDim.value.lerp(dimTo, k); U.uLampC.value.lerp(tc.setRGB(1.0, 0.68, 0.38).multiplyScalar(sw.v).multiply(dimTo), k); } if (!now) return; const d = now.dyn;
         ['c1', 'c2', 'c3'].forEach(function (k, i) { const c = d[k]; if (c) c.position.x = c.userData.home.x + Math.sin(t * 0.02 + i * 2) * 5; });
         if (d.duckA) { [d.duckA, d.duckB].forEach(function (q, i) { const a = t * (0.16 + i * 0.05) + i * 2.5; q.position.set(4.6 + Math.cos(a) * (1.6 - i * 0.5), -0.12 + Math.sin(t * 2 + i) * 0.02, -8.6 + Math.sin(a) * 0.8); q.rotation.y = -a - 0.4; }); }
         if (d.boat) { d.boat.position.x = 6 + Math.sin(t * 0.05) * 7; d.boat.rotation.z = Math.sin(t * 0.8) * 0.05; } if (d.mob) d.mob.rotation.y = t * 0.35; if (d.trophy) d.trophy.rotation.y = Math.sin(t * 0.6) * 0.5;
