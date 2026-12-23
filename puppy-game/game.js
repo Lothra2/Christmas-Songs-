@@ -22,13 +22,13 @@
       h_living: 'Toca el piso y {n} va caminando. ¡También le encantan las caricias!', h_kitchen: '¿Qué quiere comer {n}?', h_bath0: 'Frota a {n} con el jabón', h_bath1: 'Pasa el agua hasta quitar toda la espuma', h_next1: '¡Cuánta espuma! Cuando quieras, toca la ducha', h_next2: '¡Ya no hay espuma! Cuando quieras, toca la toalla',
       h_bath2: 'Seca a {n} con la toalla', h_bathDone: '¡{n} quedó brillando!', h_salon: 'Frota a {n} con el cepillo', wardrobe: 'Ropero', like_wow: '¡{n} está feliz! ¡Le encantó!', j_food: '{n} tiene hambre', j_fun: '{n} quiere jugar', j_clean: '{n} quiere un baño', j_energy: '{n} tiene sueño', j_love: '{n} quiere mimos', j_ok: '{n} se siente bien', j_happy: '¡{n} está feliz!', j_super: '¡{n} está súper feliz!', h_wet: 'Primero el jabón. ¡Haz espuma!', g_cups: 'Los vasos', g_catch: 'Atrapa', g_simon: 'Imita', g_hide: 'Escondite', g_cook: 'Cocina Loca', h_brushDone: '¡Qué elegante se ve {n}!',
       h_park: 'Toca el suelo para lanzar la pelota', h_parkF: 'Toca el suelo para lanzar el frisbee', h_walk: 'Toca dónde quieres que vaya {n}. Arrastra para mirar alrededor', tool_walk: 'Pasear', h_bedroom: '¿{n} tiene sueño? Apaga la luz', h_sleep: 'Shhh... {n} está durmiendo',
-      r_vet: 'Doctor', h_vet: 'La doctora Lupita cuida a {n}', j_sick: '{n} no se siente bien', h_unwell: '{n} no se siente bien. ¡Llévalo al doctor!', sick_tummy: 'A {n} le duele la pancita. ¡Vamos al doctor!', sick_cold: '¡Achís! {n} se resfrió. ¡Vamos al doctor!', sick_thorn: '¡Ay! {n} tiene una espinita. ¡Vamos al doctor!', sick_fleas: '¡{n} se rasca mucho! Son pulgas. ¡Al doctor!', h_poop: '¡Ups! Toca la popó para recogerla', h_clean: '¡Parque limpio! Gracias por recoger', h_wish: '¡{n} quiere comer algo especial hoy!', h_full: '¡{n} tiene la pancita llena!', h_rinse: 'Primero quita la espuma con la ducha', h_soapFirst: 'Primero ponle jabón', h_locked: 'Este truco se aprende en el nivel {l}',
+      r_vet: 'Doctor', h_vet: 'La doctora Lupita cuida a {n}', j_sick: '{n} no se siente bien', h_unwell: '{n} no se siente bien. ¡Llévalo al doctor!', sick_tummy: 'A {n} le duele la pancita. ¡Vamos al doctor!', sick_cold: '¡Achís! {n} se resfrió. ¡Vamos al doctor!', sick_thorn: '¡Ay! {n} tiene una espinita. ¡Vamos al doctor!', sick_fleas: '¡{n} se rasca mucho! Son pulgas. ¡Al doctor!', h_poop: '¡Ups! Toca la popó para recogerla', h_clean: '¡Parque limpio! Gracias por recoger', h_wish: '¡{n} tiene antojo de {f}! Es la primera de la bandeja', h_full: '¡{n} tiene la pancita llena!', h_rinse: 'Primero quita la espuma con la ducha', h_soapFirst: 'Primero ponle jabón', h_locked: 'Este truco se aprende en el nivel {l}',
       h_tired: '{n} tiene sueño. Llévalo a su cuarto', h_bubbles: '¡Revienta las burbujas!',
       t_sit: 'Sentado', t_paw: 'Da la pata', t_spin: 'Vuelta', t_bow: 'Reverencia', t_roll: 'Rueda', t_dance: 'Baila', t_playdead: 'Hazte el dormido', t_flip: 'Voltereta', t_bark: 'Habla',
       toy_bone: 'Juguete', toy_bubbles: 'Burbujas', tool_soap: 'Jabón', tool_shower: 'Ducha', tool_towel: 'Toalla', tool_brush: 'Cepillo', tool_ball: 'Pelota', tool_frisbee: 'Frisbee',
       go_beach: 'Ir a la playa', go_park: 'Ir al parque', sleep: 'Dormir', wake: 'Despertar',
       tab_tricks: 'Trucos', tab_toys: 'Juegos', tab_care: 'Peinar', tab_head: 'Cabeza', tab_eyes: 'Lentes', tab_neck: 'Cuello', tab_back: 'Espalda', none: 'Nada',
-      f_kibble: 'Croquetas', f_bone: 'Hueso', f_meat: 'Pollo', f_steak: 'Carne', f_carrot: 'Zanahoria', f_apple: 'Manzana', f_cheese: 'Queso', f_cookie: 'Galleta', f_cupcake: 'Pastelito', f_melon: 'Sandía', f_water: 'Agua', f_milk: 'Leche',
+      f_kibble: 'Croquetas', f_bone: 'Hueso', f_meat: 'Pollo', f_steak: 'Carne', f_carrot: 'Zanahoria', f_apple: 'Manzana', f_cheese: 'Queso', f_cookie: 'Galleta', f_cupcake: 'Pastelito', f_melon: 'Sandía', f_water: 'Agua', f_milk: 'Leche', f_salmon: 'Salmón', f_egg: 'Huevo', f_rice: 'Arroz', f_pumpkin: 'Calabaza', f_banana: 'Banana', f_berry: 'Arándanos', f_yogurt: 'Yogur', f_peanut: 'Maní', wishOk: '¡Era su antojo!',
       levelUp: '¡Nivel {l}!', grew: '¡{n} creció!', newTrick: 'Truco nuevo: {t}', certH: 'Certificado de adopción', certBy: '{p} adoptó a', certPromise: 'Prometo darle comida, baños, juegos y muchísimo amor.',
       ok: '¡A jugar!', myDogs: 'Mis perritos', adoptMore: 'Adoptar otro', profile: 'Mi perfil', days: 'Días juntos', meals: 'Comidas', baths: 'Baños', tricks: 'Trucos', fetches: 'Lanzamientos', pets: 'Mimos',
       save: 'Guardar', close: 'Cerrar', reset: 'Borrar todo', resetAsk: '¿Seguro? Se borran tus perritos y tu perfil.', yes: 'Sí, borrar', no: 'No',
@@ -47,13 +47,13 @@
       h_living: 'Tap the floor and {n} walks there. Petting works too!', h_kitchen: 'What does {n} want to eat?', h_bath0: 'Rub {n} with the soap', h_bath1: 'Move the water until all the foam is gone', h_next1: 'So much foam! Tap the shower when you want', h_next2: 'All rinsed! Tap the towel when you want',
       h_bath2: 'Dry {n} with the towel', h_bathDone: '{n} is sparkling clean!', h_salon: 'Rub {n} with the brush', wardrobe: 'Wardrobe', like_wow: '{n} loved it!', j_food: '{n} is hungry', j_fun: '{n} wants to play', j_clean: '{n} wants a bath', j_energy: '{n} is sleepy', j_love: '{n} wants cuddles', j_ok: '{n} feels good', j_happy: '{n} is happy!', j_super: '{n} is super happy!', h_wet: 'Soap first. Make foam!', g_cups: 'The cups', g_catch: 'Catch', g_simon: 'Copy me', g_hide: 'Hide', g_cook: 'Crazy Kitchen', h_brushDone: '{n} looks so fancy!',
       h_park: 'Tap the ground to throw the ball', h_parkF: 'Tap the ground to throw the frisbee', h_walk: 'Tap where you want {n} to go. Drag to look around', tool_walk: 'Walk', h_bedroom: 'Is {n} sleepy? Turn off the light', h_sleep: 'Shhh... {n} is sleeping',
-      r_vet: 'Doctor', h_vet: 'Doctor Lupita takes care of {n}', j_sick: '{n} feels sick', h_unwell: '{n} is not feeling well. Visit the doctor!', sick_tummy: '{n} has a tummy ache. To the doctor!', sick_cold: 'Achoo! {n} caught a cold. To the doctor!', sick_thorn: 'Ouch! {n} has a thorn. To the doctor!', sick_fleas: '{n} is so itchy! Fleas! To the doctor!', h_poop: 'Oops! Tap the poop to pick it up', h_clean: 'Clean park! Thanks for picking up', h_wish: '{n} wants something special today!', h_full: "{n}'s tummy is full!", h_rinse: 'Rinse off the foam with the shower first', h_soapFirst: 'Use the soap first', h_locked: 'This trick unlocks at level {l}',
+      r_vet: 'Doctor', h_vet: 'Doctor Lupita takes care of {n}', j_sick: '{n} feels sick', h_unwell: '{n} is not feeling well. Visit the doctor!', sick_tummy: '{n} has a tummy ache. To the doctor!', sick_cold: 'Achoo! {n} caught a cold. To the doctor!', sick_thorn: 'Ouch! {n} has a thorn. To the doctor!', sick_fleas: '{n} is so itchy! Fleas! To the doctor!', h_poop: 'Oops! Tap the poop to pick it up', h_clean: 'Clean park! Thanks for picking up', h_wish: '{n} is dreaming of {f}! It is the first one on the tray', h_full: "{n}'s tummy is full!", h_rinse: 'Rinse off the foam with the shower first', h_soapFirst: 'Use the soap first', h_locked: 'This trick unlocks at level {l}',
       h_tired: '{n} is sleepy. Take them to the bedroom', h_bubbles: 'Pop the bubbles!',
       t_sit: 'Sit', t_paw: 'Shake', t_spin: 'Spin', t_bow: 'Bow', t_roll: 'Roll over', t_dance: 'Dance', t_playdead: 'Play sleepy', t_flip: 'Backflip', t_bark: 'Speak',
       toy_bone: 'Chew toy', toy_bubbles: 'Bubbles', tool_soap: 'Soap', tool_shower: 'Shower', tool_towel: 'Towel', tool_brush: 'Brush', tool_ball: 'Ball', tool_frisbee: 'Frisbee',
       go_beach: 'Go to the beach', go_park: 'Go to the park', sleep: 'Sleep', wake: 'Wake up',
       tab_tricks: 'Tricks', tab_toys: 'Games', tab_care: 'Brush', tab_head: 'Head', tab_eyes: 'Glasses', tab_neck: 'Neck', tab_back: 'Back', none: 'None',
-      f_kibble: 'Kibble', f_bone: 'Bone', f_meat: 'Chicken', f_steak: 'Steak', f_carrot: 'Carrot', f_apple: 'Apple', f_cheese: 'Cheese', f_cookie: 'Cookie', f_cupcake: 'Pupcake', f_melon: 'Melon', f_water: 'Water', f_milk: 'Milk',
+      f_kibble: 'Kibble', f_bone: 'Bone', f_meat: 'Chicken', f_steak: 'Steak', f_carrot: 'Carrot', f_apple: 'Apple', f_cheese: 'Cheese', f_cookie: 'Cookie', f_cupcake: 'Pupcake', f_melon: 'Melon', f_water: 'Water', f_milk: 'Milk', f_salmon: 'Salmon', f_egg: 'Egg', f_rice: 'Rice', f_pumpkin: 'Pumpkin', f_banana: 'Banana', f_berry: 'Berries', f_yogurt: 'Yogurt', f_peanut: 'Peanut', wishOk: 'Just what they wanted!',
       levelUp: 'Level {l}!', grew: '{n} grew up!', newTrick: 'New trick: {t}', certH: 'Adoption certificate', certBy: '{p} adopted', certPromise: 'I promise food, baths, playtime and lots of love.',
       ok: "Let's play!", myDogs: 'My puppies', adoptMore: 'Adopt another', profile: 'My profile', days: 'Days together', meals: 'Meals', baths: 'Baths', tricks: 'Tricks', fetches: 'Throws', pets: 'Cuddles',
       save: 'Save', close: 'Close', reset: 'Erase everything', resetAsk: 'Are you sure? This erases your puppies and profile.', yes: 'Yes, erase', no: 'No',
@@ -159,11 +159,11 @@
   const post = window.PostFX ? window.PostFX(renderer) : null, worlds = window.Worlds(scene), fx = window.FX(scene, camera), rig = { x: 0, z: 0, yaw: 0, want: 0 };
   /* how close the camera comes, per activity: [distance, height of the look] */
   const SHOT = { living: [0.94, 0.62], kitchen: [0.8, 0.56], bath: [0.78, 0.9], salon: [0.76, 0.7], park: [1.04, 0.62], bedroom: [0.86, 0.56], vet: [0.86, 0.86] };
-  let near = 1, nearNow = 1, shakeT = 0, free = null;
+  let near = 1, nearNow = 1, shakeT = 0, free = null, camTo = null;
   function placeCam(dt) {
     if (free) { free(dt || 0); return; }
     const k = dt === undefined ? 1 : Math.min(1, dt * 3.2), play = mode === 'game' && dog && !studioOn, w = worlds.now(), open = w && w.def.open;
-    const tx = play ? dog.root.position.x * 0.78 : 0, tz = play ? Math.min(0.2, dog.root.position.z * 0.62) : 0;
+    const tx = play ? camTo !== null ? camTo : dog.root.position.x * 0.78 : 0, tz = play ? Math.min(0.2, dog.root.position.z * 0.62) : 0;
     rig.x += (tx - rig.x) * k; rig.z += (tz - rig.z) * k; const e = dt === undefined ? 1 : Math.min(1, dt * 5); camLookNow += (camLook - camLookNow) * e; camSideNow += (camSide - camSideNow) * e; nearNow += (near - nearNow) * (dt === undefined ? 1 : Math.min(1, dt * 2.6));
     const drift = mode === 'title' ? Math.sin(now * 0.16) * 0.2 : play && !ptr ? Math.sin(now * 0.22) * 0.025 : 0; rig.yaw += ((play || mode === 'title' ? rig.want + drift : 0) - rig.yaw) * e;
     const D = camDist * nearNow, sx = rig.x + camSideNow, lim = open ? 9 : 4.5, cx = clamp(sx + Math.sin(rig.yaw) * D, -lim, lim); shakeT = Math.max(0, shakeT - (dt || 0)); const j = shakeT * 0.09;
@@ -193,14 +193,10 @@
   function sp(m, sx, sy, sz, x, y, z) { const o = mk(SPH, m, x, y, z); o.scale.set(sx, sy, sz); return o; }
 
   /* props */
-  const props = {};
+  const props = {}; let meal = null;
   (function buildProps() {
-    /* food bowl */
-    const bowl = new T.Group(); bowl.position.set(0.95, 0, 0.75);
-    bowl.add(mk(new T.CylinderGeometry(0.36, 0.42, 0.2, 28), M(0xff5c8d, 0.4), 0, 0.1, 0));
-    bowl.add(mk(new T.CylinderGeometry(0.31, 0.31, 0.02, 28), M(0xd93a6e, 0.5), 0, 0.2, 0));
-    const paw = sp(M(0xffffff), 0.05, 0.05, 0.02, 0, 0.1, 0.4); bowl.add(paw);
-    props.bowl = bowl; props.foodSlot = new T.Group(); props.foodSlot.position.y = 0.21; bowl.add(props.foodSlot);
+    /* food bowl, with its jug and its scoop */
+    meal = window.Meal(scene, fx, sfx, snd); props.bowl = meal.bowl; props.foodSlot = meal.slot; props.bowl.position.set(0.95, 0, 0.75);
     /* bathtub */
     const tub = new T.Group(); const white = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25, side: T.DoubleSide });
     const shell = mk(new T.CylinderGeometry(1.0, 0.82, 0.5, 36, 1, true), white, 0, 0.3, 0); shell.receiveShadow = true; tub.add(shell);
@@ -226,7 +222,7 @@
     [[-0.16, 0.045], [-0.16, -0.045], [0.16, 0.045], [0.16, -0.045]].forEach(function (p) { bone.add(sp(bm, 0.065, 0.065, 0.065, p[0], p[1], 0)); }); props.bone = bone;
     const soft = drawTex(function (x) { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(30,12,44,.85)'); g.addColorStop(0.62, 'rgba(30,12,44,.7)'); g.addColorStop(1, 'rgba(30,12,44,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); });
     [['bowl', 1.2, 1.2], ['tub', 2.25, 2.25], ['bed', 3.1, 2.7], ['podium', 3.0, 3.0]].forEach(function (q) { const m = new T.Mesh(new T.PlaneGeometry(q[1], q[2]), new T.MeshBasicMaterial({ map: soft, transparent: true, depthWrite: false, opacity: 0.75 })); m.rotation.x = -Math.PI / 2; m.position.y = 0.011; props[q[0]].add(m); });
-    for (const k in props) { props[k].visible = false; if (k !== 'foodSlot' && k !== 'duck') scene.add(props[k]); }
+    for (const k in props) { props[k].visible = k === 'foodSlot'; if (k !== 'foodSlot' && k !== 'duck') scene.add(props[k]); }
   })();
 
   /* ============ particles ============ */
@@ -344,7 +340,7 @@
   function resetWorld() {
     clearTimers(); seq = false; sleeping = false; comp.hide(); health.leave(); free = null; if (home) home.stop(); life.closeShop(true); if (studioOn) closeStudio(true);
     ['bowl', 'tub', 'bed', 'podium', 'ball', 'frisbee', 'bone'].forEach(function (k) { props[k].visible = false; });
-    while (props.foodSlot.children.length) props.foodSlot.remove(props.foodSlot.children[0]);
+    meal.clear(); falling = null; chomp = null; camTo = null;
     bubbles.forEach(function (b) { scene.remove(b.m); }); bubbles.length = 0; parts.forEach(function (p) { scene.remove(p.s); p.s.material.dispose(); }); parts.length = 0; fx.clear(); if (decor) decor.visible = decor.userData.line.visible = false;
     statues.forEach(function (x) { x.dog.dispose(); scene.remove(x.g); }); statues = [];
     scene.add(props.ball); scene.add(props.frisbee); scene.add(props.bone); props.ball.userData.fly = props.frisbee.userData.fly = null; ptr = null;
@@ -364,7 +360,7 @@
     const wet = bath.stage === 2 || dog.wetT > 0.4; keepBath(); resetWorld(); state.room = id; tool = 'hand'; if (wet && id !== 'bath') { pawsWet = 14; if (dog.wetT !== undefined && id !== 'vet') { const p = 0.5; after(2.2, function () { if (state.room !== 'bath') health.maybe('cold', p); }); } } else if (!quiet && cur().stats.clean < 27 && id !== 'vet' && id !== 'bath') after(3, function () { health.maybe('fleas', 0.3); }); frameRoom(); const first = !state.seen['r_' + id];
     const d = cur(); let lights = 'def';
     if (id === 'living') { setBg('living'); hint('h_living'); showStatues(d); hangDecor(); hangPortrait(); }
-    if (id === 'kitchen') { setBg('kitchen'); props.bowl.visible = true; if (tall()) props.bowl.position.set(0.34, 0, 0.95); else props.bowl.position.set(0.95, 0, 0.75); dog.root.position.set(-0.35, 0, 0); hint('h_kitchen'); }
+    if (id === 'kitchen') { setBg('kitchen'); props.bowl.visible = true; meal.size([0.92, 1, 1.08][stageOf(d.level)]); if (tall()) props.bowl.position.set(0.34, 0, 0.95); else props.bowl.position.set(0.95, 0, 0.75); dog.root.position.set(-0.35, 0, 0); hint('h_kitchen'); }
     if (id === 'bath') {
       setBg('bath'); props.tub.visible = true; const k = 0.42 + 0.42 * dog.growth; props.tub.scale.set(1.2 * k, k, k); fx.tub.set({ x: 0, y: 0.4 * k, z: 0, rx: 1.12 * k, rz: 0.93 * k }); fx.tub.foam(0.12);
       dog.root.position.set(0, 0.12, 0); dog.floorY = 0.12; dog.setHold('sit'); dog.face(0.3); dog.autoIdle = false; tool = backToBath() || 'soap'; bathHint();
@@ -462,7 +458,7 @@
       if (livingTab === 'tricks') TRICKS.forEach(function (t) { const lock = d.level < t[1]; put(item('', tr('t_' + t[0]), function () { if (lock) { hint('h_locked', { l: t[1] }); sfx.tap(); } else doTrick(t); }, { lock: lock ? t[1] : 0, pose: t[0] })); });
       else { [['cups', 'cups'], ['catch', 'treat'], ['simon', 'pose'], ['hide', 'hide']].forEach(function (q) { put(item(q[1], tr('g_' + q[0]), function () { play(q[0]); })); }); put(item('bone', tr('toy_bone'), playBone)); put(item('bubbles', tr('toy_bubbles'), blowBubbles)); }
     }
-    if (r === 'kitchen') { lab.items(put, item, feed); Food.ids.forEach(function (f, i) { put(item('f_' + f, tr('f_' + f), function () { feed(f); }, { id: 'fd_' + i })); }); put(item('pot', tr('g_cook'), function () { play('cook'); }, { id: 'b_cook' })); }
+    if (r === 'kitchen') { lab.items(put, item, feed); const w = lab.wish(d); if (w) { const b = item('f_' + w, tr('f_' + w), function () { feed(w); }, { id: 'fd_w' }); b.classList.add('wish'); b.append(ic('star', 'verdict')); tray.prepend(b); } ['kibble', 'water', 'milk'].concat(Food.ids.filter(function (f) { return !/kibble|water|milk/.test(f); })).forEach(function (f) { if (f !== w) put(item('f_' + f, tr('f_' + f), function () { feed(f); }, { id: 'fd_' + Food.ids.indexOf(f) })); }); put(item('pot', tr('g_cook'), function () { play('cook'); }, { id: 'b_cook' })); }
     if (r === 'vet') health.tray(put, item);
     if (r === 'bath') { BATHTOOL.forEach(function (t, i) { const b = item(t, tr('tool_' + t), function () { tool = t; wetTry = 0; sfx.pop(); buildTray(); bathHint(); }, { on: tool === t, big: 1, step: 1, id: 'step_' + t }); if (bath.stage > i) b.append(ic('check', 'tick')); if (bath.stage === i && tool !== t && (i || d.stats.clean < 96)) b.classList.add('next'); put(b); }); bathRings(true); }
     if (r === 'salon') { put(item('brush', tr('tool_brush'), function () { tool = 'brush'; sfx.pop(); buildTray(); hint('h_salon', null, true); }, { on: tool === 'brush', big: 1 })); put(item('hat', tr('wardrobe'), function () { life.openShop(); }, { big: 1 })); put(item('palette', tr('studio'), function () { if (!ready()) return; sfx.pop(); studio(d.look, function () { save(); refreshHud(); }); }, { big: 1 })); }
@@ -484,7 +480,7 @@
       const s = cur().stats, need = lowNeed(), r = state.room, done = { living: s.love > 70, kitchen: s.food > 88, bath: s.clean > 96 && bath.stage === 0 && bath.soap < 0.05, salon: cur().brush > 92, park: s.fun > 88, bedroom: s.energy > 92 }[r];
       if (done && joyReady()) return { el: $('#joyGift') }; if (done && need && NEED_ROOM[need] !== r) return { el: $('#st_' + need) };
       if (done) { const low = ['kitchen', 'bath', 'park', 'bedroom'].filter(function (q) { return q !== r && s[ROOMS.filter(function (x) { return x.id === q; })[0].need] < 75; })[0]; return low ? { el: $('#nav [data-room=' + low + ']') } : r === 'living' ? { el: $('#tray .item') } : { el: $('#b_adv') }; }
-      if (r === 'kitchen' || r === 'bedroom') return { el: $(r === 'kitchen' ? (lab.wish(cur()) && !(state.dishes || []).length ? '#b_chef' : '#fd_1') : '#tray .item') }; if (r === 'park') return { at: function () { return tmpV.set(rig.x + 1.1, 0, -1.2); } }; if (r === 'bath' && tool !== BATHTOOL[bath.stage]) return { el: $('#step_' + BATHTOOL[bath.stage]) }; return { rub: 1, at: function () { return dog.point('body', tmpV); } };
+      if (r === 'kitchen' || r === 'bedroom') return { el: $(r === 'kitchen' ? (lab.wish(cur()) ? '#fd_w' : '#fd_0') : '#tray .item') }; if (r === 'park') return { at: function () { return tmpV.set(rig.x + 1.1, 0, -1.2); } }; if (r === 'bath' && tool !== BATHTOOL[bath.stage]) return { el: $('#step_' + BATHTOOL[bath.stage]) }; return { rub: 1, at: function () { return dog.point('body', tmpV); } };
     },
     update: function (dt) {
       if (mode !== 'game' || ptr || seq || sleeping || home.active() || studioOn || life.shopOpen() || !$('#modal').hidden || bubbles.length || adv.active()) { if (this.on) this.hide(); this.t = Math.max(this.t, 3); return; }
@@ -526,30 +522,52 @@
     const b = bubbles[i], p = b.m.position; for (let k = 0; k < 9; k++) { const a = Math.random() * TAU, y = Math.random() * 2 - 1; fx.spray(p, Math.cos(a), y, Math.sin(a), 1.8, 0.014); } scene.remove(b.m); bubbles.splice(i, 1);
     sfx.bub(); add('fun', 3); gainXp(1); dog.react('snap', 1, 0.35); if (!seq && !dog.busy()) { dog.faceTo(p.x, p.z + 1); dog.play('happy', 0.42); } if (!bubbles.length) { celebrate(3); life.earn(3, dog); dog.face(0.45); }
   }
-  /* the meal: it falls in, the bowl rattles, and every bite throws crumbs or splashes */
-  let falling = null, bowlW = 0;
+  /* ============ the meal ============
+     Water and milk are poured from a jug, kibble slides out of a scoop, everything else drops in. The dog waits for it, walks up and
+     eats with a pose worked out for its own muzzle, so the lips reach the food and nothing goes through the bowl. */
+  let falling = null, bowlW = 0, chomp = null;
+  const boxH = new T.Box3();
+  /* walks to the bowl (or to a dish on the floor) and eats or drinks. o: { at, food height h, base, rim, r, out, N, water, from, bite(i, k), end } */
+  /* a thing to eat stands on its plate and is never taller than a puppy can reach */
+  function sizeUp(m, s, top) { m.scale.setScalar(1); m.updateMatrixWorld(true); boxH.setFromObject(m); const lo = boxH.min.y > 0.05 ? boxH.min.y : 0, h = boxH.max.y - lo, k = Math.min(s, top / h); m.children.forEach(function (c) { c.position.y -= lo; }); m.scale.setScalar(k); return { s: k, h: h * k, r: Math.max(-boxH.min.x, boxH.max.x, -boxH.min.z, boxH.max.z) * k }; }
+  function dine(o) {
+    const at = o.at, wait = o.after || after, M = dog.setMeal({ water: o.water, y0: o.base + Math.min(o.h, 0.54), y1: o.base + (o.water ? o.low : Math.min(o.h, 0.54) * 0.3), rim: o.rim, r: o.r, fr: o.fr, base: o.base, out: o.out, N: o.N }), fx0 = o.from || [-0.35, 0], dx = at.x - fx0[0], dz = at.z - fx0[1], L = Math.hypot(dx, dz) || 1;
+    return { M: M, spot: [at.x - dx / L * M.reach, at.z - dz / L * M.reach], wait: [at.x - dx / L * (M.reach + 0.5), at.z - dz / L * (M.reach + 0.5)],
+      eat: function () { dog.faceTo(at.x, at.z); for (let i = 0; i < o.N; i++) wait(M.lead + (i + M.hit) * M.per, function () { o.bite(i, 1 - (i + 1) / o.N); }); dog.play(o.water ? 'drink' : 'eat', M.dur, o.end); } };
+  }
   function feed(id) {
-    const di = typeof id === 'object' ? id : null; if (di && health.block()) return; if (!ready()) return; seq = true; const d = cur(), f = di ? lab.stats(di) : Food.menu[id], full = d.stats.food > 96, wet = f.wet || 0, BITE = 0.449, N = wet === 1 ? 8 : 7, bp = props.bowl.position;
-    while (props.foodSlot.children.length) props.foodSlot.remove(props.foodSlot.children[0]); const model = di ? Food.dish(di.f, di.g) : Food.build(id), bits = model.children[0].children; props.foodSlot.add(model); model.position.y = wet === 1 ? 0 : 2.5; sfx.whoosh();
-    if (wet === 1) { model.scale.setScalar(0.01); let n = 0; const pour = function () { n++; const c = f.milk ? 0xffffff : 0x8fdcff; for (let i = 0; i < 5; i++) fx.spray(tmpV.set(bp.x + 0.5, 1.25, bp.z), -0.24, -0.5, 0, 2.2, 0.026); fx.crumbs({ x: bp.x, y: 0.3, z: bp.z }, 2, { colors: [c], v: 0.6, up: 1.6, s: 0.014, life: 0.5 }); model.scale.setScalar(Math.min(1, n / 14)); if (n % 5 === 1) sfx.drip(); if (n < 14) after(0.045, pour); else { sfx.splash(); bowlW = 0.6; } }; pour(); }
-    else falling = { m: model, v: 0, n: 0, hit: function (first) { bowlW = first ? 1 : 0.4; sfx.plate(); if (first) { sfx.thud(); shakeT = 0.12; fx.crumbs({ x: bp.x, y: 0.32, z: bp.z }, 12, { colors: f.c, v: 1.1, up: 2.2, s: 0.022 }); fx.puff({ x: bp.x, y: 0.3, z: bp.z }, { s: 0.3, a: 0.4, life: 0.5 }); } } };
-    dog.react('ears', 0.4, 0.8); dog.react('joy', 1, 1.6); sfx.yip(pitch());
-    const reach = 0.86 * dog.growth + 0.06, len = Math.hypot(bp.x + 0.35, bp.z);
-    after(0.55, function () { go(bp.x - (bp.x + 0.35) / len * reach, bp.z - bp.z / len * reach, 3.1, function () {
-      dog.faceTo(bp.x, bp.z); near = SHOT.kitchen[0] * 0.8;
-      for (let i = 0; i < N; i++) after(0.2 + i * BITE, function () {
-        bowlW = 0.35; const k = 1 - (i + 1) / N; wet === 1 ? sfx.lap() : sfx.munch();
-        if (id === 'kibble') for (let j = Math.floor(bits.length * k); j < bits.length; j++) bits[j].visible = false; else if (wet === 1) { model.position.y = -0.035 * (1 - k); model.scale.setScalar(0.72 + 0.28 * k); } else model.scale.set(0.35 + 0.65 * k, 0.3 + 0.7 * k, 0.35 + 0.65 * k);
-        const m = dog.point('mouth', tmpV); m.y = Math.max(0.3, m.y); if (wet) { for (let j = 0; j < 7; j++) { const a = Math.random() * TAU; f.milk || id === 'melon' ? 0 : fx.spray({ x: bp.x + Math.cos(a) * 0.15, y: 0.3, z: bp.z + Math.sin(a) * 0.15 }, Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5, 1.9, 0.016); } if (Math.random() < 0.5) fx.puddle(bp.x + (Math.random() - 0.5) * 1.1, bp.z + 0.2 + Math.random() * 0.4, 0.3); }
-        if (wet !== 1 || f.milk) fx.crumbs(m, 9, { colors: f.c, v: 1.5, up: 2.3, s: 0.02, dz: 0.4 }); if (f.like === 'cream' && i === 3) spawn(TEX.star, m.x, m.y + 0.3, m.z + 0.2, { size: 0.3 });
-      });
-      dog.play('eat', 0.2 + N * BITE, function () {
-        props.foodSlot.remove(model); near = SHOT.kitchen[0]; add('food', f.v); add('love', 2); add('clean', -1.5); add('energy', 2); d.n.meals++; d.poo = 1; life.did('eat'); if (di) { bowlW = 0.5; dog.face(0.3); lab.react(di, function (o) { const pay = o.coins + (o.wish ? 15 : 0); if (pay) life.earn(pay, dog); if (o.res !== 'sick') { gainXp(6); } buildTray(); go(-0.35, 0, 1.8, function () { dog.face(0.45); seq = false; }, 'straight'); }); return; } if (full) hint('h_full'); bowlW = 0.5; dog.react('lick', 1, 1.3); dog.face(0.4);
-        const end = function () { dog.play('happy', 0.84, function () { go(-0.35, 0, 1.8, function () { dog.face(0.45); seq = false; }, 'straight'); }); celebrate(6); life.earn(2, dog); sfx.happy(pitch()); };
-        if (full || Math.random() < 0.3) after(0.5, function () { dog.react('snap', 0.6, 0.3); sfx.burp(); const m = dog.point('mouth', tmpV); fx.puff(m, { s: 0.14, a: 0.5, v: [0, 0.4, 0.8], c: new T.Color(0xd8f5a8) }); hint(full ? 'h_full' : 'like_wow'); }); else if (f.like === 'wow' || f.like === 'cream') after(0.3, function () { burst(TEX.heart, dog.point('head', tmpV), 7, { size: 0.32 }); hint('like_wow'); });
-        after(1.15, end);
-      });
-    }, 'free'); });
+    const di = typeof id === 'object' ? id : null; if (di && health.block()) return; if (!ready()) return; seq = true; const d = cur(), f = di ? lab.stats(di) : Food.menu[id], full = d.stats.food > 96, wet = f.wet === 1, bp = props.bowl.position, K0 = meal.k, craving = !di && lab.wish(d) === id;
+    meal.clear(); meal.plate(!!di); camTo = bp.x * (tall() ? 1.25 : 0.72); const model = wet ? null : di ? Food.dish(di.f, di.g) : Food.serve(id), bits = model ? model.children[0].children.slice() : []; let h0 = 0.14, sc = 1, fr = 1; if (model) { const q = sizeUp(model, di ? 1.08 : 1, di ? 0.5 : 0.4); sc = q.s; h0 = q.h * K0; fr = q.r * K0; props.foodSlot.add(model); }
+    const N = wet ? 13 : id === 'kibble' ? 5 : 4, base = props.foodSlot.position.y * K0, line = dine({ at: bp, water: wet, h: wet ? meal.surface(1) - base : h0, base: base, fr: fr, low: meal.surface(0.3) - base, rim: (di ? 0.062 : meal.RIM) * K0, r: (di ? 0.44 : 0.325) * K0, out: (di ? 0.51 : 0.43) * K0, N: N,
+      bite: function (i, k) {
+        const m = dog.point('mouth', tmpV).clone(); if (wet) { sfx.lap(); meal.lap(m, 0.3 + 0.7 * k); if (f.milk && i % 3 === 0) meal.drip(m, true); return; }
+        bowlW = 0.3; sfx.munch(); after(0.34, function () { sfx.munch(); const q = dog.point('mouth', tmpV); fx.crumbs({ x: q.x, y: q.y, z: q.z }, 5, { colors: f.c, v: 0.55, up: 0.5, s: 0.017 }); });
+        if (id === 'kibble') for (let j = Math.floor(bits.length * k); j < bits.length; j++) bits[j].visible = false; else chomp = { m: model, to: k, s: sc };
+        fx.crumbs({ x: bp.x + (m.x - bp.x) * 0.6, y: Math.max(0.24, m.y), z: bp.z + (m.z - bp.z) * 0.6 }, 7, { colors: f.c, v: 0.9, up: 1.7, s: 0.018 }); if (f.wet) for (let j = 0; j < 4; j++) { const a = Math.random() * TAU; fx.spray({ x: bp.x + Math.cos(a) * 0.12, y: 0.28, z: bp.z + Math.sin(a) * 0.12 }, Math.cos(a) * 0.4, 1, Math.sin(a) * 0.4, 1.4, 0.012); } if (f.like === 'cream' && i === 2) spawn(TEX.star, m.x, m.y + 0.3, m.z + 0.2, { size: 0.3 });
+      },
+      end: function () {
+        if (model) props.foodSlot.remove(model); chomp = null; camTo = null; near = SHOT.kitchen[0]; add('food', f.v); add('love', 2); if (!wet) add('clean', -1.5); add('energy', 2); d.n.meals++; d.poo = 1; life.did('eat');
+        const home0 = function () { go(-0.35, 0, 1.8, function () { dog.face(0.45); seq = false; }, 'straight'); };
+        if (di) { bowlW = 0.5; dog.react('lick', 1, 1); go(line.wait[0], line.wait[1], 1.6, function () { dog.face(0.3); lab.react(di, function (o) { const pay = o.coins + (o.wish ? 15 : 0); if (pay) life.earn(pay, dog); if (o.res !== 'sick') { gainXp(6); } buildTray(); home0(); }); }, 'straight'); return; }
+        if (full) hint('h_full'); lab.learn(d, [id]); const loved = lab.taste(d, id) > 0;
+        /* it licks its lips and the last drops fall from the chin */
+        dog.react('lick', 1, wet ? 1.5 : 1.2); if (wet) { sfx.gulp(); for (let i = 0; i < 7; i++) after(0.12 + i * 0.17, function () { const m = dog.point('mouth', tmpV); meal.drip({ x: m.x, y: m.y - 0.03, z: m.z }, f.milk); }); }
+        const finish = function () {
+          if (craving) { d.wish.ok = 1; life.earn(15, dog); banner(tr('wishOk')); snd.say('yum', null, 0.3); sfx.win(); for (let i = 0; i < 8; i++) after(i * 0.1, function () { burst(TEX.heart, dog.point('head', tmpV), 2, { size: 0.34, spread: 1.1 }); }); buildTray(); }
+          else if (loved || f.like === 'wow' || f.like === 'cream') { burst(TEX.heart, dog.point('head', tmpV), 7, { size: 0.32 }); hint('like_wow'); }
+          if (full || Math.random() < 0.25) after(0.2, function () { dog.react('snap', 0.6, 0.3); sfx.burp(); const m = dog.point('mouth', tmpV); fx.puff(m, { s: 0.14, a: 0.5, v: [0, 0.4, 0.8], c: new T.Color(0xd8f5a8) }); });
+          after(0.25, function () { dog.play('happy', 0.84, function () { dog.face(0.45); seq = false; }); celebrate(6); life.earn(2, dog); sfx.happy(pitch()); });
+        };
+        after(wet ? 1.25 : 0.75, function () { go(-0.35, 0, 1.9, function () { dog.face(0.35); after(0.25, finish); }, 'straight'); });
+      } });
+    const approach = function () { near = SHOT.kitchen[0] * 0.8; camTo = bp.x * (tall() ? 0.8 : 0.6); go(line.spot[0], line.spot[1], 2.4, line.eat, 'free'); };
+    dog.react('ears', 0.4, 0.8); dog.react('joy', 1, 2.2); sfx.yip(pitch());
+    if (wet || id === 'kibble') { /* it sits by the bowl and watches while it is served */
+      after(0.2, function () { go(line.wait[0], line.wait[1], 3, function () { dog.faceTo(bp.x, bp.z); dog.play('tilt', 1.1); }, 'free'); near = SHOT.kitchen[0] * 0.86; }); const go2 = function () { if (dog.busy() && !dog.move) dog.play(dog.hold, 0); approach(); };
+      if (wet) meal.pour(!!f.milk, go2); else meal.scoop(bits, go2); return;
+    }
+    model.position.y = 2.2; sfx.whoosh(); falling = { m: model, v: 0, n: 0, hit: function (first) { bowlW = first ? 1 : 0.4; sfx.plate(); if (first) { sfx.thud(); shakeT = 0.12; fx.crumbs({ x: bp.x, y: 0.32, z: bp.z }, 12, { colors: f.c, v: 1.1, up: 2.2, s: 0.022 }); fx.puff({ x: bp.x, y: 0.3, z: bp.z }, { s: 0.3, a: 0.4, life: 0.5 }); } } };
+    after(0.55, approach);
   }
   function wear(slot, id, preview) {
     const d = cur(); if (!preview) d.acc[slot] = id; dog.setAccessory(slot, id); const g = dog.slots[slot]; if (g && id) { g.userData.pop = 0; popping = g; }
@@ -737,14 +755,17 @@
 
   /* ============ thought bubble ============ */
   let thinkT = 6, thinkRoom = null, thinkNeed = '';
+  function think(icon, room, need) { const el = $('#think'); el.replaceChildren(ic(icon)); el.dataset.need = need; thinkRoom = room; thinkNeed = need; el.hidden = false; thinkT = need === 'wish' ? 8 : 6; sfx.whine(pitch()); }
   function updateThink(dt) {
     const el = $('#think');
     if (mode !== 'game' || sleeping || seq || adv.active() || home.active() || life.shopOpen() || studioOn || ptr) { el.hidden = true; return; }
     thinkT -= dt;
     if (thinkT <= 0) {
       if (el.hidden) {
-        const sk = cur().sick, low = sk ? null : lowNeed(), w = !low && !sk && state.room !== 'kitchen' && Math.random() < 0.4 ? lab.wish(cur()) : null;
-        if (sk && state.room !== 'vet' || w) { UI.set(el, ''); el.append(ic(sk ? 'vet' : 'f_' + w)); thinkRoom = sk ? 'vet' : 'kitchen'; thinkNeed = sk ? 'sick' : 'wish'; el.hidden = false; thinkT = 6; sfx.whine(pitch()); if (!sk && !dog.busy()) dog.react('lick', 1, 1.4); } else if (low && NEED_ROOM[low] !== state.room) { UI.set(el, ''); el.append(ic(STATS.filter(function (s) { return s[0] === low; })[0][1])); thinkRoom = NEED_ROOM[low]; thinkNeed = low; el.hidden = false; thinkT = 6; sfx.whine(pitch()); if (!dog.busy()) dog.play('tilt', 1); } else thinkT = 5;
+        /* it thinks of one thing at a time: the doctor, what is missing, or the food it dreams of today */
+        const sk = cur().sick, low = sk ? null : lowNeed(), w = !sk && (!low || low === 'food') && (state.room === 'kitchen' || low === 'food' || Math.random() < 0.4) ? lab.wish(cur()) : null;
+        if (sk && state.room !== 'vet') think('vet', 'vet', 'sick'); else if (w) { think('f_' + w, 'kitchen', 'wish'); if (!dog.busy()) dog.react('lick', 1, 1.4); }
+        else if (low && NEED_ROOM[low] !== state.room) { think(STATS.filter(function (s) { return s[0] === low; })[0][1], NEED_ROOM[low], low); if (!dog.busy()) dog.play('tilt', 1); } else thinkT = 5;
       } else { el.hidden = true; thinkT = 8; }
     }
     if (!el.hidden) {
@@ -752,7 +773,7 @@
       const r = canvas.getBoundingClientRect(); el.style.left = clamp((tmpV.x + 1) / 2 * r.width, 60, r.width - 60) + 'px'; el.style.top = ((1 - tmpV.y) / 2 * r.height) + 'px';
     }
   }
-  $('#think').addEventListener('click', function () { initAudio(); $('#think').hidden = true; thinkT = 9; if (thinkRoom) { if (thinkNeed !== 'wish') snd.say(thinkNeed === 'sick' ? 'sick' : 'n_' + thinkNeed); enterRoom(thinkRoom); if (thinkNeed === 'wish') hint('h_wish'); } });
+  $('#think').addEventListener('click', function () { initAudio(); $('#think').hidden = true; thinkT = 9; if (thinkRoom) { if (thinkNeed !== 'wish') snd.say(thinkNeed === 'sick' ? 'sick' : 'n_' + thinkNeed); const w = thinkNeed === 'wish' ? lab.wish(cur()) : null; if (w && state.room === 'kitchen') { feed(w); return; } if (thinkRoom !== state.room) enterRoom(thinkRoom); if (w) { hint('h_wish', { f: tr('f_' + w).toLowerCase() }); guide.rest(0.4); } } });
 
   /* ============ screens ============ */
   function show(id) { ['title', 'who', 'setup', 'adopt'].forEach(function (s) { $('#' + s).hidden = s !== id; }); $('#hud').hidden = id !== 'hud'; if (id !== 'hud') { $('#think').hidden = true; guide.hide(); } if (id !== 'setup') life.hideAvatar(); }
@@ -886,7 +907,7 @@
   function starGeo(r) { const s = new T.Shape(); for (let i = 0; i < 10; i++) { const k = i % 2 ? r * 0.5 : r, a = Math.PI / 2 + i * Math.PI / 5; if (i) s.lineTo(Math.cos(a) * k, Math.sin(a) * k); else s.moveTo(Math.cos(a) * k, Math.sin(a) * k); } const g = new T.ExtrudeGeometry(s, { depth: r * 0.25, bevelEnabled: true, bevelSize: r * 0.12, bevelThickness: r * 0.12, bevelSegments: 2 }); g.translate(0, 0, -r * 0.12); return g; }
   const MUS = { race: 'm_play', battle: 'm_battle', home: 'm_home' };
   const G = {
-    L: function (a, b) { return store.lang === 'es' ? a : b; }, tr: tr, h: h, ic: ic, UI: UI, $: $, scene: scene, camera: camera, canvas: canvas, after: after, sfx: sfx, snd: snd, fx: fx, worlds: worlds, rig: rig, props: props, TEX: TEX, SLOTS: SLOTS, XMAS: XMAS,
+    L: function (a, b) { return store.lang === 'es' ? a : b; }, tr: tr, h: h, ic: ic, UI: UI, $: $, scene: scene, camera: camera, canvas: canvas, after: after, sfx: sfx, snd: snd, fx: fx, meal: meal, dine: dine, sizeUp: sizeUp, worlds: worlds, rig: rig, props: props, TEX: TEX, SLOTS: SLOTS, XMAS: XMAS,
     banner: banner, confetti: confetti, add: add, gainXp: gainXp, save: save, closeModal: closeModal, modal: openModal, portrait: portrait, photoOf: photoOf, avatarPic: avatarPic, starGeo: starGeo, tex: UI.tex, options: OPT, spawn: spawn, burst3: burst, hint: hint, guide: guide, wear: wear, celebrate: celebrate, pitch: pitch, tall: tall, sideView: sideView, setLights: setLights, setBg: setBg, resetWorld: resetWorld, applyLook: applyLook, go: go, enterRoom: enterRoom, refreshHud: refreshHud, soundscape: soundscape, poseIcon: poseIcon, playName: function () { return state.player.name; },
     state: function () { return state; }, store: function () { return store; }, mode: function () { return mode; }, dog: function () { return dog; }, cur: cur, friends: function () { return state.friends; }, growthFor: function (l) { return STAGES[stageOf(l)].scale; }, stage: function () { return STAGES[stageOf(cur().level)]; }, shoot: function (n, l) { near = n; if (l !== undefined) camLook = l; }, frameRoom: frameRoom, shake: function (v) { shakeT = v; }, setFree: function (f) { free = f; }, busy: function (v) { seq = v; }, showHud: show, hideDogs: function (v) { if (dog) dog.root.visible = !v; }, makeDog: makeDog, lookOf: lookOf, setMode: function (m) { mode = m; }, time: function () { return now; },
     earn: function (n, at) { life.earn(n, at); }, did: function (e, n) { life.did(e, n); }, say: function (k, d) { snd.say(k, null, d); }, first: function (k) { if (state.seen[k]) return false; state.seen[k] = 1; return true; },
@@ -941,6 +962,8 @@
     for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; b.m.position.y += b.vy * dt; b.m.position.x += Math.sin(now * 1.5 + b.ph) * 0.25 * dt; const w = 1 + Math.sin(now * 5 + b.ph) * 0.05; b.m.scale.set(b.r * w, b.r / w, b.r); if (b.m.position.y > 3.6) { scene.remove(b.m); bubbles.splice(i, 1); } }
     if (props.tub.visible) { props.duck.position.y = 0.42 + Math.sin(now * 2) * 0.02; props.duck.rotation.z = Math.sin(now * 1.6) * 0.12; }
     if (falling) { const f = falling; f.v -= 12 * dt; f.m.position.y += f.v * dt; f.m.rotation.y += dt * 2; if (f.m.position.y <= 0) { f.m.position.y = 0; f.hit(f.n === 0); f.n++; if (f.n > 2) { falling = null; } else f.v = [2.4, 1.1][f.n - 1]; } }
+    if (chomp) { const q = chomp, k = Math.min(1, dt * 16), c = q.m.scale; c.x += (q.s * (0.4 + 0.6 * q.to) - c.x) * k; c.z = c.x; c.y += (q.s * (0.18 + 0.82 * q.to) - c.y) * k; }
+    if (meal.rattle) { bowlW = Math.max(bowlW, meal.rattle); meal.rattle = 0; }
     if (bowlW > 0.01) { bowlW *= Math.exp(-dt * 5); props.bowl.rotation.set(Math.sin(now * 31) * 0.11 * bowlW, 0, Math.cos(now * 27) * 0.12 * bowlW); }
     if (popping) { const u = popping.userData; u.pop += dt * 2.6; const k = u.pop >= 1 ? 1 : 1 + Math.sin(u.pop * 13) * Math.exp(-u.pop * 4) * 0.45 - Math.exp(-u.pop * 12) * 0.9; popping.children.forEach(function (c) { c.scale.setScalar(k); }); if (u.pop >= 1) popping = null; }
     if (mode === 'game' && cur() && !adv.active()) {
@@ -956,7 +979,7 @@
       if (!home.active() && (frameN & 7) === 0) refreshHud(); updateThink(dt); aura(dt, dog, dog.acc.aura);
     }
     { const b = mode === 'game' && (seq || !!ptr && ptr.onDog); if (b !== handsOn) { handsOn = b; $('#hud').classList.toggle('hands', b); } } useTool(dt); guide.update(dt); home.update(dt); life.update(dt); { const calm = mode === 'game' && !seq && !ptr && !sleeping && !studioOn && !adv.active() && !home.active() && !life.shopOpen() && $('#modal').hidden; if (mode === 'game') { comp.update(dt, calm); health.update(dt, calm); } } if (mode !== 'boot') ambient(dt);
-    fx.update(dt); updateParts(dt);
+    fx.update(dt); meal.update(dt); updateParts(dt);
     if (adv.active()) { adv.update(dt); if (dog && dog.root.visible) aura(dt, dog, dog.acc.aura); }
     else { if (mode === 'game' && !home.active()) wander(dt); placeCam(dt); }
     worlds.update(dt, now); if (decor && decor.visible) decorTick(now);

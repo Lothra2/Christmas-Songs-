@@ -109,6 +109,16 @@ def l_soap():
 @sy
 def l_towel(): y = loopnoise(2, lambda f: band(1100, 1.1)(f) + 0.3 * band(4500, 0.8)(f)); t = np.arange(len(y)) / SR; return pad_loop(y / y.std() * (0.12 + 0.88 * np.abs(np.sin(TAU * 1.5 * t)) ** 1.6))
 @sy
+def l_pour():  # a jug into a bowl: a soft rush, and many round bubbles that ring as they close
+    y = loopnoise(2, lambda f: 0.5 * band(900, 0.9)(f) + 0.22 * band(3200, 0.8)(f)); t = np.arange(len(y)) / SR; y = y / y.std() * (0.62 + 0.22 * np.sin(TAU * 4.5 * t) + 0.16 * np.sin(TAU * 7 * t + 1))
+    return pad_loop(sprinkle(y, 95, lambda: 4.2 * (lambda f: blip(f, f * rng.uniform(1.25, 1.7), rng.uniform(0.03, 0.075), 7))(rng.uniform(380, 1150)), 0.15))
+def kib(seed):  # dry pieces on a ceramic bowl
+    y = np.zeros(int(SR * 0.16))
+    for a in (0, 0.032 + 0.01 * seed, 0.07):
+        L = int(SR * 0.05); t = np.arange(L) / SR; f = 2300 + 420 * seed + rng.uniform(-200, 200); b = (np.sin(TAU * f * t) * 0.5 + np.sin(TAU * f * 1.83 * t) * 0.25) * np.exp(-t * 170) + 0.6 * bp(rng.standard_normal(L), 1200, 5200) * np.exp(-t * 260); i = int(a * SR); y[i:i + L] += b * (1 if a == 0 else 0.45)
+    return y
+for i in (1, 2): SY['kib%d' % i] = (lambda i=i: kib(i))
+@sy
 def l_brush(): y = loopnoise(2, band(4200, 0.8)); t = np.arange(len(y)) / SR; y = y / y.std() * (0.05 + 0.95 * np.maximum(0, np.sin(TAU * 1.5 * t)) ** 1.3); return pad_loop(sprinkle(y, 240, lambda: 1.2 * hp(rng.standard_normal(180), 3000) * np.exp(-np.arange(180) / 30)))
 @sy
 def l_park():

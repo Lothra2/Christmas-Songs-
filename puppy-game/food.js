@@ -7,6 +7,8 @@
     kibble: { v: 16, c: [0x9a5a2c, 0xc27a3e, 0xd98a42], like: 'happy' }, bone: { v: 12, c: [0xfff3dd, 0xf0dcb8], like: 'chew' }, meat: { v: 22, c: [0xc9772e, 0x8f4a1a, 0xe09a55], like: 'wow' }, steak: { v: 25, c: [0xd8443c, 0xffd9cc, 0x9c2a24], like: 'wow' },
     carrot: { v: 12, c: [0xff8a2c, 0xffb05c, 0x4fcf86], like: 'crunch' }, apple: { v: 12, c: [0xfff3cf, 0xe8323e, 0xfff3cf], like: 'crunch' }, cheese: { v: 14, c: [0xffc843, 0xffe08a], like: 'wow' }, cookie: { v: 10, c: [0xd9a05b, 0x4a5ad8, 0xe9bd80], like: 'happy' },
     cupcake: { v: 14, c: [0xff9ec4, 0xffe3ee, 0xc98a4a, 0x7fd6ff], like: 'cream' }, melon: { v: 12, c: [0xff4f66, 0xff7f8e, 0x3faa5e], like: 'seeds', wet: 0.4 }, water: { v: 8, c: [0x8fdcff], like: 'drink', wet: 1 }, milk: { v: 10, c: [0xffffff], like: 'drink', wet: 1, milk: true },
+    salmon: { v: 20, c: [0xff8f6c, 0xffc4ae, 0x8fa4b8], like: 'wow' }, egg: { v: 14, c: [0xffffff, 0xffb21a], like: 'happy' }, rice: { v: 12, c: [0xffffff, 0xf4ead2], like: 'happy' }, pumpkin: { v: 12, c: [0xff8a24, 0xffb05c], like: 'crunch' },
+    banana: { v: 12, c: [0xffe88a, 0xfff6c8], like: 'happy' }, berry: { v: 10, c: [0x4452cc, 0x8a94ff], like: 'happy' }, yogurt: { v: 12, c: [0xffffff, 0xffc9e2], like: 'cream' }, peanut: { v: 14, c: [0xc98a44, 0xe0aa66], like: 'cream' },
   };
   const spin = function (pts, mt, g) { const o = a(g, new T.LatheGeometry(new T.SplineCurve(pts.map(function (p) { return new T.Vector2(p[0], p[1]); })).getPoints(28), 36), mt); return o; };
   const B = {
@@ -67,5 +69,9 @@
     g.add(q); g.traverse(function (o) { if (o.isMesh) o.castShadow = !o.material.transparent; }); return g;
   }
   function liquid(g, c, o) { const d = a(g, new T.CircleGeometry(0.31, 40), m(c, 0.42, { envMapIntensity: 0.25 }), 0, 0.035, 0, -Math.PI / 2); d.userData.liquid = true; b(g, m(0xffffff, 0.1, { transparent: true, opacity: 0.85 }), 0.07, 0.004, 0.025, -0.12, 0.038, 0.1).rotation.y = 0.5; }
-  window.Food = { menu: MENU, ids: Object.keys(MENU), extra: ['salmon', 'rice', 'egg', 'pumpkin', 'berry', 'banana', 'peanut', 'yogurt', 'chili', 'lemon', 'sock', 'soapbar', 'mud', 'choco', 'onion', 'grape'], forms: FORMS, tint: TINT, mix: mixCol, dish: dish, build: function (id) { const g = new T.Group(), q = new T.Group(); B[id](q); g.add(q); g.traverse(function (o) { if (o.isMesh) o.castShadow = !o.userData.liquid; }); return g; } };
+  /* what comes in a jar or a cup is served as a big swirl: no puppy eats the glass */
+  function swirl(g, c, bits) { const M = m(c, 0.28, { clearcoat: 1 }); b(g, M, 0.25, 0.06, 0.25, 0, 0.04, 0); [[0.17, 0.075, 0.07], [0.12, 0.065, 0.145], [0.065, 0.052, 0.21]].forEach(function (q, i) { a(g, tor(q[0], q[1]), M, i % 2 ? 0.012 : -0.008, q[2], 0, Math.PI / 2 + (i % 2 ? 0.1 : -0.08)); }); b(g, M, 0.045, 0.06, 0.045, 0.01, 0.265, 0); bits(g); }
+  B.yogurtS = function (g) { swirl(g, 0xffffff, function () { [[0.14, 0.17, 0.13], [-0.17, 0.13, 0.08], [0.03, 0.22, -0.1]].forEach(function (p) { b(g, m(0xff5c94, 0.2, { clearcoat: 1 }), 0.036, 0.036, 0.036, p[0], p[1], p[2]); }); }); };
+  B.peanutS = function (g) { swirl(g, 0xc98a44, function () { [[0.15, 0.16, 0.12, 0.6], [-0.16, 0.13, 0.1, -0.4], [0.0, 0.2, 0.12, 0.1]].forEach(function (p) { const o = b(g, m(0xe6bd7d, 0.6), 0.05, 0.03, 0.03, p[0], p[1], p[2]); o.rotation.set(0.5, p[3], p[3]); }); }); };
+  window.Food = { serve: function (id) { return window.Food.build(B[id + 'S'] ? id + 'S' : id); }, menu: MENU, ids: Object.keys(MENU), extra: ['chili', 'lemon', 'sock', 'soapbar', 'mud', 'choco', 'onion', 'grape'], forms: FORMS, tint: TINT, mix: mixCol, dish: dish, build: function (id) { const g = new T.Group(), q = new T.Group(); B[id](q); g.add(q); g.traverse(function (o) { if (o.isMesh) o.castShadow = !o.userData.liquid; }); return g; } };
 })();

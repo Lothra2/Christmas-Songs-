@@ -6,17 +6,21 @@
   'use strict';
   const T = THREE;
   const LOOKS = {
-    boxer:     { main: '#c47a3a', sec: '#ffffff', acc: '#2a1f1d', eye: '#4a2812', pattern: 'solid', marks: 'boxer', ears: 'button', tail: 'nub', leg: 0.38, snout: 0.2, chub: 1.0, fur: 0.12, curl: 0, earSize: 1.05, jowl: 1 },
-    golden:    { main: '#e2a04a', sec: '#fdebc8', acc: '#c27a30', eye: '#5a3216', pattern: 'solid', marks: 'soft', ears: 'floppy', tail: 'plume', leg: 0.34, snout: 0.5, chub: 1.0, fur: 0.65, curl: 0, earSize: 1, jowl: 0 },
-    corgi:     { main: '#e08a35', sec: '#fffaf2', acc: '#c9742a', eye: '#4a2a14', pattern: 'solid', marks: 'full', ears: 'pointy', tail: 'nub', leg: 0.17, snout: 0.5, chub: 1.12, fur: 0.5, curl: 0, earSize: 1.15, jowl: 0 },
-    dalmatian: { main: '#fbfaf8', sec: '#ffffff', acc: '#26252b', eye: '#5a3a20', pattern: 'spots', marks: 'none', ears: 'floppy', tail: 'long', leg: 0.42, snout: 0.55, chub: 0.92, fur: 0.18, curl: 0, earSize: 0.95, jowl: 0 },
-    husky:     { main: '#5f6b80', sec: '#ffffff', acc: '#3b4354', eye: '#3fb4ff', pattern: 'solid', marks: 'full', ears: 'pointy', tail: 'curl', leg: 0.36, snout: 0.52, chub: 1.02, fur: 0.75, curl: 0, earSize: 0.9, jowl: 0 },
-    pug:       { main: '#e2bf8c', sec: '#eed3a8', acc: '#2e2422', eye: '#3a2014', pattern: 'solid', marks: 'mask', ears: 'button', tail: 'curl', leg: 0.22, snout: 0.05, chub: 1.18, fur: 0.15, curl: 0, earSize: 0.85, jowl: 0.5 },
-    poodle:    { main: '#fbeef2', sec: '#ffffff', acc: '#ffb3cf', eye: '#3a2418', pattern: 'solid', marks: 'none', ears: 'floppy', tail: 'pom', leg: 0.38, snout: 0.42, chub: 1.0, fur: 0.9, curl: 1, earSize: 1.05, jowl: 0 },
-    shiba:     { main: '#d9782c', sec: '#fff1dc', acc: '#b85f1e', eye: '#4a2814', pattern: 'solid', marks: 'full', ears: 'pointy', tail: 'curl', leg: 0.3, snout: 0.42, chub: 1.05, fur: 0.5, curl: 0, earSize: 0.8, jowl: 0 },
-    beagle:    { main: '#b8642a', sec: '#ffffff', acc: '#2c211d', eye: '#4a2a16', pattern: 'saddle', marks: 'full', ears: 'floppy', tail: 'long', leg: 0.29, snout: 0.5, chub: 1.02, fur: 0.22, curl: 0, earSize: 1.12, jowl: 0 },
+    boxer:     { main: '#c47a3a', sec: '#ffffff', acc: '#2a1f1d', eye: '#4a2812', pattern: 'solid', marks: 'boxer', ears: 'button', tail: 'nub', leg: 0.38, snout: 0.08, chub: 1.0, fur: 0.12, curl: 0, earSize: 1.0, jowl: 1, sq: 1 },
+    golden:    { main: '#e2a04a', sec: '#fdebc8', acc: '#c27a30', eye: '#5a3216', pattern: 'solid', marks: 'soft', ears: 'floppy', tail: 'plume', leg: 0.34, snout: 0.5, chub: 1.0, fur: 0.65, curl: 0, earSize: 1, jowl: 0, mw: 1.1, mh: 1.14, tp: 1.08, earY: -0.035 },
+    corgi:     { main: '#e08a35', sec: '#fffaf2', acc: '#c9742a', eye: '#4a2a14', pattern: 'solid', marks: 'full', ears: 'pointy', tail: 'nub', leg: 0.17, snout: 0.5, chub: 1.12, fur: 0.5, curl: 0, earSize: 1.15, jowl: 0, mw: 0.86, mh: 0.92, tp: 0.8, nw: 0.88, earH: 1.02, tilt: 0.08 },
+    dalmatian: { main: '#fbfaf8', sec: '#ffffff', acc: '#26252b', eye: '#5a3a20', pattern: 'spots', marks: 'none', ears: 'floppy', tail: 'long', leg: 0.42, snout: 0.55, chub: 0.92, fur: 0.18, curl: 0, earSize: 0.95, jowl: 0, mw: 0.98, mh: 1.12, tp: 1.04, earY: -0.02 },
+    husky:     { main: '#5f6b80', sec: '#ffffff', acc: '#3b4354', eye: '#3fb4ff', pattern: 'solid', marks: 'full', ears: 'pointy', tail: 'curl', leg: 0.36, snout: 0.52, chub: 1.02, fur: 0.75, curl: 0, earSize: 0.9, jowl: 0, mw: 0.92, mh: 1.02, tp: 0.9, earH: 1.24, mk: 'husky', tilt: 0.14, lid: 0.1 },
+    pug:       { main: '#e2bf8c', sec: '#eed3a8', acc: '#2e2422', eye: '#3a2014', pattern: 'solid', marks: 'mask', ears: 'button', tail: 'curl', leg: 0.22, snout: 0.05, chub: 1.18, fur: 0.15, curl: 0, earSize: 0.85, jowl: 0.5, flat: 1, nw: 0.9 },
+    poodle:    { main: '#fbeef2', sec: '#ffffff', acc: '#ffb3cf', eye: '#3a2418', pattern: 'solid', marks: 'none', ears: 'floppy', tail: 'pom', leg: 0.38, snout: 0.42, chub: 1.0, fur: 0.9, curl: 1, earSize: 1.05, jowl: 0, mw: 0.76, mh: 0.88, tp: 0.8, nw: 0.88, puff: 1 },
+    shiba:     { main: '#d9782c', sec: '#fff1dc', acc: '#b85f1e', eye: '#4a2814', pattern: 'solid', marks: 'full', ears: 'pointy', tail: 'curl', leg: 0.3, snout: 0.42, chub: 1.05, fur: 0.5, curl: 0, earSize: 0.8, jowl: 0, mw: 0.86, mh: 0.96, tp: 0.84, nw: 0.86, earH: 1.34, ck: 1.06, mk: 'shiba', tilt: 0.16, lid: 0.12 },
+    beagle:    { main: '#b8642a', sec: '#ffffff', acc: '#2c211d', eye: '#4a2a16', pattern: 'saddle', marks: 'full', ears: 'floppy', tail: 'long', leg: 0.29, snout: 0.5, chub: 1.02, fur: 0.22, curl: 0, earSize: 1.12, jowl: 0, mw: 1.02, mh: 1.12, tp: 1.05, earY: -0.05, earC: '#8a4419' },
   };
-  function lookOf(breed, custom) { return Object.assign({ breed: breed }, LOOKS[breed] || LOOKS.golden, custom || {}); }
+  function lookOf(breed, custom) {
+    const o = Object.assign({ breed: breed }, LOOKS[breed] || LOOKS.golden, custom || {});
+    if (breed === 'boxer' && o.snout === 0.2) { o.snout = LOOKS.boxer.snout; if (o.earSize === 1.05) o.earSize = LOOKS.boxer.earSize; } /* boxers saved with the first, longer muzzle */
+    return o;
+  }
 
   /* ---------- distance shapes ---------- */
   const len = function (x, y, z) { return Math.sqrt(x * x + y * y + (z || 0) * (z || 0)); };
@@ -43,7 +47,7 @@
   /* ---------- anatomy ---------- */
   function anatomy(k) {
     const L = k.leg, H = L + 0.17, c = k.chub, s = k.snout, es = k.earSize, P = [], N = [], J = [];
-    const hy = H + 0.6, hz = 0.5, HC = [0, hy, hz], jw = k.jowl || 0, fz = 0.265 + s * 0.19;
+    const hy = H + 0.6, hz = 0.5, HC = [0, hy, hz], jw = k.jowl || 0, sq = k.sq || 0, fl = k.flat || 0, mw = k.mw || 1, mh = k.mh || 1, tp = k.tp || 1, ck = k.ck || 1, eh = k.earH || 1, ey = k.earY || 0, fz = 0.265 + s * 0.19 - fl * 0.042;
     const bones = {
       body: [null, [0, H + 0.1, 0]], hips: ['body', [0, H + 0.12, -0.2]], chest: ['body', [0, H + 0.12, 0.16]],
       neck: ['chest', [0, H + 0.24, 0.32]], head: ['neck', [0, hy - 0.14, hz - 0.1]], jaw: ['head', [0, hy - 0.16, hz + 0.1]],
@@ -57,22 +61,40 @@
     const hd = function (o) { return Object.assign({ bone: 'head', tag: 'head', fur: 0.55 }, o); };
     P.push(ell([0, hy + 0.05, hz], [0.348, 0.305, 0.305], hd({ k: 0.1 })));
     [-1, 1].forEach(function (x) {
-      P.push(ell([x * 0.172, hy - 0.1, hz + 0.1], [0.168, 0.138, 0.172], hd({ fur: 0.8, k: 0.09 })));
+      P.push(ell([x * 0.172, hy - 0.1, hz + 0.1], [0.168 * ck, 0.138 * ck, 0.172], hd({ fur: 0.8, k: 0.09 })));
       P.push(ell([x * 0.14, hy + 0.14, hz + 0.2], [0.1, 0.06, 0.07], hd({ k: 0.06, fur: 0.4 })));
-      P.push(ell([x * (0.06 + jw * 0.02), hy - 0.115 - jw * 0.03, hz + fz + 0.025], [0.083 + jw * 0.018, 0.068 + jw * 0.04, 0.082], hd({ tag: 'snout', fur: 0.13, k: 0.045 })));
+      if (fl) { /* a pug: hardly any muzzle, two round cushions pressed against the face */
+        P.push(ell([x * 0.078, hy - 0.122, hz + fz + 0.018], [0.1, 0.084, 0.07], hd({ tag: 'snout', fur: 0.12, k: 0.035 })));
+        P.push(ell([x * 0.15, hy - 0.16, hz + 0.2], [0.066, 0.08, 0.09], hd({ tag: 'snout', fur: 0.12, k: 0.05, rz: x * 0.25 })));
+      } else if (!sq) P.push(ell([x * (0.06 * tp + jw * 0.02), hy - 0.115 - jw * 0.03, hz + fz + 0.025], [0.083 * tp + jw * 0.018, 0.068 * mh + jw * 0.04, 0.082], hd({ tag: 'snout', fur: 0.13, k: 0.045 })));
+      else { /* a boxer: short, broad and square, with the lips falling at the sides and not at the front */
+        P.push(ell([x * 0.076, hy - 0.13, hz + fz + 0.012], [0.098, 0.082, 0.08], hd({ tag: 'snout', fur: 0.12, k: 0.04 })));
+        P.push(ell([x * 0.146, hy - 0.168, hz + 0.205], [0.058, 0.092, 0.096], hd({ tag: 'snout', fur: 0.12, k: 0.045, rz: x * 0.2 })));
+      }
     });
-    P.push(ell([0, hy - 0.09, hz + 0.2 + s * 0.095], [0.132 + jw * 0.02, 0.095, 0.13 + s * 0.1], hd({ tag: 'snout', fur: 0.2, k: 0.07 })));
+    P.push(ell([0, hy - 0.09, hz + 0.2 + s * 0.095], [(0.132 + jw * 0.02 + sq * 0.012) * mw, 0.095 * (0.5 + 0.5 * mh), 0.13 + s * 0.1], hd({ tag: 'snout', fur: 0.2, k: 0.07 })));
+    if (fl) P.push(ell([0, hy + 0.012, hz + 0.262], [0.098, 0.03, 0.05], hd({ fur: 0.12, k: 0.03 }))); /* the roll of skin over a pug's nose */
+    if (k.puff) P.push(ell([0, hy + 0.2, hz - 0.03], [0.27, 0.2, 0.25], hd({ fur: 0.6, k: 0.07 }))); /* the poodle's topknot */
+    if (sq) P.push(ell([0, hy - 0.07, hz + fz + 0.012], [0.09, 0.054, 0.07], hd({ tag: 'snout', fur: 0.12, k: 0.04 })));
     [-1, 1].forEach(function (x) { P.push(ell([x * 0.186, hy + 0.03, hz + 0.15], [0.142, 0.146, 0.125], hd({ k: 0.05, fur: 0.35 }))); N.push(ell([x * 0.176, hy + 0.022, hz + 0.315], [0.107, 0.112, 0.105], { k: 0.03 })); });
-    N.push(ell([0, hy - 0.212, hz + 0.18 + s * 0.085], [0.092, 0.05, 0.124 + s * 0.088], { k: 0.02, mouth: true })); [-1, 1].forEach(function (x) { N.push(ell([x * 0.098, hy - 0.188, hz + 0.2 + s * 0.06], [0.034, 0.03, 0.05 + s * 0.03], { k: 0.02, mouth: true, rz: x * 0.7 })); });
-    J.push(ell([0, hy - 0.2, hz + 0.165 + s * 0.075], [0.088, 0.036, 0.112 + s * 0.082], { bone: 'jaw', tag: 'snout', fur: 0.16, k: 0.04 }));
-    J.push(ell([0, hy - 0.2, hz + 0.08], [0.105, 0.048, 0.1], { bone: 'jaw', tag: 'snout', fur: 0.3, k: 0.06 }));
+    N.push(ell([0, hy - 0.212 - sq * 0.014, hz + 0.18 + s * 0.085], [0.092 * (sq || fl ? 1 : mw), 0.05 - (sq || fl) * 0.012, 0.124 + s * 0.088], { k: 0.02, mouth: true })); if (!sq && !fl) [-1, 1].forEach(function (x) { N.push(ell([x * 0.088 * mw, hy - 0.186, hz + 0.2 + s * 0.06], [0.03, 0.026, 0.05 + s * 0.03], { k: 0.02, mouth: true, rz: x * 0.7 })); });
+    J.push(ell([0, hy - 0.2, hz + 0.165 + s * 0.075], [(0.088 + (sq || fl) * 0.02) * mw, 0.036, 0.112 + s * 0.082 + sq * 0.012], { bone: 'jaw', tag: 'snout', fur: 0.16, k: 0.04 }));
+    if (sq) J.push(ell([0, hy - 0.222, hz + fz - 0.02], [0.084, 0.04, 0.07], { bone: 'jaw', tag: 'snout', fur: 0.12, k: 0.04 }));
+    J.push(ell([0, hy - 0.2, hz + 0.08], [0.105 * mw, 0.048, 0.1], { bone: 'jaw', tag: 'snout', fur: 0.3, k: 0.06 }));
     /* ears: two bones each so they flop */
     [-1, 1].forEach(function (x) {
       const n = x < 0 ? 'L' : 'R', E = function (i, o) { return Object.assign({ bone: 'ear' + n + i, tag: 'ear', fur: 0.75, k: 0.05 }, o); };
       if (k.ears === 'pointy') {
-        bones['ear' + n + '1'] = ['head', [x * 0.17, hy + 0.2, hz - 0.02]]; bones['ear' + n + '2'] = ['ear' + n + '1', [x * 0.215, hy + 0.36, hz - 0.03]];
-        P.push(cap([x * 0.185, hy + 0.17, hz - 0.02], [x * 0.262, hy + 0.2 + 0.265 * es, hz - 0.02], 0.158 * es, 0.034, E(1, { k: 0.07, flat: 0.46, fur: 0.3, split: true })));
-        N.push(ell([x * 0.222, hy + 0.2 + 0.1 * es, hz + 0.062], [0.075 * es, 0.15 * es, 0.05], { k: 0.035, ear: true, rz: -x * 0.27 }));
+        bones['ear' + n + '1'] = ['head', [x * 0.17, hy + 0.2, hz - 0.02]]; bones['ear' + n + '2'] = ['ear' + n + '1', [x * 0.215, hy + 0.2 + 0.16 * eh, hz - 0.03]];
+        const tx = 0.262, ty = 0.2 + 0.265 * es * eh, q = 0.52, w0 = 0.15 * es * (0.6 + 0.4 * eh), w1 = 0.112 * es * (0.7 + 0.3 * eh);
+        P.push(cap([x * 0.19, hy + 0.17, hz - 0.02], [x * (0.19 + (tx - 0.19) * q), hy + 0.17 + (ty - 0.17) * q, hz - 0.014], w0, w1, E(1, { k: 0.055, flat: 0.44, fur: 0.3, split: true })));
+        P.push(cap([x * (0.19 + (tx - 0.19) * q), hy + 0.17 + (ty - 0.17) * q, hz - 0.014], [x * tx, hy + ty - 0.012, hz - 0.004], w1, 0.036 * es, E(1, { k: 0.04, flat: 0.44, fur: 0.3, split: true })));
+        N.push(ell([x * 0.226, hy + 0.19 + 0.115 * es * eh, hz + 0.062], [0.074 * es, 0.15 * es * eh, 0.05], { k: 0.035, ear: true, rz: -x * 0.24 }));
+      } else if (k.ears === 'button' && fl) {
+        /* a pug's ears: small velvet triangles that fold down against the temples */
+        bones['ear' + n + '1'] = ['head', [x * 0.22, hy + 0.235, hz + 0.0]]; bones['ear' + n + '2'] = ['ear' + n + '1', [x * 0.3, hy + 0.23, hz + 0.05]];
+        P.push(cap([x * 0.22, hy + 0.19, hz - 0.02], [x * 0.305, hy + 0.205, hz + 0.03], 0.082 * es, 0.066 * es, E(1, { k: 0.05, flat: 0.8, fur: 0.25 })));
+        P.push(cap([x * 0.318, hy + 0.185, hz + 0.045], [x * 0.378, hy + 0.165 - 0.17 * es, hz + 0.115], 0.084 * es, 0.03, E(2, { k: 0.03, flat: 0.62, fur: 0.25 })));
       } else if (k.ears === 'button') {
         /* folded ears: stand up from the corner of the skull, then tip forward */
         bones['ear' + n + '1'] = ['head', [x * 0.21, hy + 0.25, hz]]; bones['ear' + n + '2'] = ['ear' + n + '1', [x * 0.305, hy + 0.3, hz + 0.05]];
@@ -81,9 +103,9 @@
       } else {
         const lo = k.ears === 'long' ? 1.45 : 1, e = es * lo;
         /* hanging ears: spring out from the top of the head and drop clear of the cheeks */
-        bones['ear' + n + '1'] = ['head', [x * 0.25, hy + 0.23, hz - 0.03]]; bones['ear' + n + '2'] = ['ear' + n + '1', [x * 0.4, hy + 0.2, hz]];
-        P.push(ell([x * 0.33, hy + 0.215, hz - 0.01], [0.125, 0.05, 0.11], E(1, { rz: -x * 0.35, k: 0.035 })));
-        P.push(ell([x * 0.44, hy + 0.2 - 0.215 * e, hz + 0.02], [0.044, 0.225 * e, 0.145 * es], E(2, { rz: x * 0.13, k: 0.028, fur: 0.9 })));
+        bones['ear' + n + '1'] = ['head', [x * 0.25, hy + 0.23 + ey, hz - 0.03]]; bones['ear' + n + '2'] = ['ear' + n + '1', [x * 0.4, hy + 0.2 + ey, hz]];
+        P.push(ell([x * 0.33, hy + 0.215 + ey, hz - 0.01], [0.125, 0.056, 0.115], E(1, { rz: -x * 0.35, k: 0.035 })));
+        P.push(ell([x * 0.44, hy + 0.2 + ey - 0.215 * e, hz + 0.02], [0.044, 0.225 * e, 0.145 * es], E(2, { rz: x * 0.13, k: 0.028, fur: 0.9 })));
       }
     });
     /* tail: four bones */
@@ -174,27 +196,33 @@
     return r;
   }
   const sm = function (a, b, x) { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
-  const SPOTS = (function () { const a = []; for (let i = 0; i < 46; i++) { const t = hash(i, 1, 7) * 6.283, q = hash(i, 5, 2) * 2 - 1, r = Math.sqrt(1 - q * q); a.push([r * Math.cos(t), q, r * Math.sin(t), 0.045 + hash(i, 9, 4) * 0.05]); } return a; })();
   function coat(k, A, tag, tip, x, y, z, nrm, C, out) {
     const hx = x, hy = y - A.hy, hz = z - A.hz, isHead = tag === 'head' || tag === 'snout';
     let sec = 0, acc = 0; const w = (noise(x * 7 + 3, y * 7, z * 7) - 0.5) * 0.09;
-    if (k.marks === 'full') {
+    if (k.marks === 'full' && isHead && k.mk === 'husky') { /* an open mask: the dark cap comes down in a point between the brows */
+      const ax = Math.abs(hx) + w * 0.25, cap = 0.215 - 1.5 * Math.max(0, ax - 0.235) - 5.2 * Math.max(0, 0.062 - ax); sec = tag === 'snout' ? 1 - 0.7 * sm(0.034, 0.016, ax) * sm(-0.075, -0.03, hy) : sm(cap + 0.018, cap - 0.018, hy + w * 0.3) * sm(-0.02, 0.09, hz);
+    } else if (k.marks === 'full' && isHead && k.mk === 'shiba') { /* cream cheeks and muzzle, two brow dots, red bridge and forehead */
+      const ax = Math.abs(hx); sec = tag === 'snout' ? 1 - 0.95 * sm(0.062, 0.03, ax + w * 0.2) * sm(-0.09, -0.045, hy) : Math.max(sm(0.0, -0.06, hy + w * 0.5) * sm(0.0, 0.1, hz), 0.92 * sm(0.042, 0.022, len((ax - 0.115) * 0.8, hy - 0.2)) * sm(0.05, 0.12, hz));
+    } else if (k.marks === 'full') {
       if (isHead) { sec = Math.max(sm(0.0, -0.07, hy + w * 0.6 - Math.max(0, 0.12 - Math.abs(hx)) * 0.4) * sm(0.02, 0.12, hz), sm(0.055, 0.03, Math.abs(hx) + w * 0.3) * sm(0.05, 0.14, hz)); if (tag === 'snout') sec = 1; }
       else if (tag === 'chest' || tag === 'neck') sec = Math.max(sm(0.0, 0.2, nrm[2] + w), sm(0, -0.35, nrm[1])); else if (tag === 'body') sec = sm(-0.15, -0.5, nrm[1] + w);
       else if (tag === 'paw') sec = 1; else if (tag === 'leg') sec = sm(A.H * 0.55, A.H * 0.4, y + w); else if (tag === 'tail') sec = tip > 0.6 ? 1 : sm(0.1, -0.4, nrm[1]) * 0.8;
     } else if (k.marks === 'soft') {
       if (tag === 'snout') sec = 0.75; else if (isHead) sec = 0.5 * sm(0, -0.12, hy); else if (tag === 'chest' || tag === 'neck') sec = sm(0.1, 0.7, nrm[2] + w) * 0.95; else if (tag === 'body') sec = sm(-0.1, -0.7, nrm[1]);
       else if (tag === 'tail') sec = sm(0.3, -0.6, nrm[1]) * 0.8; else if (tag === 'leg') sec = z < 0 ? sm(0.2, -0.6, nrm[2]) * 0.8 : 0.25; else if (tag === 'paw') sec = 0.45;
-    } else if (k.marks === 'mask') { if (tag === 'snout') acc = 1; else if (isHead) acc = sm(0.17, 0.09, len(Math.abs(hx) - 0.172, hy - 0.02, (hz - 0.27) * 0.8) + w * 0.4); }
+    } else if (k.marks === 'mask') { if (tag === 'snout' && !k.flat) acc = 1; else if (isHead) { if (k.flat && hy < -0.17) acc = sm(0.15, 0.1, Math.abs(hx)); acc = Math.max(acc, sm(0.17, 0.09, len(Math.abs(hx) - 0.172, hy - 0.02, (hz - 0.27) * 0.8) + w * 0.4));
+        if (k.flat) acc = Math.max(acc, sm(1.16, 0.84, len(hx / 0.2, (hy + 0.12) / 0.13) + w) * sm(0.1, 0.17, hz));
+        if (k.flat && hz > 0.1) { const ax = Math.abs(hx), arc = hy - 0.05 * Math.cos(ax * 9) + 0.05, W = function (y0, xm, d) { return sm(0.017, 0.004, Math.abs(arc - y0)) * sm(xm, xm * 0.55, ax) * d; }; acc = Math.max(acc, W(0.175, 0.15, 0.62), W(0.222, 0.17, 0.5), W(0.265, 0.13, 0.36), sm(0.018, 0.006, ax) * sm(0.1, 0.13, hy) * sm(0.28, 0.23, hy) * 0.55, sm(0.05, 0.02, ax) * sm(0.05, 0.02, hy) * 0.9); } } }
     else if (k.marks === 'boxer') {
       if (tag === 'snout') { acc = 0.94; sec = 0; if (Math.abs(hx) < 0.024 && hy > -0.06) { sec = 1; acc = 0; } } else if (isHead) { acc = 0.8 * sm(0.0, -0.09, hy + w) * sm(0.14, 0.24, hz); const bz = sm(0.05, 0.026, Math.abs(hx) + w * 0.25) * sm(0.05, 0.14, hz); sec = bz; acc *= 1 - bz; acc = Math.max(acc, 0.75 * sm(0.135, 0.1, len(Math.abs(hx) - 0.172, hy - 0.02)) * sm(0.08, 0.18, hz)); }
       else if (tag === 'chest' || tag === 'neck') sec = Math.max(sm(0.35, 0.62, nrm[2] + w * 2), sm(-0.3, -0.6, nrm[1])); else if (tag === 'paw') sec = 1; else if (tag === 'leg') sec = sm(A.H * 0.42, A.H * 0.3, y + w * 1.4);
     } else if (k.marks === 'belly') { if (tag === 'snout') sec = 1; else if (!isHead) sec = Math.max(sm(-0.1, -0.5, nrm[1]), tag === 'chest' || tag === 'neck' ? sm(0.3, 0.75, nrm[2]) : 0); }
     if (tag === 'ear') acc = k.pattern === 'spots' || k.marks === 'mask' || k.breed === 'poodle' ? 1 : k.marks === 'boxer' ? 0.62 : 1;
     if (k.pattern === 'saddle' && !isHead && tag !== 'leg' && tag !== 'paw' && tag !== 'ear') acc = Math.max(acc, sm(0.05, 0.35, nrm[1] + w * 2.5) * (tag === 'tail' && tip > 0.6 ? 0 : 1) * sm(0.42, 0.3, z));
-    if (k.pattern === 'spots' && tag !== 'snout' && tag !== 'ear') for (const s of SPOTS) {
-      const d = isHead ? len(hx - s[0] * 0.32, hy - s[1] * 0.3, hz - s[2] * 0.3) : len(x - s[0] * 0.27, y - A.H - 0.1 - s[1] * 0.3, z - s[2] * 0.55);
-      if (isHead && hz > 0.2 && Math.abs(hx) < 0.24 && s[2] > 0.5) continue; acc = Math.max(acc, sm(s[3] + 0.012, s[3] - 0.012, d + w * 0.25));
+    if (k.pattern === 'spots' && tag !== 'ear') { /* round spots of every size, scattered evenly, small on the face and the legs */
+      const cs = 0.128, X = Math.floor(x / cs), Y = Math.floor(y / cs), Z = Math.floor(z / cs), eye = isHead && hz > 0.05 ? len(Math.abs(hx) - 0.172, hy - 0.022) : 1, sc = tag === 'snout' ? 0.5 : isHead ? 0.8 : tag === 'leg' || tag === 'paw' ? 0.72 : 1; let m = 0;
+      for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) { const u = X + a, v = Y + b, q = Z + c, r0 = (0.036 + hash(u + 11, v, q) * 0.032) * sc, d = len(x - (u + 0.2 + hash(u, v, q) * 0.6) * cs, y - (v + 0.2 + hash(u + 3, v, q) * 0.6) * cs, z - (q + 0.2 + hash(u, v + 5, q) * 0.6) * cs); m = Math.max(m, sm(r0 + 0.007, r0 - 0.007, d + w * 0.09)); }
+      acc = Math.max(acc, m * (eye < 0.15 || (tag === 'snout' && hy < -0.17) ? 0 : 1));
     }
     if (k.pattern === 'patches') acc = Math.max(acc, sm(0.52, 0.57, noise(x * 3.1 + 9, y * 3.1 + 2, z * 3.1)) * (tag === 'snout' ? 0 : 1));
     if (k.pattern === 'tiger') acc = Math.max(acc, sm(0.25, 0.6, Math.sin((isHead ? hx * 26 : z * 22) + w * 40)) * sm(-0.5, 0.2, nrm[1]) * (tag === 'snout' ? 0 : 0.9));
@@ -202,6 +230,7 @@
     let a = C.main;
     if (k.pattern === 'rainbow') { const h6 = ((z * 0.55 + y * 0.35 + 1.4) % 1 + 1) % 1; a = new T.Color().setHSL(h6, 0.8, 0.64).convertSRGBToLinear(); }
     for (let i = 0; i < 3; i++) { const c = 'rgb'[i]; let v = a[c]; v += (C.sec[c] - v) * sec; v += (C.acc[c] - v) * acc; out[i] = v; }
+    if (tag === 'ear' && C.ear) { out[0] = C.ear.r; out[1] = C.ear.g; out[2] = C.ear.b; }
     if (k.pattern === 'galaxy' && hash(Math.floor(x * 24), Math.floor(y * 24), Math.floor(z * 24)) > 0.95) { out[0] = out[1] = out[2] = 1; }
     const j = (0.94 + noise(x * 13, y * 13, z * 13) * 0.14) * (1 - 0.2 * sm(0.5, 1, (out[0] + out[1] + out[2]) / 3)); /* white coats leave room for light and shade */ out[0] *= j; out[1] *= j; out[2] *= j;
   }
@@ -209,9 +238,9 @@
   /* ---------- the sculptor ---------- */
   function sculptDog(k, cs) {
     const A = anatomy(k), names = Object.keys(A.bones), bi = {}; names.forEach(function (n, i) { bi[n] = i; });
-    const top = A.hy + (k.ears === 'pointy' ? 0.62 : 0.56) + Math.max(0, k.earSize - 1) * 0.4;
+    const top = A.hy + (k.ears === 'pointy' ? 0.62 + Math.max(0, (k.earH || 1) - 1) * 0.34 : 0.56) + Math.max(0, k.earSize - 1) * 0.4 * (k.earH || 1);
     const parts = [[A.P, A.N, polygonise(A.P, A.N, [-0.56, -0.03, -0.9], [0.56, top, A.hz + 0.75], cs)], [A.J, [], polygonise(A.J, [], [-0.2, A.hy - 0.32, A.hz - 0.08], [0.2, A.hy - 0.1, A.hz + 0.6], cs * 0.8)]];
-    const C = { main: new T.Color(k.main).convertSRGBToLinear(), sec: new T.Color(k.sec).convertSRGBToLinear(), acc: new T.Color(k.acc).convertSRGBToLinear() };
+    const C = { main: new T.Color(k.main).convertSRGBToLinear(), sec: new T.Color(k.sec).convertSRGBToLinear(), acc: new T.Color(k.acc).convertSRGBToLinear() }; if (k.earC && k.acc === (LOOKS[k.breed] || {}).acc) C.ear = new T.Color(k.earC).convertSRGBToLinear();
     let nv = 0; const I = []; parts.forEach(function (p) { p[2].I.forEach(function (i) { I.push(i + nv); }); nv += p[2].V.length / 3; });
     const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), fur = new Float32Array(nv), suit = new Float32Array(nv), comb = new Float32Array(nv * 3), si = new Uint16Array(nv * 4), sw = new Float32Array(nv * 4);
     let v = 0; const n = [0, 0, 0], c3 = [0, 0, 0], bd = new Float32Array(names.length);
@@ -235,7 +264,7 @@
         coat(k, A, best.tag, best.tip || 0, x, y, z, n, C, c3);
         let fl = fs / ft;
         /* bare skin: mouth, inner ears, around nose and eyes */
-        for (const q of N) { const d = dist(q, x, y, z); if (d < 0.012) { if (q.mouth) { c3[0] = 0.36; c3[1] = 0.07; c3[2] = 0.09; fl = 0; } else if (q.ear) { const t = sm(0.012, -0.01, d); c3[0] += (1.0 - c3[0]) * t * 0.8; c3[1] += (0.62 - c3[1]) * t * 0.8; c3[2] += (0.62 - c3[2]) * t * 0.8; fl *= 0.4; } else { c3[0] *= 0.25; c3[1] *= 0.22; c3[2] *= 0.22; fl = 0; } } else if (q.mouth && d < 0.03 && y < A.hy - 0.15) { const lp = sm(0.03, 0.016, d) * 0.82; c3[0] += (0.05 - c3[0]) * lp; c3[1] += (0.022 - c3[1]) * lp; c3[2] += (0.024 - c3[2]) * lp; fl *= 0.3; } else if (!q.mouth && !q.ear && d < 0.06) fl *= 0.12 + 0.88 * sm(0.012, 0.06, d); }
+        for (const q of N) { const d = dist(q, x, y, z); if (d < 0.012) { if (q.mouth) { c3[0] = 0.36; c3[1] = 0.07; c3[2] = 0.09; fl = 0; } else if (q.ear) { const t = sm(0.012, -0.01, d); c3[0] += (1.0 - c3[0]) * t * 0.8; c3[1] += (0.62 - c3[1]) * t * 0.8; c3[2] += (0.62 - c3[2]) * t * 0.8; fl *= 0.4; } else { /* the skin is dark only against the eyeball, like eyeliner, and keeps the coat colour further out */ const de = len(Math.abs(x) - 0.17, y - A.hy - 0.024, z - A.hz - 0.168) - 0.124, dk = sm(0.034, 0.01, de) * 0.76; c3[0] *= 1 - dk; c3[1] *= 1 - dk * 1.04; c3[2] *= 1 - dk * 1.04; fl *= 0.16 * sm(0.02, 0.05, de); } } else if (q.mouth && d < 0.03 && y < A.hy - 0.15) { const lp = sm(0.03, 0.016, d) * 0.82; c3[0] += (0.05 - c3[0]) * lp; c3[1] += (0.022 - c3[1]) * lp; c3[2] += (0.024 - c3[2]) * lp; fl *= 0.3; } else if (!q.mouth && !q.ear && d < 0.06) fl *= 0.12 + 0.88 * sm(0.012, 0.06, d); }
         if (part[0] === A.J) { const up = sm(0.35, 0.7, n[1]), rm = sm(0.05, 0.3, n[1]) * (1 - up); c3[0] += (0.45 - c3[0]) * up; c3[1] += (0.1 - c3[1]) * up; c3[2] += (0.13 - c3[2]) * up; c3[0] += (0.05 - c3[0]) * rm * 0.9; c3[1] += (0.022 - c3[1]) * rm * 0.9; c3[2] += (0.024 - c3[2]) * rm * 0.9; if (n[1] > -0.15) fl = 0; }
         if (best.tag !== 'ear') { const h1 = 0.05, h2 = 0.13, o1 = field(near, N, x + n[0] * h1, y + n[1] * h1, z + n[2] * h1) / h1, o2 = field(near, N, x + n[0] * h2, y + n[1] * h2, z + n[2] * h2) / h2, oc = 0.66 + 0.34 * sm(0.1, 0.95, Math.min(o1 + 0.12, o2 + 0.05)); c3[0] *= oc; c3[1] *= oc * (0.97 + 0.03 * oc); c3[2] *= oc; }
         const nd = len(x, y - (A.hy - 0.03), z - (A.hz + A.fz + 0.1)); if (nd < 0.12) fl *= sm(0.05, 0.12, nd);
@@ -347,7 +376,7 @@
           float farF = smoothstep(0.35, 1.1, fwidth(rq.x) + fwidth(rq.y) + fwidth(rq.z)); hh = mix(hh, 0.6, farF);
           #endif
           diffuseColor.a = uA2C > 0.5 ? cover : 1.0;
-          float ao = vFur > 0.0025 ? mix(mix(mix(0.42, 0.66, uUnder), 0.85, shortF), 1.1, pow(hY, 0.75)) : 1.0;
+          float ao = mix(1.0, mix(mix(mix(0.42, 0.66, uUnder), 0.85, shortF), 1.1, pow(hY, 0.75)), smoothstep(0.0025, 0.009, vFur)); /* where the hair ends, by the eyes and lips, the skin has the colour of the coat */
           #ifdef LOCKS
           ao = mix(0.76, 1.13, smoothstep(0.0, 0.8, hY)) * (0.92 + 0.16 * vLock.z);
           #endif

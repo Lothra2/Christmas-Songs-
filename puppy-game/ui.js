@@ -8,7 +8,7 @@
     e.style.backgroundPosition = (i % S.cols) / (S.cols - 1) * 100 + '% ' + Math.floor(i / S.cols) / (S.rows - 1) * 100 + '%'; return e;
   }
   function rich(el, text) { String(text).split(/(\{i:\w+\})/).forEach(function (p) { const m = /^\{i:(\w+)\}$/.exec(p); if (m) el.append(ic(m[1], 'inl')); else if (p) el.append(p); }); return el; }
-  function set(el, text) { if (el._t === text && el.firstChild) return el; el._t = text; el.textContent = ''; return rich(el, text); }
+  function set(el, text) { if (el._t === text && (el.firstChild || !text) && !(text === '' && el.firstChild)) return el; el._t = text; el.textContent = ''; return rich(el, text); }
   function h(tag, attrs) {
     const el = document.createElement(tag);
     for (const k in attrs || {}) {

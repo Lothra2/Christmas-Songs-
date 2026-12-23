@@ -77,7 +77,7 @@
     this.root.rotation.y = this.yaw; this.setLook(look);
   }
   Dog.prototype.setLook = function (look) {
-    this.look = look; const cs = this.opts.cell || 0.0235, r = this.sculpt = sculpt(look, cs), A = this.A = r.A, self = this, b = this.b = {}, mats = this.mats = [];
+    look = lookOf(look.breed, look); this.look = look; /* the breed fills in whatever an older look does not know about */ const cs = this.opts.cell || 0.0235, r = this.sculpt = sculpt(look, cs), A = this.A = r.A, self = this, b = this.b = {}, mats = this.mats = [];
     while (this.rig.children.length) this.rig.remove(this.rig.children[0]);
     this.rig.scale.setScalar(1); this.U.uCurl.value = look.curl;
     r.names.forEach(function (n) { const d = A.bones[n], o = new T.Bone(); o.name = n; const p = d[0] ? A.bones[d[0]][1] : [0, 0, 0]; o.position.set(d[1][0] - p[0], d[1][1] - p[1], d[1][2] - p[2]); o.rest = o.position.clone(); o.abs = new V3().fromArray(d[1]); o.rm = new T.Matrix4(); if (d[0]) b[d[0]].add(o); else self.rig.add(o); b[n] = o; });
@@ -108,7 +108,7 @@
     for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const ax = Math.abs(x), hole = G(ax - 0.5, (y + 0.06) * 1.25 - (ax - 0.5) * 0.5, z - 0.82, 0.27), slit = G(ax - 0.86, (y + 0.24) * 2.0, z - 0.48, 0.26), wing = G(ax - 0.62, y + 0.12, z - 0.7, 0.55), mid = z > 0 ? Math.exp(-x * x / 0.006) * Math.max(0, 0.45 - y) : 0;
       const k1 = 1 + wing * 0.13 - hole * 0.42 - slit * 0.2 - mid * 0.1, d = 1 - Math.min(1, hole * 1.35 + slit * 0.7) * 0.92; x *= k1 * (0.84 + 0.26 * y); y *= k1; z *= k1; if (y > 0.55) y = 0.55 + (y - 0.55) * 0.55; p.setXYZ(i, x, y, z * (0.92 + 0.1 * y)); nc[i * 3] = nc[i * 3 + 1] = nc[i * 3 + 2] = d; }
     ng.setAttribute('color', new T.BufferAttribute(nc, 3)); ng.computeVertexNormals();
-    const nz = A.hz + A.fz + 0.088, nose = new T.Mesh(ng, dark); nose.scale.set(0.074, 0.056, 0.05); nose.position.fromArray(at(0, A.hy - 0.048, nz)); nose.castShadow = true; h.add(nose); this.nose = nose; if (!gold) { nose.material = phys(0x2a1c1c, 0.42, 0.55); nose.material.vertexColors = true; nose.material.clearcoatRoughness = 0.22; nose.material.envMapIntensity = 0.7; nose.material.bumpMap = noseBump(); nose.material.bumpScale = 0.0028; }
+    const sq = k.sq || 0, fl = k.flat || 0, mw = k.mw || 1, nw = k.nw || 1, nz = A.hz + A.fz + 0.088 - sq * 0.026 - fl * 0.012, nose = new T.Mesh(ng, dark); nose.scale.set((0.074 + sq * 0.012) * nw, (0.056 + sq * 0.002) * nw, (0.05 - sq * 0.004) * nw); nose.position.fromArray(at(0, A.hy - 0.048 + sq * 0.012 + fl * 0.01, nz)); if (sq || fl) nose.rotation.x = -0.22; nose.castShadow = true; h.add(nose); this.nose = nose; if (!gold) { nose.material = phys(0x2a1c1c, 0.42, 0.55); nose.material.vertexColors = true; nose.material.clearcoatRoughness = 0.22; nose.material.envMapIntensity = 0.7; nose.material.bumpMap = noseBump(); nose.material.bumpScale = 0.0028; }
     /* eyes */
     this.eyes = []; this.lids = null; const R = 0.124, skin = this.geoColor(r0, [0.168, A.hy + 0.15, A.hz + 0.27]), line = gold || phys(0x000000, 0.45, 0.4); if (!gold) { lidCol.copy(skin).multiplyScalar(0.8); line.color.copy(skin).multiplyScalar(0.16).lerp(new T.Color(0x0c0504), 0.6); }
     [-1, 1].forEach(function (x) {
@@ -123,8 +123,8 @@
     /* tongue and teeth live on the jaw */
     const j = this.b.jaw, jo = j.abs, s = k.snout;
     const tg = new T.SphereGeometry(1, 20, 14), tp = tg.attributes.position; for (let i = 0; i < tp.count; i++) { const z = tp.getZ(i), x = tp.getX(i); tp.setY(i, tp.getY(i) * 0.35 - Math.max(0, z) * Math.max(0, z) * 0.55 + (Math.abs(x) < 0.15 ? -0.08 : 0)); } tg.computeVertexNormals();
-    this.tongue = new T.Mesh(tg, gold || phys(0xf0637f, 0.38, 0.5)); this.tongue.position.set(0, A.hy - 0.168 - jo.y, A.hz + 0.2 + s * 0.12 - jo.z); this.tongueZ = 0.1 + s * 0.09; this.tongue.scale.set(0.062, 0.05, this.tongueZ); j.add(this.tongue);
-    const tm = gold || phys(0xfffaf0, 0.25, 0.5); [-1, 1].forEach(function (x) { const u = new T.Mesh(new T.ConeGeometry(0.011, 0.03, 8), tm); u.rotation.x = Math.PI; u.position.fromArray(at(x * 0.066, A.hy - 0.178, A.hz + 0.26 + s * 0.17)); h.add(u); });
+    this.tongue = new T.Mesh(tg, gold || phys(0xf0637f, 0.38, 0.5)); this.tongue.position.set(0, A.hy - 0.168 - jo.y, A.hz + 0.2 + s * 0.12 - jo.z); this.tongueZ = 0.1 + s * 0.09 - sq * 0.012 - fl * 0.026; if (sq || fl) this.tongue.position.y -= 0.022; this.tongue.scale.set((0.062 - (sq || fl) * 0.012) * (sq || fl ? 1 : mw), 0.05, this.tongueZ); this.tongueX = this.tongue.scale.x; j.add(this.tongue);
+    const tm = gold || phys(0xfffaf0, 0.25, 0.5); [-1, 1].forEach(function (x) { const u = new T.Mesh(new T.ConeGeometry(0.011, 0.03, 8), tm); u.rotation.x = Math.PI; u.position.fromArray(at(x * 0.066 * mw, A.hy - 0.178, A.hz + 0.26 + s * 0.17)); h.add(u); });
     /* whiskers and brow hairs */
     if (!gold) { const wm = new T.MeshBasicMaterial({ color: lin(k.marks === 'mask' || k.marks === 'boxer' ? 0x3a2c2a : 0xffffff), transparent: true, opacity: 0.5 }), hair = function (a, b, c1) { const q = new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(a, b, c1), 8, 0.0016, 4), wm); h.add(q); };
       [-1, 1].forEach(function (x) { for (let i = 0; i < 4; i++) { const p = new V3().fromArray(at(x * (0.1 + jowl(k) * 0.018), A.hy - 0.1 - i * 0.02, A.hz + A.fz + 0.03 - i * 0.012)); hair(p, p.clone().add(new V3(x * 0.1, 0.02 - i * 0.012, 0.02)), p.clone().add(new V3(x * 0.2, -0.004 - i * 0.032, -0.01))); } });
@@ -218,6 +218,7 @@
   const TROT = [0, Math.PI, Math.PI, 0], GALLOP = [0, 0.7, 3.3, 3.9];
   function breathe(d, P, a) { P.squash += sin(d.t * 2.4) * (a || 0.012); }
   function look(d, P, k) { P.hy = d.lookX * 0.6 * k; P.hp += -d.lookY * 0.35 * k; P.hr += d.lookX * 0.08 * k; }
+  const EAT = { lead: 0.34, per: 0.92, hit: 0.34 }, LAP = 0.3;
   const AC = {
     idle: function (d, t, P) {
       const m = d.mood, T0 = d.t; breathe(d, P, 0.014); look(d, P, 1); P.bx = sin(T0 * 0.7) * 0.014; P.roll = sin(T0 * 0.7) * 0.015; P.chY = d.lookX * 0.12;
@@ -231,9 +232,19 @@
     sleep: function (d, t, P) { lie(d, P); breathe(d, P, 0.045); P.neckP = 0.62; P.hp = 0.12; P.hr = 0.22; P.hy = 0.25; P.eye = 0; P.wagAmp = 0; P.ear = 0.15; if (sin(d.t * 0.5) > 0.94) P.f1y = abs(sin(d.t * 18)) * 0.03; },
     sneeze: function (d, t, P) { if (d.hold === 'sit') sit(d, P); const u = t / d.actionDur, a = ease(u / 0.5) * (u < 0.55 ? 1 : 0), b = u > 0.55 ? 1 - ease((u - 0.6) / 0.3) : 0; P.neckP += -0.3 * a + 0.35 * b; P.hp += -0.35 * a + 0.4 * b; P.hr = sin(t * 30) * 0.03 * a; P.eye = min(1 - a, 1 - b); P.mouth = 0.35 * a + 0.9 * b; P.tongue = 0.2; P.ear = -0.3 * a + 0.7 * b; P.bz = -0.04 * a + 0.06 * b; P.squash = 0.03 * a - 0.05 * b; },
     chew: function (d, t, P) { const k = sin(t * 15); P.neckP = -0.05; P.hp = 0.02 + k * 0.03; P.hy = sin(t * 2.2) * 0.12; P.hr = 0.1 * sin(t * 3); P.mouth = 0.14 + max(0, k) * 0.34; P.tongue = 0.1; P.eye = 0.55 + 0.45 * sin(t * 2) ; P.wagAmp = 0.7; P.wagSpeed = 17; P.squash = k * 0.008; },
-    gulp: function (d, t, P) { AC.eat(d, t, P); P.mouth = 0.25; P.hp += sin(t * 14) * 0.03; d.react('lick', 1, 0.2); },
     peek: function (d, t, P) { const u = t / d.actionDur, k = ease(u * 4) - ease((u - 0.75) * 4); P.by = -0.16 * k; P.pitch = 0.12 * k; P.neckP = 0.2 * k; P.hp = -0.1 * k; P.hr = sin(t * 5) * 0.18 * k; P.ear = 0.5 * k; P.eye = 1; P.wagAmp = 0.7; P.wagSpeed = 18; },
-    eat: function (d, t, P) { P.pitch = 0.16; P.neckP = 0.75; P.hp = 0.3 + sin(t * 14) * 0.09; P.by = -0.06; feet(P, 0, -0.03, 0, 0.05); feet(P, 1, 0.03, 0, 0.05); P.mouth = 0.4 + sin(t * 14 + 1) * 0.4; P.tongue = 0.6; P.wagAmp = 0.6; P.wagSpeed = 15; },
+    /* one bite: the head goes down, the lips take the food, it comes up and chews. The pose is solved for this dog and this bowl, see setMeal */
+    eat: function (d, t, P) {
+      const M = d.meal || d.setMeal({}), k = (t - EAT.lead) / EAT.per, i = Math.max(0, Math.min(M.N - 1, Math.floor(k))), u = k < 0 ? 0 : k - i, p = max(0, min(1, i / max(1, M.N - 1))), last = k >= M.N;
+      const D = last ? 1 - ease((k - M.N) * 4) : k < 0 ? 0.55 * ease(t / EAT.lead) : u < 0.24 ? (i ? 0 : 0.55) + (1 - (i ? 0 : 0.55)) * ease(u / 0.24) : u < 0.46 ? 1 : 1 - ease((u - 0.46) / 0.16), grab = u > 0.2 && u < 0.5 && k >= 0 ? sin((u - 0.2) / 0.3 * Math.PI) : 0, chew = u > 0.56 && k >= 0 ? 1 : 0;
+      M.apply(P, D, p, ease(t / EAT.lead) * (last ? 1 - ease((k - M.N) * 4) : 1)); P.hp += grab * sin(t * 34) * 0.022; P.hr = grab * sin(t * 17) * 0.05 + chew * 0.07 * sin(t * 3.1); P.hy = chew * 0.05 * sin(t * 2.3);
+      P.mouth = k < 0 ? 0.25 * ease(t / EAT.lead) : u < 0.24 ? 0.42 * sin(min(1, u / 0.23) * Math.PI) : u < 0.5 ? 0.06 + 0.24 * abs(sin((u - 0.24) * 24)) : 0.05 + 0.26 * max(0, sin(t * 17)); P.tongue = 0.05; P.eye = u > 0.24 && u < 0.5 ? 0.62 : 0.86; P.wagAmp = 0.6; P.wagSpeed = 15; P.squash = chew * sin(t * 17) * 0.006;
+    },
+    /* drinking: the head stays still just over the water and the tongue does the work */
+    drink: function (d, t, P) {
+      const M = d.meal || d.setMeal({ water: 1 }), k = (t - EAT.lead) / LAP, D = ease(t / EAT.lead) * (1 - ease((k - M.N) * 1.2)), on = k > 0 && k < M.N, w = on ? sin((k % 1) * TAU) : 0; M.apply(P, D, max(0, min(1, k / M.N)), D);
+      P.hp += w * 0.016; P.by += w * 0.003; P.mouth = 0.34 * D + w * 0.05; P.tongue = 0.5; P.eye = 0.74 + 0.12 * sin(t * 1.3); P.ear = 0.06 + w * 0.02; P.wagAmp = 0.5; P.wagSpeed = 11; d.lapE = on ? max(0, sin((k % 1) * TAU)) : 0;
+    },
     happy: function (d, t, P) { const u = (t % 0.42) / 0.42, h = sin(u * Math.PI); d.D.hop = h * 0.34; P.pitch = -0.18 * cos(u * Math.PI); P.by = u < 0.12 || u > 0.9 ? -0.08 : 0; for (let i = 0; i < 4; i++) feet(P, i, 0, h * 0.05, (i < 2 ? 0.08 : -0.08) * h, h * 0.7, h * 0.6); P.air = h > 0.25 ? 0.8 : 0; P.mouth = 0.9; P.wagAmp = 0.7; P.wagSpeed = 20; P.hp = -0.2; P.squash = -0.06 + h * 0.1; P.hr = sin(t * 7) * 0.15; },
     bark: function (d, t, P) { const k = max(0, sin(t * 15)); P.neckP = -0.15; P.hp = -0.22 - k * 0.16; P.mouth = 0.1 + k * 0.9; P.tongue = 0.35; P.by = -0.02 - k * 0.02; P.pitch = -0.05; d.D.hop = k * 0.035; P.chP = -k * 0.08; P.wagAmp = 0.55; P.wagSpeed = 15; P.ear = -0.15; },
     spin: function (d, t, P) { const u = t / d.actionDur; d.D.spin = ease(u) * TAU * 2; gait(d, P, 0.1, 0.1, t * 24, TROT); P.chY = 0.35 * sin(u * Math.PI); P.hy = 0.4 * sin(u * Math.PI); P.mouth = 0.9; P.wagAmp = 0.5; P.wagSpeed = 18; P.roll = -0.1 * sin(u * Math.PI); },
@@ -270,6 +281,38 @@
   };
   const BITS = [['scratch', 1.7], ['yawn', 1.9], ['sniff', 2.3], ['chase', 1.93], ['tilt', 1.5], ['bow', 1.4], ['bark', 0.84], ['tilt', 1.5], ['shake', 0.8], ['paw', 1.5]];
 
+  /* ---------- meals ----------
+     Every breed has another muzzle, and puppies grow. So the pose is worked out from the real shape: the points of the face are
+     turned with the neck and the head until the lips touch the food, and no point may enter the rim, the bowl or the floor.
+     o: { y0, y1: height of the food at the first and the last bite, rim: height of the rim, r: radius of the opening, fr: radius of the food, base: height of the bottom, out: outer radius, N: bites, water: true } */
+  function facePts(d) {
+    const r = d.sculpt; if (r.face) return r.face; const A = d.A, q = r.geo.attributes.position.array, si = r.geo.attributes.skinIndex.array, w = r.geo.attributes.skinWeight.array, hb = r.names.indexOf('head'), jb = r.names.indexOf('jaw'), cell = {}, L = [], hx = d.b.head.abs;
+    for (let i = 0; i < q.length / 3; i++) { const x = abs(q[i * 3]), y = q[i * 3 + 1], z = q[i * 3 + 2], bn = si[i * 4], jaw = bn === jb; if ((bn !== hb && !jaw) || w[i * 4] < 0.6 || z < A.hz - 0.1 || y > A.hy + 0.03) continue; const k = Math.round(x / 0.035) + ',' + Math.round(y / 0.035) + ',' + Math.round(z / 0.035) + jaw; if (cell[k]) continue; cell[k] = 1; L.push([x, y - hx.y, z - hx.z, jaw ? 1 : 0]); }
+    /* the throat and the chest too: a flat face brings them close to the bowl */
+    const nb = r.names.indexOf('neck'), cb = r.names.indexOf('chest'), bb = r.names.indexOf('body'), na = d.b.neck.abs; for (let i = 0; i < q.length / 3; i++) { const x = abs(q[i * 3]), y = q[i * 3 + 1], z = q[i * 3 + 2], bn = si[i * 4], nk = bn === nb; if (z < 0.24 || x > 0.2 || !(nk || bn === cb || bn === bb)) continue; const k = 'b' + Math.round(x / 0.06) + ',' + Math.round(y / 0.045) + ',' + Math.round(z / 0.03) + nk; if (cell[k]) continue; cell[k] = 1; L.push([x, y - (nk ? na.y : A.H + 0.1), z - (nk ? na.z : 0), nk ? 2 : 3]); }
+    return (r.face = L);
+  }
+  Dog.prototype.setMeal = function (o) {
+    o = Object.assign({ y0: 0.2, y1: 0.16, rim: 0.215, r: 0.31, out: 0.43, N: 4 }, o || {}); const fr = min(o.fr || o.r, o.r), low = o.base === undefined ? 0.1 : o.base; const d = this, A = this.A, g = this.growth, hs = this.headScale, L = facePts(this), H = A.H, J = [this.b.head.abs.y - H - 0.24, this.b.head.abs.z - 0.32], jo = this.b.jaw.abs, hb = this.b.head.abs, open = 0.03 + (o.water ? 0.34 : 0.3) * 0.52, cj = cos(open), sj = sin(open), jy = jo.y - hb.y, jz = jo.z - hb.z, lipZ = A.fz + 0.1 + 0.05, gap = o.water ? 0.04 : 0.008;
+    /* where every point of the face ends up, in the room, for a bow (q), a neck (n) and a head (h) */
+    const at = function (S) { const c1 = cos(S.q), s1 = sin(S.q), c2 = cos(S.q + S.n), s2 = sin(S.q + S.n), th = S.q + S.n + S.h, c = cos(th), s = sin(th), ny = H + 0.1 + S.by + 0.14 * c1 - 0.32 * s1, nz = 0.14 * s1 + 0.32 * c1, hy = ny + J[0] * c2 - J[1] * s2, hz = nz + J[0] * s2 + J[1] * c2; return { p: function (y, z, c0) { if (c0 === 3) return [(H + 0.1 + S.by + y * c1 - z * s1) * g, (y * s1 + z * c1) * g]; if (c0 === 2) return [(ny + y * c2 - z * s2) * g, (nz + y * s2 + z * c2) * g]; y *= hs; z *= hs; return [(hy + y * c - z * s) * g, (hz + y * s + z * c) * g]; } }; };
+    const clear = function (S, zc, y) { const F = at(S); let m = 9, lip = 9; for (const v of L) { let py = v[1], pz = v[2]; if (v[3] === 1) { const a = py - jy, b2 = pz - jz; py = jy + a * cj - b2 * sj; pz = jz + a * sj + b2 * cj; } const q = F.p(py, pz, v[3]), r = Math.hypot(v[0] * (v[3] > 1 ? 1 : hs) * g, q[1] - zc), e = q[0] - (r < fr - 0.012 ? y + gap : r < o.r - 0.012 ? low + 0.02 : r < o.out + 0.012 ? o.rim + 0.024 : 0.02); if (e < m) m = e; if (r < o.r && q[0] < lip) lip = q[0]; } return [m, lip]; };
+    /* the lowest pose that touches nothing */
+    const BOW = [0, 1, 2, 3, 4].map(function (i) { return { q: 0.1 + i * 0.05, by: -0.03 - i * 0.045 * min(1.4, H / 0.45), h: 0.2, hi: 1.12 }; }), UP = [{ q: 0.02, by: 0, h: -0.15, hi: 0.8 }, { q: -0.02, by: 0, h: -0.5, hi: 0.6 }];
+    const bend = function (c, zc, y) { const S = { q: c.q, by: c.by, h: c.h, n: 0 }; let a = -0.35, b2 = c.hi; for (let k = 0; k < 13; k++) { S.n = (a + b2) / 2; if (clear(S, zc, y)[0] > 0) a = S.n; else b2 = S.n; } S.n = a; S.gap = clear(S, zc, y)[0]; return S; };
+    const solve = function (y, zc) {
+      for (let i = 0; i < 5; i++) { const c = BOW[i]; if (i < 4 && clear({ q: c.q, by: c.by, h: c.h, n: c.hi }, zc, y)[0] > 0.004) continue; const S = bend(c, zc, y); if (S.gap > -0.002) return S; break; }
+      let best = null; for (const c of UP) { const S = bend(c, zc, y); if (S.gap > -0.002) return S; if (!best || S.gap > best.gap) best = S; } return best; /* tall food: the head stays up */
+    };
+    let pick = null; const base = (function () { const S = solve(o.y1, 0.8 * g); return at(S).p(-0.03, lipZ)[1]; })();
+    for (let i = 0; i < 8; i++) { const zc = max(base, o.out + 0.05 + 0.22 * g) - 0.1 + i * 0.05, S = solve(o.y1, zc), F = solve(o.y0, zc), v = clear(S, zc, o.y1)[1] + abs(at(S).p(-0.03, lipZ)[1] - zc + 0.02) * 0.22 + max(0, -S.gap) * 6 + max(0, -F.gap) * 6 + max(0, o.out + 0.03 + 0.22 * g - zc) * 9; if (!pick || v < pick.v) pick = { v: v, zc: zc, S: S, F: F }; }
+    const zc = pick.zc, S1 = pick.S, S0 = pick.F, lean = max(0, min(0.22, 0.42 - (zc - o.out - 0.03) / g)), M = { N: o.N, reach: zc + lean * g, lean: lean, y0: o.y0, y1: o.y1, S0: S0, S1: S1, lead: EAT.lead, per: o.water ? LAP : EAT.per, hit: o.water ? 0.3 : EAT.hit };
+    M.dur = EAT.lead + o.N * M.per + (o.water ? 0.35 : 0.25); M.clear = function (u) { const S = {}; for (const k in S0) S[k] = S0[k] + (S1[k] - S0[k]) * u; return clear(S, zc, o.y0 + (o.y1 - o.y0) * u); };
+    /* the paws stop before the bowl and the body leans over it */
+    M.apply = function (P, D, u, W) { const f = function (k) { return S0[k] + (S1[k] - S0[k]) * u; }, up = o.water ? 0.5 : 0.34; P.pitch = f('q') * (0.5 + 0.5 * D); P.by = f('by') * (0.55 + 0.45 * D); P.neckP = f('n') - (1 - D) * up; P.hp = f('h') - (1 - D) * 0.14; P.bz = lean * W; feet(P, 0, -0.02, 0, 0); feet(P, 1, 0.02, 0, -0.01); feet(P, 2, -0.01, 0, max(0, lean - 0.12) * W); feet(P, 3, 0.01, 0, max(0, lean - 0.12) * W); P.chP = 0; P.hipP = 0; P.tailLift = 0.1; };
+    return (d.meal = M);
+  };
+
   /* ---------- update ---------- */
   const v1 = new V3(), v2 = new V3(), v3 = new V3(), v4 = new V3(), q1 = new Q4(), q2 = new Q4(), q3 = new Q4(), qb = new Q4(), X = new V3(1, 0, 0), S0 = new V3(), TG = new V3(), E = new V3(), m1 = new T.Matrix4();
   Dog.prototype.update = function (dt) {
@@ -302,6 +345,7 @@
     const sq = S.squash; b.body.scale.set(1 - sq * 0.4, 1 + sq, 1 - sq * 0.3);
     b.jaw.rotation.x = 0.03 + S.mouth * 0.52; this.tongue.scale.z = this.tongueZ * (0.72 + 0.5 * S.mouth * S.tongue); this.tongue.rotation.x = S.mouth * S.tongue * 0.22;
     const lk = this.RA.lick, lp = sin(this.t * 9); this.tongue.rotation.z = lk * lp * 0.5; if (lk > 0.02) { const u = 0.5 + 0.5 * sin(this.t * 9 * 0.5); this.tongue.rotation.x -= lk * (0.35 + u * 0.75); this.tongue.scale.z *= 1 + lk * (0.25 + u * 0.35); } this.tongue.position.x = lk * lp * 0.02;
+    { const e = this.lapNow = (this.lapNow || 0) + ((this.action === 'drink' ? this.lapE || 0 : 0) - (this.lapNow || 0)) * min(1, dt * 30), on = this.lapOn = (this.lapOn || 0) + ((this.action === 'drink' ? 1 : 0) - (this.lapOn || 0)) * min(1, dt * 9); if (on > 0.02) { this.tongue.scale.z *= 1 + on * (0.12 + e * 0.75); this.tongue.rotation.x += on * (0.1 + e * 0.34); this.tongue.scale.x = this.tongueX * (1 - e * 0.12); } else this.tongue.scale.x = this.tongueX; }
     [b.body, b.hips, b.chest].forEach(function (o) { o.updateMatrix(); if (o.parent.rm) o.rm.multiplyMatrices(o.parent.rm, o.matrix); else o.rm.copy(o.matrix); });
     b.body.getWorldQuaternion(qb); qb.setFromEuler(b.body.rotation);
 
@@ -336,7 +380,7 @@
     }
     /* face */
     for (const e of this.eyes) {
-      const o = S.eye; (e.gl || (e.gl = e.g.children.filter(function (c) { return c.material && c.material.isMeshBasicMaterial; }))).forEach(function (c) { c.visible = o > 0.45; }); e.up.rotation.x = -0.8 + (1 - o) * 1.16 + S.mad * 0.42; e.lo.rotation.x = 0.96 - (1 - o) * 0.6 - S.mouth * 0.14; e.up.rotation.z = e.side * (-0.16 + S.mad * 0.6);
+      const o = S.eye * (1 - (this.look.lid || 0)), tilt = this.look.tilt || 0; (e.gl || (e.gl = e.g.children.filter(function (c) { return c.material && c.material.isMeshBasicMaterial; }))).forEach(function (c) { c.visible = o > 0.45; }); e.up.rotation.x = -0.8 + (1 - o) * 1.16 + S.mad * 0.42; e.lo.rotation.x = 0.96 - (1 - o) * 0.6 - S.mouth * 0.14; e.up.rotation.z = e.side * (-0.16 + tilt + S.mad * 0.6); e.lo.rotation.z = e.side * tilt * 1.3;
       e.ball.rotation.set(-this.lookY * 0.16, this.lookX * 0.22 - e.side * 0.14, 0);
     }
     for (const k in this.tick) this.tick[k](this.t, dt);
