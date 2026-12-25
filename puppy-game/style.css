@@ -67,6 +67,7 @@ h1,h2,h3{font-family:var(--fd);font-weight:800;margin:0;line-height:1.05;text-wr
 .logo b+b{background-image:linear-gradient(#fff6c9 30%,#ffd23f 56%,#ff9a1f)}
 .logo small{display:block;width:max-content;max-width:88vw;margin:22px auto 0;padding:9px 22px 6px;border-radius:99px;font-size:clamp(15px,.17em,22px);line-height:1.15;font-weight:700}
 #title .row{display:flex;gap:18px;align-items:center;margin-bottom:3vh}
+#titleFull{position:absolute;top:var(--t);right:var(--r)}#titleFull.back,#fullBtn.back{animation:need .8s ease-in-out 5}
 #playBtn{font-size:40px;min-height:92px;padding:10px 66px 4px;animation:breathe 2.2s ease-in-out infinite}
 @keyframes breathe{50%{transform:scale(1.05)}}
 
@@ -207,7 +208,7 @@ h1,h2,h3{font-family:var(--fd);font-weight:800;margin:0;line-height:1.05;text-wr
 .dogcard{border-radius:26px;background:var(--glass2);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.18),inset 0 2px 0 rgba(255,255,255,.35);padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:3px}.dogcard.on{box-shadow:inset 0 0 0 4px #ffd23f,0 0 24px rgba(255,200,60,.4)}
 .dogcard .face{width:92px;height:92px;border-radius:50%;box-shadow:inset 0 0 0 3px rgba(255,255,255,.8)}.dogcard b{font-family:var(--fd);font-size:21px;line-height:1.1}.dogcard small{font-size:14px;opacity:.9}
 .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%}.facts div{background:var(--glass2);border-radius:18px;padding:9px 6px;text-align:center;font-size:14px;line-height:1.15}.facts b{display:block;font-family:var(--fd);font-size:27px;line-height:1.1;font-variant-numeric:tabular-nums}
-.setrow{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;border-radius:22px;background:var(--glass2);padding:6px 16px 6px 10px;font-family:var(--fd);font-size:21px;text-align:left;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.14)}.setrow .e{width:46px;height:46px}.setrow span.v{margin-left:auto;font-size:17px;color:#ffe28a}
+.setrow{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;border-radius:22px;background:var(--glass2);padding:6px 16px 6px 10px;font-family:var(--fd);font-size:21px;text-align:left;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.14)}.setrow .e{width:46px;height:46px}.setrow span.v{margin-left:auto;font-size:17px;color:#ffe28a;white-space:nowrap}
 .sw{margin-left:auto;width:66px;height:38px;border-radius:99px;background:rgba(16,2,34,.6);box-shadow:inset 0 3px 6px rgba(0,0,0,.5);position:relative;transition:.2s;flex:none}.sw::after{content:"";position:absolute;left:4px;top:4px;width:30px;height:30px;border-radius:50%;background:linear-gradient(#fff,#e3d3f5);box-shadow:0 3px 6px rgba(0,0,0,.4);transition:.25s var(--spring)}.on>.sw{background:linear-gradient(#49c97f,#7df0a4)}.on>.sw::after{left:32px}
 /* story book */
 .sparks{display:flex;gap:6px;justify-content:center}.sparks .e{width:46px;height:46px}.sparks .e.no{filter:brightness(.2) opacity(.45)}
@@ -297,6 +298,11 @@ h1,h2,h3{font-family:var(--fd);font-weight:800;margin:0;line-height:1.05;text-wr
   #adopt .card{padding:8px 16px 12px;gap:5px;width:min(560px,70vw)}#adopt .breed{font-size:22px}#adopt .desc{font-size:14px}#adopt .field{min-height:42px;font-size:19px}#adopt .btn{min-height:42px;font-size:17px}.person{width:130px}.person .ph,.person .e{width:92px;height:92px}#who{gap:10px}.person b{font-size:19px;margin-top:3px}
   .moves{min-height:84px;gap:7px}.move{width:112px;padding:3px;border-radius:20px}.move>.e,.move>span:first-child,.move>span .e.inl{width:40px;height:40px}.move b{font-size:14px}.move small{font-size:11px}.say{font-size:19px;min-height:24px}.advbottom{gap:5px}.simon button{width:92px;height:92px}.simon .e{width:74px;height:74px}
 }
+/* no room for one more button up there: full screen is in the settings too */
+@media (max-width:620px),(max-width:700px) and (orientation:landscape),(max-width:880px) and (min-height:561px) and (orientation:landscape){#fullBtn{display:none}}
+/* full screen on iPad: Safari keeps the clock along the top and its cross in the left corner */
+:root.fsx{--t:max(30px,env(safe-area-inset-top))}.fsx .tl,.fsx .advtop{margin-left:74px}
+@media (max-width:720px),(max-width:1340px) and (orientation:landscape){.fsx .dogtxt{display:none}.fsx #dogChip{padding-right:6px}}
 /* ---------- portrait: iPad standing and phones ---------- */
 @media (orientation:portrait){
   #joy{top:calc(var(--t) + 78px);width:min(640px,calc(100vw - 58px))}.stats{gap:min(3.4vw,24px)}
@@ -330,7 +336,7 @@ h1,h2,h3{font-family:var(--fd);font-weight:800;margin:0;line-height:1.05;text-wr
 @media (orientation:portrait) and (max-height:700px){.nav button{height:54px}.nav .l{display:none}.dock{bottom:calc(var(--b) + 72px)}.item{height:74px}.right{top:calc(var(--t) + 224px);gap:6px}.right button{width:56px;padding:3px 2px 4px}.right .e{width:35px;height:35px}.right .l{font-size:11px}.right .advb{width:64px;padding:4px 2px 6px}.right .advb .e{width:42px;height:42px}.right .advb .l{font-size:12.5px}#hint{top:calc(var(--t) + 170px);font-size:14px;padding:6px 13px 3px;max-width:96vw}}
 /* slower devices keep the look and drop the costly blur */
 .lowfx *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-@media (prefers-reduced-motion:reduce){.logo,#playBtn,#joyFill::after,.joyheart,#think{animation:none}}
+@media (prefers-reduced-motion:reduce){#titleFull,#fullBtn,.logo,#playBtn,#joyFill::after,.joyheart,#think{animation:none}}
 #cine .veil{position:absolute;inset:0;background:#12041f;opacity:0;transition:opacity .4s}
 
 /* the bathroom glass mists up at the edges */

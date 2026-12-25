@@ -17,6 +17,7 @@ A 3D puppy game for iPad and phones. Plain scripts, no build step: serve this fo
 | `sets.js`, `worlds.js`, `light/` | The 3D rooms, their baked light and the time of day (from the clock of the device) |
 | `postfx.js` | The film camera: blurred backgrounds, soft glow, colour grade. Skipped without WebGL 2 |
 | `fast.js` | The same picture for less work: studio light by formula, soft shadows that only look twice at the edges, light copies of big meshes for the shadow pass, still pieces welded together |
+| `full.js` | Full screen from the title, the top bar or the settings. The button follows what the browser really did. Safari on iPhone does not offer it to pages, so the settings explain what to do there |
 | `pace.js` | Watches the frame times and picks how fine the picture is. Gives way when the device suffers, climbs back at a room change, remembers the answer |
 | `xmas.js` | The Christmas tree and the string lights of the living room |
 | `flora.js` | Living grass and leaves: grown from the simple blades of each set, moved by wind, parted by the dog |

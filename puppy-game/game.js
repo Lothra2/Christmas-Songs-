@@ -2,7 +2,7 @@
    life.js (coins, story, missions, boutique, profiles), homegames.js, intro.js and adventures.js. */
 (function () {
   'use strict';
-  const T = THREE, TAU = Math.PI * 2, UI = window.UI, h = UI.h, ic = UI.ic, ACC = window.ACCESSORIES;
+  const T = THREE, TAU = Math.PI * 2, UI = window.UI, h = UI.h, ic = UI.ic, ACC = window.ACCESSORIES, Full = window.Full;
   const $ = function (s) { return document.querySelector(s); };
   const clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
   const pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
@@ -880,7 +880,7 @@
     document.documentElement.lang = store.lang; const t = function (id, k) { UI.set($(id), tr(k)); };
     t('#tagline', 'tagline'); t('#playBtn', 'play'); t('#setupH', 'setupH'); $('#playerName').placeholder = tr('namePh'); t('#setupNext', 'next'); t('#adoptH', 'adoptH'); t('#adoptBtn', 'adopt'); t('#adoptBack', 'back'); t('#whoBack', 'back'); UI.set($('#customBtn'), '{i:palette}' + tr('studio')); UI.set($('#whoH'), window.VOICE.who[store.lang === 'es' ? 0 : 1]);
     [['#titleLang', 'globe'], ['#prevBreed', 'left'], ['#nextBreed', 'right'], ['#randName', 'dice']].forEach(function (q) { $(q[0]).textContent = ''; $(q[0]).append(ic(q[1])); });
-    if (mode === 'adopt') showBreed(0); if (mode === 'game') { buildStats(); buildNav(); buildTray(); $('#hint').classList.add('off'); }
+    fullUI(); if (mode === 'adopt') showBreed(0); if (mode === 'game') { buildStats(); buildNav(); buildTray(); $('#hint').classList.add('off'); }
   }
   function toggleLang() { initAudio(); sfx.toggle(); store.lang = store.lang === 'es' ? 'en' : 'es'; applyLang(); save(); }
 
@@ -938,12 +938,27 @@
     [['days', days], ['meals', tot('meals')], ['baths', tot('baths')], ['tricks', tot('tricks')], ['fetches', tot('fetches')], ['pets', tot('pets')]].forEach(function (f) { facts.append(h('div', {}, h('b', { text: String(f[1]) }), tr(f[0]))); });
     s.append(ph, h('h2', { text: p.name }), facts, h('div', { class: 'rowbtns' }, h('button', { class: 'btn sun small', text: '{i:pencil}' + (store.lang === 'es' ? 'Cambiar personaje' : 'Edit character'), on: { click: function () { closeModal(); goSetup(p); } } }), h('button', { class: 'btn small', text: '{i:friends}' + (store.lang === 'es' ? 'Otro jugador' : 'Switch player'), on: { click: function () { closeModal(); save(); goWho(); } } })));
   }
+  /* full screen: one tap in the title or beside the settings. Those two buttons are only there where the device offers it, the settings always answer */
+  function fullUI(on, mine) {
+    const o = Full.on(); ['#titleFull', '#fullBtn'].forEach(function (q) { const b = $(q); b.hidden = !Full.can(); b.classList.toggle('back', on === false && !mine); b.setAttribute('aria-label', o ? 'Salir de pantalla completa / Exit full screen' : 'Pantalla completa / Full screen'); UI.set(b, o ? '{i:small}' : '{i:full}').firstChild.className = 'e pic'; });
+    if ($('#setFull') && !$('#modal').hidden) settings();
+  }
+  function goFull() { initAudio(); sfx.toggle(); Full.toggle(fullHelp); }
+  function fullHelp() {
+    const s = openModal('', true), es = store.lang === 'es', w = {
+      phone: [['En iPhone, Safari no deja que un juego web ocupe toda la pantalla.', 'Para verlo más grande, toca el menú en la barra de Safari y elige “Ocultar barra de herramientas”.'], ['On iPhone, Safari does not let a web game fill the whole screen.', 'To see it bigger, open the menu in the Safari bar and choose “Hide Toolbar”.']],
+      app: [['Esta app no deja que el juego ocupe toda la pantalla.', 'En el iPad, Safari sí lo permite. Ojo: allá la partida empieza de cero, porque cada app guarda la suya.'], ['This app does not let the game fill the whole screen.', 'On iPad, Safari does. The game starts from zero there, because each app keeps its own.']],
+      page: [['Este navegador no dejó que el juego ocupe toda la pantalla.', 'Abre el link en su propia pestaña y prueba otra vez.'], ['This browser did not let the game fill the whole screen.', 'Open the link in its own tab and try again.']]
+    }[Full.where][es ? 0 : 1];
+    s.append(h('h2', { text: es ? 'Pantalla completa' : 'Full screen' }), h('p', { text: w[0] }), h('p', { text: w[1] }), h('button', { class: 'btn', text: tr('ok'), on: { click: function () { sfx.tap(); closeModal(); } } }));
+  }
   function settings() {
     const s = openModal(), es = store.lang === 'es'; s.append(h('h2', { text: es ? 'Ajustes' : 'Settings' })); const row = function (i, t, on, f, v) { const b = h('button', { class: 'setrow' + (on ? ' on' : ''), on: { click: f } }, ic(i), t); b.append(v ? h('span', { class: 'v', text: v }) : on === null ? '' : h('span', { class: 'sw' })); s.append(b); };
     row('globe', es ? 'Idioma' : 'Language', null, function () { toggleLang(); settings(); }, es ? 'Español' : 'English');
     row(store.sound ? 'sound' : 'mute', es ? 'Sonido y música' : 'Sound and music', store.sound, function () { setSound(!store.sound); sfx.toggle(); settings(); });
     row('bark', es ? 'Voz de la narradora' : 'Narrator voice', store.voice, function () { store.voice = !store.voice; sfx.toggle(); if (!store.voice) snd.hush(); else snd.say('p1'); save(); settings(); });
     { const m = store.clock || 'auto', T3 = { auto: ['Automática', 'Automatic'], day: ['Siempre de día', 'Always day'], night: ['Siempre de noche', 'Always night'] }; row(m === 'night' ? 'moon' : 'sun', es ? 'Hora del juego' : 'Time of day', null, function () { store.clock = { auto: 'day', day: 'night', night: 'auto' }[m]; sfx.toggle(); readClock(); soundscape(); save(); settings(); }, T3[m][es ? 0 : 1]); }
+    row(Full.on() ? 'small' : 'full', es ? 'Pantalla completa' : 'Full screen', Full.can() ? Full.on() : null, goFull, Full.can() ? '' : es ? 'Ver cómo' : 'See how'); s.lastChild.id = 'setFull';
     row('dog', tr('myDogs'), null, kennel); row('friends', es ? 'Cambiar de jugador' : 'Switch player', null, function () { closeModal(); save(); goWho(); });
     row('northstar', es ? 'Ver la historia otra vez' : 'Watch the story again', null, function () { closeModal(); window.Intro(G, function () { startGame(false); }); });
     const ask = h('button', { class: 'btn ghost small', text: es ? 'Borrar este perfil' : 'Erase this profile', on: { click: function () { const r = h('div', { class: 'rowbtns' }, h('p', { style: 'width:100%', text: es ? '¿Seguro? Se borran {p} y sus perritos.'.replace('{p}', state.player.name) : 'Are you sure? This erases {p} and their puppies.'.replace('{p}', state.player.name) }), h('button', { class: 'btn small', text: tr('no'), on: { click: settings } }), h('button', { class: 'btn ghost small', text: tr('yes'), on: { click: function () { store.profiles.splice(store.who, 1); store.who = 0; state = store.profiles[0] || blank(); save(); closeModal(); goTitle(); } } })); ask.replaceWith(r); r.scrollIntoView({ behavior: 'smooth' }); } } }); s.append(ask);
@@ -1031,6 +1046,7 @@
   $('#playBtn').addEventListener('click', function () { initAudio(); sfx.star(); sfx.pop(); if (!store.profiles.length) newPlayer(); else goWho(); });
   $('#whoBack').addEventListener('click', function () { sfx.tap(); goTitle(); });
   $('#titleLang').addEventListener('click', toggleLang); $('#titleSound').addEventListener('click', function () { initAudio(); setSound(!store.sound); });
+  $('#titleFull').addEventListener('click', goFull); $('#fullBtn').addEventListener('click', goFull); Full.watch(fullUI);
   $('#gearBtn').addEventListener('click', function () { initAudio(); sfx.tap(); settings(); }); $('#coinBtn').addEventListener('click', function () { initAudio(); if (!home.active()) life.openShop(); }); $('#joyGift').addEventListener('click', function () { initAudio(); if (!home.active()) takeJoy(); });
   $('#setupForm').addEventListener('submit', function (e) { e.preventDefault(); initAudio(); life.submitAvatar(); });
   $('#prevBreed').addEventListener('click', function () { initAudio(); showBreed(-1); }); $('#nextBreed').addEventListener('click', function () { initAudio(); showBreed(1); });
