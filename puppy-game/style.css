@@ -286,6 +286,8 @@ h1,h2,h3{font-family:var(--fd);font-weight:800;margin:0;line-height:1.05;text-wr
 .field.code{font-family:ui-monospace,Menlo,monospace;font-size:14px;font-weight:600;text-align:left;resize:none;word-break:break-all;touch-action:auto;flex:none;height:80px;padding:10px 14px}
 
 /* ---------- smaller tablets and phones on their side ---------- */
+/* the name stops before the heart of the bar */
+@media (min-width:1001px) and (max-width:1140px) and (orientation:landscape){#joy{width:40vw}.chip b{max-width:min(130px,calc(30vw - 200px))}}
 @media (max-width:1000px) and (orientation:landscape){.chip b{max-width:84px}#joy{width:36vw}.dogtxt small{display:none}}
 @media (max-height:560px) and (orientation:landscape){
   :root{--t:max(8px,env(safe-area-inset-top));--b:max(8px,env(safe-area-inset-bottom))}

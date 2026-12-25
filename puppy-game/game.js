@@ -456,9 +456,16 @@
   function joyPct() { return clamp((mood() - 0.2) / 0.72, 0.04, 1); }
   function joyReady() { return joyPct() > 0.97 && Date.now() - (state.joyAt || 0) > 6 * 60000; }
   function lowNeed() { const s = cur().stats; let low = null; ['food', 'clean', 'energy', 'fun', 'love'].forEach(function (k) { if (s[k] < (k === 'energy' && clock.night > 0.5 ? 70 : 42) && (!low || s[k] < s[low])) low = k; }); return low; }
+  /* breed and age under the name. Where the two together would cover the heart of the happiness bar, the breed alone. Measured only when something changes */
+  let subKey = '';
+  function dogSub(d) {
+    const s = $('#dogSub'), b = tr('b_' + d.breed), all = b + ' · ' + tr('st_' + stageOf(d.level)), k = [all, d.name, view.w, view.h, Full.on(), document.fonts && document.fonts.status].join(); if (k === subKey) return;
+    s.textContent = all; const tl = $('.tl'), c = $('#dogChip'), j = $('#joy'); if (!c.offsetWidth) return; subKey = k;
+    if (j.offsetTop < tl.offsetTop + tl.offsetHeight && tl.offsetLeft + c.offsetLeft + c.offsetWidth > (view.w - j.offsetWidth) / 2 + $('#joyHeart').offsetLeft - 8) s.textContent = b;
+  }
   function refreshHud() {
     const d = cur(); if (!d || !state.player) return; const nm = { n: d.name };
-    avatarPic($('#playerFace'), state.player); $('#dogLabel').textContent = d.name; $('#dogSub').textContent = tr('b_' + d.breed) + ' · ' + tr('st_' + stageOf(d.level)); $('#lvl').textContent = d.level; $('#xpRing').style.setProperty('--p', Math.round(d.xp / xpNeed(d.level) * 100));
+    avatarPic($('#playerFace'), state.player); $('#dogLabel').textContent = d.name; dogSub(d); $('#lvl').textContent = d.level; $('#xpRing').style.setProperty('--p', Math.round(d.xp / xpNeed(d.level) * 100));
     portrait(d.look, d.acc, function (u) { if (cur() !== d) return; $('#dogFace').style.background = 'url(' + u + ') center/108%, radial-gradient(circle at 50% 30%,#bfe8ff,#c7a4ff 80%)'; });
     if ($('#coinN')) $('#coinN').textContent = state.coins;
     STATS.forEach(function (s) { const el = $('#st_' + s[0]); if (!el) return; const v = Math.round(d.stats[s[0]]); if (gone[s[0]] !== v) { gone[s[0]] = v; el.style.setProperty('--v', v); el.classList.toggle('low', v < 38); } });
